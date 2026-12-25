@@ -6,9 +6,9 @@
 
 React · TypeScript · FastAPI · PostgreSQL · optional DeepSeek / 可选 DeepSeek
 
-**Portfolio version — the core was completed on 2026-11-16; answers about patch notes were added in December 2026.**
+**Portfolio version — the core was completed on 2026-11-16; search by feel and answers about patch notes were added in December 2026.**
 
-**作品集版本——核心功能于 2026-11-16 完成，2026 年 12 月新增“版本情报”。** 本项目用于展示重构、验证与问题处理能力，不继续扩展为正式商业产品。
+**作品集版本——核心功能于 2026-11-16 完成，2026 年 12 月新增“按感觉找游戏”和“版本情报”。** 本项目用于展示重构、验证与问题处理能力，不继续扩展为正式商业产品。
 
 [CI / 自动检查](https://github.com/ZedekiahS/Game-Discovery-Lens/actions) · [Case study / 工程案例](docs/case-study.md) · [Architecture / 架构](docs/architecture.md) · [Final verification / 收尾验证](docs/verification/portfolio-freeze-2026-11-16.md)
 
@@ -48,6 +48,12 @@ Click a language heading below to expand or collapse it **on this page**. Englis
 
 **实际改造顺序：**整理并保留旧实现 → 建立现代 Web 页面与 API → 补账号所有权、收藏与个人记录 → 统一搜索、标签语义和来源说明 → 完善状态恢复、并发保护与缓存 → 验证真实构建产物 → 修复注册点击问题并完成文档收尾。各阶段的错误、修正和证据保留在 [工程案例](docs/case-study.md)、[迁移状态](docs/migration-plan.md) 与 `docs/verification/`，不是每个阶段都只做了“重命名”。
 
+## 按感觉找游戏
+
+在玩家的搜索框里输入“像泰拉瑞亚，但更阴暗”，会得到最多 5 款游戏，每款附上与参考游戏的共同点、提到“阴暗”的评论比例，以及玩家评论原话。支持更阴暗、更温馨、更难、更简单，中英文都可以；体验模式同样能用。
+
+数据是离线算好的：`tools/vibe-index/` 从 Steam 官方接口取 500 款游戏的 187,792 条英文评论，用本地模型转成向量，再压缩成随代码发布的 `catalog/vibe-index.json`。查询时不联网，也不调用大模型。做法、评测成绩和已知问题见 [说明](tools/vibe-index/README.md)。
+
 ## 作者范围与 AI 的作用
 
 原课程部分是**小组成果**，归属原项目团队。作品集展示重点是维护者在其后的个人重构阶段主导需求、范围取舍、技术方案与验收，使用 Codex 等 AI 编码工具辅助分析、实现、测试、排错和文档，并通过可重复检查与交互复核核对结果。维护者对工程决策、变更复核、验证及最终交付负责；现代实现包含 AI 辅助编写的代码与测试。
@@ -60,7 +66,8 @@ Click a language heading below to expand or collapse it **on this page**. Englis
 | --- | --- |
 | `frontend/` | 当前 React/TypeScript 应用、UI、领域 hooks、API/demo 适配器及浏览器测试 |
 | `backend/` | 当前 FastAPI、认证与业务接口、SQLAlchemy 模型、测试；**`backend/alembic/` 是现代数据库迁移** |
-| `catalog/` | 前后端共用的 80 款样例目录与标签族约定，以及版本情报的译名表 |
+| `catalog/` | 前后端共用的 80 款样例目录、标签族约定、“按感觉找游戏”的评论索引，以及版本情报的译名表 |
+| `tools/vibe-index/` | 生成评论索引的离线脚本和评测；应用运行时不需要 |
 | `tests/fixtures/` | 跨语言搜索合同、推荐诊断场景和版本情报题库；不是实际玩家行为数据 |
 | `scripts/`、`.github/workflows/` | 启动与交付验证脚本、四项 CI 检查 |
 | `docs/` | 架构、工程案例、运行指南、验证记录和截图 |
@@ -69,7 +76,7 @@ Click a language heading below to expand or collapse it **on this page**. Englis
 | `demo/` | 较早的静态原型；当前体验入口是 `frontend/` 的 `?mode=demo` |
 | `ER.vsdx` | 旧数据库设计资料，不代表现代 PostgreSQL 的完整模型 |
 
-现代 API 路径：浏览器页面 → hooks/服务适配器 → FastAPI → PostgreSQL。画像／推荐是基于已确认数据的纯函数；应用没有微服务或任务队列。只有版本情报用到向量检索：向量存在普通数据表里，在内存中比较，没有使用 Compose 镜像自带的 pgvector。详见 [架构说明](docs/architecture.md)。
+现代 API 路径：浏览器页面 → hooks/服务适配器 → FastAPI → PostgreSQL。画像／推荐是基于已确认数据的纯函数；应用没有微服务或任务队列。“按感觉找游戏”比较离线算好的游戏向量，版本情报的向量存在普通数据表里；两者都在内存中比较，没有使用 Compose 镜像自带的 pgvector。详见 [架构说明](docs/architecture.md)。
 
 ## 版本情报：某个改动是哪次更新做的
 
@@ -112,7 +119,7 @@ docker compose exec backend python -m app.scripts.seed
 
 账号所有权、版本冲突、跨标签切换、慢响应、断网和已提交但丢失响应都有对应验证。测试使用隔离 schema 或一次性数据库，不清空主库；CI 包括后端、前端测试与构建、真实 API 浏览器流程，以及实际 Docker 镜像＋前端产物流程。完整命令在本页末尾 [Verification](#verification)。最终结果见 [收尾记录](docs/verification/portfolio-freeze-2026-11-16.md)；前一轮的 [123/310/38 项及构建产物证据](docs/verification/delivery-preferences-search-2026-11-15.md)保留原时间，不冒充本轮新跑的数量。
 
-版本情报之外，核心功能保持 2026-11-16 的范围，没有计划做推荐质量、公开评论、支付、SSO、市场数据采集或生产运营。保留这些限制：80 款样例目录；有限语言解析；未接入评论原文；推荐评测是固定编写的诊断场景，不是真实用户准确率；私人草稿仅在当前标签页内存中恢复，关闭／重载页面后不会持久保留；移动验证使用浏览器窄视口，不等于实体手机覆盖。旧版本的未来工作段落是历史背景，不是当前待办。
+“按感觉找游戏”和版本情报之外，核心功能保持 2026-11-16 的范围，没有计划做推荐质量、公开评论、支付、SSO、市场数据采集或生产运营。保留这些限制：80 款样例目录；有限语言解析；评论原文只用于“按感觉找游戏”，目录简介和洞察不使用；推荐评测是固定编写的诊断场景，不是真实用户准确率；私人草稿仅在当前标签页内存中恢复，关闭／重载页面后不会持久保留；移动验证使用浏览器窄视口，不等于实体手机覆盖。旧版本的未来工作段落是历史背景，不是当前待办。
 
 </details>
 
@@ -144,6 +151,12 @@ The modern version carries forward the game domain and selected business concept
 
 **Sequence of work:** preserve and organize the legacy implementation → establish the web UI/API → enforce ownership and add collections/personal records → align search, tag semantics and provenance → strengthen recovery, concurrency and caching → verify real build artifacts → fix account-form clicks and finish documentation. The [case study](docs/case-study.md), [migration status](docs/migration-plan.md) and `docs/verification/` retain the decisions, failures and corrections.
 
+## Search by feel
+
+Type “Like Terraria, but darker” in the player search box to get up to five games. Each one shows what it shares with the reference, how many of its reviews call it dark, and what players wrote. Darker, cozier, harder and easier work in English and Chinese, in the browser-only mode too.
+
+The data is prepared offline. `tools/vibe-index/` reads 187,792 English reviews of 500 games from Steam's official API, embeds them with a local model, and reduces them to `catalog/vibe-index.json`, which ships with the code. A query needs no network and no language model. The method, its evaluation and its known failures are in [tools/vibe-index](tools/vibe-index/README.md).
+
 ## Authorship and AI assistance
 
 The original coursework is a **group effort**, with credit remaining with the original team. The portfolio focuses on the maintainer's subsequent individual modernization: directing requirements, scope, technical choices and acceptance, with Codex and other AI coding assistance for analysis, implementation, testing, debugging and documentation. Repeatable checks and interaction reviews support the results. The maintainer is responsible for engineering decisions, change review, verification and the final delivered result; the modern implementation includes AI-assisted code and tests.
@@ -156,7 +169,8 @@ The original coursework is a **group effort**, with credit remaining with the or
 | --- | --- |
 | `frontend/` | Current React/TypeScript application, UI, domain hooks, API/demo adapters and browser tests |
 | `backend/` | Current FastAPI, authentication/business routes, SQLAlchemy and tests; **`backend/alembic/` contains modern migrations** |
-| `catalog/` | Shared 80-game sample catalog, tag-family contract and the glossary for patch notes |
+| `catalog/` | Shared 80-game sample catalog, tag-family contract, the review index behind search by feel and the glossary for patch notes |
+| `tools/vibe-index/` | Offline scripts that build and evaluate the review index; not needed at runtime |
 | `tests/fixtures/` | Cross-language search contracts, authored recommendation diagnostics and patch-note questions, not real player activity |
 | `scripts/`, `.github/workflows/` | Setup/artifact checks and four CI jobs |
 | `docs/` | Architecture, case study, setup, verification records and screenshots |
@@ -165,7 +179,7 @@ The original coursework is a **group effort**, with credit remaining with the or
 | `demo/` | Earlier static prototype; the current demo runs from `frontend/` with `?mode=demo` |
 | `ER.vsdx` | Historical database design, not the complete modern PostgreSQL model |
 
-Modern API flow: pages → hooks/service adapters → FastAPI → PostgreSQL. Profiles/recommendations are pure functions of confirmed data. There are no microservices or task queues. Only the Updates page uses vector search: its vectors are in an ordinary table and compared in memory, without the pgvector extension that the Compose image includes. See [architecture](docs/architecture.md).
+Modern API flow: pages → hooks/service adapters → FastAPI → PostgreSQL. Profiles/recommendations are pure functions of confirmed data. There are no microservices or task queues. Search by feel compares game vectors computed offline, and the Updates page keeps its vectors in an ordinary table. Both are compared in memory, without the pgvector extension that the Compose image includes. See [architecture](docs/architecture.md).
 
 ## Updates: which patch changed this?
 
@@ -210,7 +224,7 @@ For an existing installation, back up data you need, run migrations and reload o
 
 Ownership, version conflicts, cross-tab sessions, delayed responses, offline saves and lost responses have corresponding checks. Tests use isolated schemas/disposable databases, not application-table cleanup. CI runs backend tests, frontend tests/build, real-API browser journeys and a packaged Docker/built-frontend journey. Commands appear under [Verification](#verification). The [final record](docs/verification/portfolio-freeze-2026-11-16.md) reports this revision's results; the previous [123/310/38 checks and artifact evidence](docs/verification/delivery-preferences-search-2026-11-15.md) retain their original date.
 
-Apart from the Updates page, the core keeps its scope of 2026-11-16. There is no active roadmap for recommendation expansion, public comments, payments, SSO, market-data collection or production operations. Accepted limits include the fixed catalog, bounded language parsing, no source-review corpus, authored recommendation diagnostics rather than user accuracy, and tab-memory-only unsaved drafts that do not survive page close/reload. Mobile checks use browser viewports, not physical devices. Older documents' future-work passages are historical context, not current commitments.
+Apart from search by feel and the Updates page, the core keeps its scope of 2026-11-16. There is no active roadmap for recommendation expansion, public comments, payments, SSO, market-data collection or production operations. Accepted limits include the fixed catalog, bounded language parsing, player reviews that only feed search by feel, authored recommendation diagnostics rather than user accuracy, and tab-memory-only unsaved drafts that do not survive page close/reload. Mobile checks use browser viewports, not physical devices. Older documents' future-work passages are historical context, not current commitments.
 
 </details>
 

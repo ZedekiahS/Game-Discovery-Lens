@@ -12,7 +12,6 @@ test('built UI registers, searches, saves and reloads against the packaged API',
   await page.getByLabel('Register password', { exact: true }).fill('Delivery-test-only-2026');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sign Out', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Search games', exact: true }).click();
   await page.getByRole('textbox', { name: 'Search games', exact: true }).fill('Hades under 30');
   await page.getByRole('button', { name: 'Run Search', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Hades', exact: true, level: 2 })).toBeVisible();

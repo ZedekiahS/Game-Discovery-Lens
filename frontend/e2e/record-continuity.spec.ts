@@ -17,8 +17,6 @@ async function enter(page: Page) {
   await page.getByRole('button', { name: 'English', exact: true }).click();
 }
 async function search(page: Page, query: string) {
-  const open = page.getByRole('button', { name: 'Search games', exact: true });
-  if (await open.isVisible()) await open.click();
   await page.getByRole('textbox', { name: 'Search games', exact: true }).fill(query);
   await page.getByRole('button', { name: 'Run Search', exact: true }).click();
   await expect(page.getByText('These conditions are applied. Remove one or edit Filters to adjust the results.', { exact: true })).toBeVisible();

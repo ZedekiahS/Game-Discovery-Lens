@@ -81,6 +81,9 @@ jobs:
       - name: Run tests
         run: python -m unittest discover -s backend/tests -t backend
 
+      - name: Test review cleaning and title matching
+        run: python -m unittest discover -s tools/vibe-index -p "test_text.py"
+
   frontend:
     name: Frontend Tests and Build
     runs-on: ubuntu-latest

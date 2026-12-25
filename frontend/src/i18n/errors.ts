@@ -7,6 +7,7 @@ const chineseErrors: Record<string, string> = {
   "Your account changed. Check the current account before trying again.": "登录账号已变化，请确认当前账号后重新操作。",
   "Prices are in US dollars. Enter a US dollar budget, such as under $20.": "目录价格以美元计。请输入美元预算，例如“20美元以下”。",
   "Registration is busy. Please try again.": "注册繁忙，请重试。",
+  "Unable to load the review index.": "评论数据加载失败，请重试。",
 
   "The request timed out. Reload to check the latest state before trying again.": "等待响应超时，请重新加载以确认最新状态后再试。",
   "Your game records could not be loaded.": "游戏记录加载失败，请检查网络或浏览器存储后重试。",

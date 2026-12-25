@@ -1,0 +1,69 @@
+/* While browsing there are no conditions yet, so the filters share the row with the examples. */
+.search-panel--compact { display: flow-root; position: relative; }
+.search-panel--compact .search-toolbar { justify-content: flex-end; margin-top: -40px; border-top: 0; pointer-events: none; }
+.search-panel--compact .search-toolbar > * { pointer-events: auto; }
+.search-panel--compact .search-toolbar:has(details[open]) { margin-top: 0; }
+
+/* "Like this game, but darker" offered in other places. */
+.search-examples .scenario-vibe { display: inline-flex; align-items: center; gap: 6px; border-color: #526042; color: var(--accent); background: #222e25; text-decoration: none; }
+.vibe-shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 6px; }
+.vibe-shortcuts > span { margin-right: 4px; color: #c2ccd9; font-size: 13px; }
+.vibe-shortcuts a { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border: 1px solid #4b5a70; border-radius: 18px; color: var(--ink); background: #111a28d9; font-size: 13px; text-decoration: none; }
+.vibe-shortcuts a:hover { border-color: var(--accent); color: var(--accent); }
+
+.search-panel:has(> .search-form:last-child) { padding-bottom: 16px; }
+.vibe-conditions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 14px; padding: 12px 0; border-top: 1px solid #293241; }
+.vibe-reference { display: inline-flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 4px 4px 4px 6px; border-radius: 8px; background: #232d3c; font-size: 14px; }
+.vibe-reference .game-artwork { flex-shrink: 0; width: 72px; height: 34px; border-radius: 4px; }
+.vibe-reference .game-artwork-fallback svg { width: 20px; height: 20px; }
+.vibe-reference span { flex-shrink: 0; color: var(--muted); font-size: 12px; }
+.vibe-reference strong { overflow-wrap: anywhere; }
+.vibe-reference button { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; }
+.vibe-reference button:hover { color: var(--ink); background: #344259; }
+.vibe-directions { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: #0e1520; }
+.vibe-directions button { min-height: 36px; padding: 6px 14px; border: 1px solid transparent; border-radius: 7px; color: #c4cede; background: transparent; font-size: 13px; }
+.vibe-directions button:hover { color: var(--accent); }
+.vibe-directions button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: #293521; font-weight: 600; }
+
+.catalog-panel[aria-busy="true"] .vibe-list { opacity: .55; }
+.vibe-notice { margin-bottom: 12px; padding: 12px 14px; border: 1px solid #62543a; border-radius: 8px; color: var(--amber); background: #302a21; font-size: 13px; line-height: 1.6; }
+.vibe-suggestions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+.vibe-suggestions a { text-decoration: none; }
+.vibe-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.vibe-card { display: grid; grid-template-columns: 184px minmax(0, 1fr) auto; align-items: start; gap: 20px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.vibe-artwork { aspect-ratio: 460 / 215; border-radius: 7px; }
+.vibe-artwork .game-artwork-fallback svg { width: 28px; height: 28px; }
+.vibe-card-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 10px; }
+.vibe-card-title h3 { font-size: 17px; line-height: 1.35; }
+.vibe-card-title > span { color: var(--muted); font-size: 13px; }
+.vibe-meter { display: grid; grid-template-columns: fit-content(130px) minmax(60px, 240px) max-content; align-items: center; gap: 4px 12px; color: var(--muted); font-size: 12px; }
+.vibe-meter p { grid-column: 1 / -1; margin: 0; }
+.vibe-meter span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vibe-meter i { height: 8px; border-radius: 4px; background: #232d3c; overflow: hidden; }
+.vibe-meter b { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.vibe-meter .vibe-meter-reference { background: #6b7a92; }
+.vibe-meter strong { color: var(--accent); font-size: 14px; }
+.vibe-meter em { font-size: 13px; font-style: normal; }
+.vibe-card blockquote { margin: 12px 0 0; color: #d3dce8; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.vibe-card blockquote::before { content: "“"; }
+.vibe-card blockquote::after { content: "”"; }
+.vibe-actions { display: grid; justify-items: stretch; gap: 8px; min-width: 104px; }
+.vibe-actions a { text-decoration: none; }
+.vibe-actions small { color: var(--muted); font-size: 12px; text-align: center; }
+.vibe-actions .save-picker { margin-left: 0; }
+.vibe-actions .save-button { width: 100%; min-height: 38px; border-color: #5e7347; color: var(--accent); background: #273520; }
+.vibe-actions .save-button:hover { background: #3a4b2d; }
+.vibe-actions .save-menu { right: 0; left: auto; }
+
+@media (max-width: 1100px) { .vibe-card { grid-template-columns: 130px minmax(0, 1fr) auto; gap: 14px; } }
+@media (max-width: 540px) {
+  .search-panel--compact .search-toolbar { margin-top: 0; }
+  .vibe-shortcuts a { min-height: 44px; }
+  .vibe-reference button { width: 44px; height: 44px; }
+  .vibe-directions { display: flex; width: 100%; }
+  .vibe-directions button { flex: 1 1 auto; min-height: 44px; padding-inline: 8px; }
+  .vibe-card { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .vibe-actions { grid-template-columns: 1fr 1fr; align-items: center; }
+  .vibe-actions small { text-align: left; }
+  .vibe-actions .save-picker:has(.save-menu) { grid-column: 1 / -1; }
+}

@@ -64,7 +64,6 @@ test('Chinese phrase searches and the complete result order survive reload witho
   page.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/api/search')) searches++; });
   await page.goto('/?mode=api#player');
   await page.getByRole('button', { name: '中文', exact: true }).click();
-  await page.getByRole('button', { name: '搜索游戏', exact: true }).click();
   for (const [query, count] of [['第一人称射击', 8], ['自由建造', 4], ['生存恐怖', 5], ['Show all games', 80]] as const) {
     await page.getByRole('textbox', { name: '搜索游戏', exact: true }).fill(query);
     await page.getByRole('button', { name: '开始搜索', exact: true }).click();

@@ -2,7 +2,10 @@ import { SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { exampleQueries, type useDiscovery } from "../hooks/useDiscovery";
 import { useI18n } from "../i18n";
 import { localizeExampleQuery } from "../i18n/examples";
+import { featuredVibe, vibeLink } from "../lib/vibeSentence";
+import type { SearchIntent } from "../types";
 import { ErrorNotice } from "./ui";
+import "./vibe.css";
 import { conflictsWithExclusions } from '../lib/tagSemantics';
 
 function exampleLabel(query: string) {
@@ -10,6 +13,49 @@ function exampleLabel(query: string) {
 }
 
 const sortLabels = { name: "Name", price: "Price", rating: "Rating", review_count: "Review count", release_year: "Release year", revenue: "Revenue", ownership: "Ownership" };
+
+/** The search box itself. Its answer may be a filtered catalog or games that feel alike. */
+export function SearchForm({ view, value, onChange, onSubmit, loading, disabled = false }: {
+  view: SearchIntent["mode"];
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit: () => void;
+  loading: boolean;
+  disabled?: boolean;
+}) {
+  const { t } = useI18n();
+  const isDeveloper = view === "developer";
+  const label = isDeveloper ? t("Research the catalog", "搜索研究对象") : t("Search games", "搜索游戏");
+  return <form className="search-form" onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+    <div className="search-label-row">
+      <label htmlFor="game-search">{label}</label>
+      <p id="search-hint">{isDeveloper ? t("Find comparable games by genre, rating, or price.", "按类型、评分或价格寻找同类游戏。")
+        : t("A title, a genre, or a budget. Or say “like this game, but darker”.", "输入游戏名、类型或美元预算，也可以说“像某款游戏，但更怎样”。")}</p>
+    </div>
+    <textarea
+      id="game-search"
+      maxLength={500}
+      aria-label={label}
+      aria-describedby="search-hint"
+      value={value}
+      placeholder={isDeveloper ? t("Try exploration games with reviews", "例如：有玩家评价的探索类游戏") : t("Try: like Stardew Valley, but darker", "例如：像星露谷，但更阴暗一点")}
+      autoFocus={isDeveloper}
+      onChange={(event) => onChange(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey
+          || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+        event.preventDefault();
+        if (!disabled) event.currentTarget.form?.requestSubmit();
+      }}
+      spellCheck={false}
+      rows={1}
+    />
+    <button className="primary-button" type="submit" disabled={disabled}>
+      <Sparkles size={16} aria-hidden="true" />
+      {loading ? t("Searching…", "搜索中…") : isDeveloper ? t("Explore catalog", "探索游戏库") : t("Run Search", "开始搜索")}
+    </button>
+  </form>;
+}
 
 export function SearchControls({ discovery, onReturnToBrowse }: { discovery: ReturnType<typeof useDiscovery>; onReturnToBrowse: () => void }) {
   const { language, t, money, tag } = useI18n();
@@ -56,38 +102,13 @@ export function SearchControls({ discovery, onReturnToBrowse }: { discovery: Ret
     </button>;
   }
 
-  return <section className="search-panel" id="game-search-panel">
-    <form className="search-form" onSubmit={(event) => { event.preventDefault(); if (!displayQuery.trim()) onReturnToBrowse(); else void runSearch(displayQuery); }}>
-      <div className="search-label-row">
-        <label htmlFor="game-search">{isDeveloper ? t("Research the catalog", "搜索研究对象") : t("Search games", "搜索游戏")}</label>
-        <p id="search-hint">{isDeveloper ? t("Find comparable games by genre, rating, or price.", "按类型、评分或价格寻找同类游戏。") : t("A title, a genre, or a budget.", "输入游戏名、类型或美元预算。")}</p>
-      </div>
-      <textarea
-        id="game-search"
-        maxLength={500}
-        aria-label={isDeveloper ? t("Research the catalog", "搜索研究对象") : t("Search games", "搜索游戏")}
-        aria-describedby="search-hint"
-        value={displayQuery}
-        placeholder={isDeveloper ? t("Try exploration games with reviews", "例如：有玩家评价的探索类游戏") : t("Try story-rich games under $25", "例如：25 美元以下的剧情游戏")}
-        autoFocus
-        onChange={(event) => setQuery(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey
-            || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-          event.preventDefault();
-          if (!catalogLoading && catalog.length > 0) event.currentTarget.form?.requestSubmit();
-        }}
-        spellCheck={false}
-        rows={1}
-      />
-      <button className="primary-button" type="submit" disabled={catalogLoading || catalog.length === 0}>
-        <Sparkles size={16} aria-hidden="true" />
-        {searchLoading ? t("Searching…", "搜索中…") : isDeveloper ? t("Explore catalog", "探索游戏库") : t("Run Search", "开始搜索")}
-      </button>
-    </form>
+  return <section className={`search-panel${isBrowsing && !isDeveloper ? " search-panel--compact" : ""}`} id="game-search-panel">
+    <SearchForm view={view} value={displayQuery} onChange={setQuery} loading={searchLoading} disabled={catalogLoading || catalog.length === 0}
+      onSubmit={() => { if (!displayQuery.trim()) onReturnToBrowse(); else void runSearch(displayQuery); }} />
     {searchError && <ErrorNotice message={searchError} onRetry={() => void runSearch(displayQuery)} />}
     <div className="search-examples">
       <span>{t("Try:", "试试：")}</span>
+      {!isDeveloper && <a className="scenario-button scenario-vibe" href={vibeLink(featuredVibe[language])}><Sparkles size={13} aria-hidden="true" />{featuredVibe[language]}</a>}
       {primaryExamples.flatMap((label) => exampleQueries.filter((example) => exampleLabel(example) === label)).map(exampleButton)}
       <details>
         <summary>{t("More examples", "更多示例")}</summary>

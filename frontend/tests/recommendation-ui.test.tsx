@@ -36,10 +36,6 @@ function cardTitles(container: HTMLElement) {
   return [...container.querySelectorAll(".game-card h3")].map((card) => card.textContent);
 }
 
-function openSearch() {
-  fireEvent.click(screen.getByRole("button", { name: "Search games", exact: true }));
-}
-
 function submitSearch(query: string) {
   fireEvent.change(screen.getByRole("textbox", { name: "Search games", exact: true }), { target: { value: query } });
   fireEvent.click(screen.getByRole("button", { name: /^(Run Search|Searching…)$/ }));
@@ -53,9 +49,9 @@ describe("player recommendations before search", () => {
     expect(screen.getByRole("heading", { name: "Recommended games", exact: true })).toBeTruthy();
     expect(cardTitles(container)).toEqual(recommendations);
     expect(container.querySelectorAll(".game-card img")).toHaveLength(6);
-    expect(screen.queryByRole("textbox", { name: "Search games" })).toBeNull();
+    expect((screen.getByRole("textbox", { name: "Search games" }) as HTMLTextAreaElement).value).toBe("");
     expect(screen.queryByRole("list", { name: "Current search filters" })).toBeNull();
-    expect(screen.queryByDisplayValue(/second most expensive/)).toBeNull();
+    expect(document.activeElement?.tagName).not.toBe("TEXTAREA");
     expect(search).not.toHaveBeenCalled();
   });
 
@@ -78,12 +74,9 @@ describe("player recommendations before search", () => {
     expect(search).not.toHaveBeenCalled();
   });
 
-  it("opens an empty search on demand while keeping recommendations, and treats a blank submission as browsing", async () => {
+  it("treats a blank submission as browsing", async () => {
     const search = vi.spyOn(catalog, "searchCatalog");
     const { container } = await enterPlayer();
-    openSearch();
-
-    expect((screen.getByRole("textbox", { name: "Search games" }) as HTMLTextAreaElement).value).toBe("");
     expect(screen.getByRole("heading", { name: "Recommended games", exact: true })).toBeTruthy();
     expect(cardTitles(container)).toEqual(recommendations);
     expect(screen.queryByRole("list", { name: "Current search filters" })).toBeNull();
@@ -96,7 +89,6 @@ describe("player recommendations before search", () => {
   it("returns from search results and empty results to fresh recommendations and neutral filters", async () => {
     const search = vi.spyOn(catalog, "searchCatalog");
     const { container } = await enterPlayer();
-    openSearch();
     submitSearch("Celeste");
     await screen.findByRole("heading", { level: 2, name: "Celeste" });
     expect(cardTitles(container)).toEqual(["Celeste"]);
@@ -108,11 +100,8 @@ describe("player recommendations before search", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to recommendations", exact: true }));
     await screen.findByRole("heading", { level: 2, name: "Ready or Not" });
     expect(cardTitles(container)).toEqual(recommendations);
-    expect(screen.queryByRole("textbox", { name: "Search games" })).toBeNull();
-    expect(screen.queryByText("No games match these filters.")).toBeNull();
-
-    openSearch();
     expect((screen.getByRole("textbox", { name: "Search games" }) as HTMLTextAreaElement).value).toBe("");
+    expect(screen.queryByText("No games match these filters.")).toBeNull();
     expect(screen.queryByRole("list", { name: "Current search filters" })).toBeNull();
     fireEvent.click(screen.getByText("Filters", { selector: "summary" }));
     expect((screen.getByRole("combobox", { name: "Include type" }) as HTMLSelectElement).value).toBe("");
@@ -128,7 +117,6 @@ describe("player recommendations before search", () => {
   it("switches to filter results without an AI search and can return to recommendations", async () => {
     const search = vi.spyOn(catalog, "searchCatalog");
     const { container } = await enterPlayer();
-    openSearch();
     fireEvent.click(screen.getByText("Filters", { selector: "summary" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Include type" }), { target: { value: "FPS" } });
     expect(screen.queryByRole("heading", { name: "Recommended games", exact: true })).toBeNull();
@@ -146,7 +134,6 @@ describe("player recommendations before search", () => {
     const pending = new Promise<SearchResponse>((yes, no) => { resolve = yes; reject = no; });
     const search = vi.spyOn(catalog, "searchCatalog").mockReturnValueOnce(pending);
     const { container } = await enterPlayer();
-    openSearch();
     submitSearch("nonexistent");
     expect(search).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Back to recommendations", exact: true }));
@@ -158,7 +145,7 @@ describe("player recommendations before search", () => {
     expect(cardTitles(container)).toEqual(recommendations);
     expect(screen.queryByText("No games match these filters.")).toBeNull();
     expect(screen.queryByText("Stale search failure")).toBeNull();
-    expect(screen.queryByRole("textbox", { name: "Search games" })).toBeNull();
+    expect((screen.getByRole("textbox", { name: "Search games" }) as HTMLTextAreaElement).value).toBe("");
   });
 
   it("keeps recommendation selection and the browse/search controls consistent across languages", async () => {
@@ -169,14 +156,11 @@ describe("player recommendations before search", () => {
     fireEvent.click(screen.getByRole("button", { name: "中文", exact: true }));
     expect(screen.getByRole("heading", { name: "精选推荐", exact: true })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Balatro" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "搜索游戏", exact: true }));
     expect((screen.getByRole("textbox", { name: "搜索游戏" }) as HTMLTextAreaElement).value).toBe("");
-    expect(screen.getByRole("button", { name: "返回推荐", exact: true })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "返回推荐", exact: true })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "English", exact: true }));
     expect(screen.getByRole("heading", { name: "Recommended games", exact: true })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Back to recommendations", exact: true }));
-    expect(screen.getByRole("button", { name: "Search games", exact: true })).toBeTruthy();
-    expect(screen.queryByRole("textbox", { name: "Search games" })).toBeNull();
+    expect((screen.getByRole("textbox", { name: "Search games" }) as HTMLTextAreaElement).value).toBe("");
     expect(search).not.toHaveBeenCalled();
   });
 });

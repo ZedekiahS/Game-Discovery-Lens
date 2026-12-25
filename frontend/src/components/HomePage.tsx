@@ -1,11 +1,12 @@
-import { ArrowUpRight, BarChart3, Compass, Gamepad2, History } from "lucide-react";
+import { ArrowUpRight, BarChart3, Compass, Gamepad2, History, Sparkles } from "lucide-react";
 import { useI18n } from "../i18n";
+import { featuredVibe, vibeLink } from "../lib/vibeSentence";
 import { patchNotesAddress, patchNotesExamples } from "../services/patchNotes";
 import { GameArtwork } from "./GameArtwork";
 import "./home-page.css";
 
 export function HomePage() {
-  const { t, language } = useI18n();
+  const { language, t } = useI18n();
   const updatesQuestion = patchNotesExamples[0][language];
   return <main className="home-page" aria-labelledby="home-title">
     <section className="home-intro">
@@ -13,7 +14,8 @@ export function HomePage() {
         <p className="eyebrow"><Compass size={15} aria-hidden="true" /> {t("A new perspective on games", "换个视角，探索游戏")}</p>
         <h2 id="home-title" tabIndex={-1}>{t("Your next chapter.", "你的下一局，")}<br /><span>{t("Starts here.", "从这里开始。")}</span></h2>
         <p className="home-description">{t("Find a game worth your time, or explore what makes one stand out. Choose your way in.", "寻找值得投入的游戏，或研究好游戏背后的机会。选择你的探索方式。")}</p>
-        <ul className="home-quick" aria-label={t("Try one", "直接试一句")}>
+        <ul className="home-quick" aria-label={t("Try a question", "直接试一句")}>
+          <li><a href={vibeLink(featuredVibe[language])}><Sparkles size={18} aria-hidden="true" /><strong>{featuredVibe[language]}</strong><span>{t("Search by feel", "按感觉找游戏")}</span><ArrowUpRight size={16} aria-hidden="true" /></a></li>
           <li><a className="home-quick-patches" href={patchNotesAddress(updatesQuestion)}><History size={18} aria-hidden="true" /><strong>{updatesQuestion}</strong><span>{t("Slay the Spire 2 updates", "杀戮尖塔 2 版本情报")}</span><ArrowUpRight size={16} aria-hidden="true" /></a></li>
         </ul>
       </div>

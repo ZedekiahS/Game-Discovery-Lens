@@ -121,3 +121,30 @@ export interface ShortlistInsights {
   strategy: InsightPanelContent;
   source: "rules" | "deepseek" | "mock";
 }
+
+export interface VibeGame {
+  appId: number;
+  name: string;
+  nameZh: string | null;
+  reviews: number;
+}
+
+export interface VibeDirection {
+  axis: "dark" | "hard";
+  sign: 1 | -1;
+}
+
+export interface VibeResult extends VibeGame {
+  shared: { key: string; en: string; zh: string }[];
+  share: { side: "more" | "less"; game: number; reference: number } | null;
+  quotes: string[];
+}
+
+export interface VibeSearchResponse {
+  reference: VibeGame | null;
+  suggestions: VibeGame[];
+  direction: VibeDirection | null;
+  unrecognized: string | null;
+  results: VibeResult[];
+  source: { provider: string; language: string; games: number; reviews: number; fetchedOn: string };
+}

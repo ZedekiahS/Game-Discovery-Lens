@@ -1,0 +1,34 @@
+{
+  "dark": {
+    "positive": [
+      "The atmosphere is dark, grim and unsettling.",
+      "It has a creepy, eerie, ominous tone.",
+      "The world is bleak, macabre and full of death.",
+      "A disturbing and haunting game with horror elements.",
+      "The story is morbid, gothic and sinister."
+    ],
+    "negative": [
+      "The atmosphere is cozy, warm and wholesome.",
+      "It has a cute, cheerful, charming tone.",
+      "The world is bright, colorful and full of life.",
+      "A relaxing and comforting game to unwind with.",
+      "The story is heartwarming, sweet and lighthearted."
+    ]
+  },
+  "hard": {
+    "positive": [
+      "This game is brutally hard and punishing.",
+      "You will die over and over until you learn.",
+      "The difficulty is unforgiving and demands skill.",
+      "It has a steep learning curve and is very challenging.",
+      "One mistake can ruin your whole run."
+    ],
+    "negative": [
+      "This game is easy and forgiving.",
+      "You can play at your own pace without any pressure.",
+      "There is no way to fail and no stress.",
+      "It is simple, casual and accessible to anyone.",
+      "The difficulty is low and there is little challenge."
+    ]
+  }
+}
