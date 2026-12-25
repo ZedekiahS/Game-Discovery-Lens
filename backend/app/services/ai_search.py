@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -8,8 +9,8 @@ from dataclasses import dataclass
 from app.config import Settings
 from app.services.tag_semantics import available_tag_choices, conflicts_with_exclusions
 from app.services.search_intent import (
-    BUDGET_PRICE, HIGH_RATING, SearchIntent, apply_product_constraints, extract_title,
-    normalize_search_intent, parse_search_intent, extract_excluded_tags,
+    BUDGET_PRICE, HIGH_RATING, SearchIntent, apply_product_constraints, canonical_title, extract_title,
+    has_conditions, normalize_search_intent, parse_search_intent, extract_excluded_tags,
 )
 
 
@@ -34,7 +35,7 @@ def resolve_search_intent(
     try:
         if settings.ai_provider == "deepseek":
             intent = parse_with_deepseek(query, available_tags, settings, available_titles)
-            _, conditions = extract_title(query, available_titles or [])
+            named_title, conditions = extract_title(query, available_titles or [])
             _, conditions = extract_excluded_tags(conditions, available_tags)
             apply_product_constraints(conditions.lower(), intent)
             # A provider may omit or invert a recognized negative constraint.
@@ -42,8 +43,11 @@ def resolve_search_intent(
             if excluded:
                 intent["excluded_tags"] = excluded
                 intent["tags"] = [tag for tag in intent["tags"] if not conflicts_with_exclusions(tag, excluded)]
-            # Older/provider payloads must not silently erase literal title searches.
-            if intent["title_query"] is None:
+            intent["title_query"] = canonical_title(intent["title_query"], available_titles or [])
+            # A provider must not erase a quoted/known title or turn an unknown one into an
+            # unfiltered search. Otherwise trust it: the words the rules could not read are
+            # usually conversation, and restoring them as a title would discard its answer.
+            if intent["title_query"] is None and (named_title or not has_conditions(intent)):
                 intent["title_query"] = rules.intent["title_query"]
             return IntentParseResult(
                 intent=intent,
@@ -99,7 +103,8 @@ def parse_with_deepseek(
     try:
         with urllib.request.urlopen(request, timeout=settings.ai_timeout_seconds) as response:
             body = json.loads(response.read().decode("utf-8"))
-    except (TimeoutError, urllib.error.URLError, json.JSONDecodeError) as exc:
+    # Dropped connections and truncated bodies raise outside urllib's URLError.
+    except (OSError, http.client.HTTPException, ValueError) as exc:
         raise AIProviderError("DeepSeek request failed.") from exc
 
     try:
@@ -126,6 +131,8 @@ def build_intent_system_prompt(available_tags: list[str], available_titles: list
         f"{tags}. "
         "Use player mode for player discovery queries and developer mode for catalog, revenue, or market analysis queries. "
         "Put a requested game title or unrecognized literal search text into titleQuery, in lowercase. "
+        "Conversational wording such as 'recommend something fun', 推荐一款 or 有没有好玩的 is not a title; leave titleQuery null for it. "
+        "When the query names a catalog game in Chinese or by a common alternate name, use its catalog title. "
         "Do not interpret words within a game title as genre tags or ranking instructions. "
         "Words inside a quoted or known title do not imply price, rating, or review filters either. "
         "Combine titleQuery with explicitly requested filters; use null for maxPrice when no budget is requested. "

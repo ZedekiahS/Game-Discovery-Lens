@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import secrets
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy import select
@@ -15,6 +16,7 @@ from app.services.auth import create_access_token, hash_password, verify_access_
 
 router = APIRouter(tags=["auth"])
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+USER_ID_ATTEMPTS = 5
 
 
 @router.post("/auth/login", response_model=AuthSessionOut)
@@ -57,24 +59,31 @@ def register(
     if existing is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email is already registered")
 
-    user = User(
-        id=create_player_user_id(db, display_name, email),
-        email=email,
-        display_name=display_name,
-        role="player",
-        password_hash=hash_password(password),
-        is_active=True,
-    )
-    db.add(user)
-    # Only new registrations get a personal default; legacy collections keep their purpose.
-    db.add(Collection(user_id=user.id, name="Default Shortlist", purpose="player"))
-    try:
-        db.commit()
-    except IntegrityError as error:
-        db.rollback()
-        if getattr(error.orig, "sqlstate", None) != "23505":
-            raise
-        raise HTTPException(409, "Email or account name is already registered. Sign in or choose another display name.") from None
+    password_hash = hash_password(password)
+    for _ in range(USER_ID_ATTEMPTS):
+        user = User(
+            id=create_player_user_id(db, display_name),
+            email=email,
+            display_name=display_name,
+            role="player",
+            password_hash=password_hash,
+            is_active=True,
+        )
+        db.add(user)
+        # Only new registrations get a personal default; legacy collections keep their purpose.
+        db.add(Collection(user_id=user.id, name="Default Shortlist", purpose="player"))
+        try:
+            db.commit()
+            break
+        except IntegrityError as error:
+            db.rollback()
+            if getattr(error.orig, "sqlstate", None) != "23505":
+                raise
+            # Only a duplicate email is the person's to resolve; a generated ID is simply retried.
+            if db.scalar(select(User.id).where(User.email == email)) is not None:
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email is already registered") from None
+    else:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Registration is busy. Please try again.")
     db.refresh(user)
 
     access_token = create_access_token(user.id, settings.auth_secret, settings.auth_token_ttl_seconds)
@@ -119,15 +128,12 @@ def get_user_by_login_identifier(db: Session, identifier: str) -> User | None:
     return db.scalar(select(User).where(User.email == normalize_email(normalized_identifier)))
 
 
-def create_player_user_id(db: Session, display_name: str, email: str) -> str:
-    preferred_source = display_name or email.partition("@")[0]
-    base = re.sub(r"[^a-z0-9]+", "-", preferred_source.lower()).strip("-")[:36] or "player"
-    candidate = base
-    suffix = 2
-    while db.get(User, candidate) is not None:
-        candidate = f"{base}-{suffix}"
-        suffix += 1
-    return candidate
+def create_player_user_id(db: Session, display_name: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", display_name.lower()).strip("-")[:36]
+    if slug and db.get(User, slug) is None:
+        return slug
+    # Names without ASCII letters (such as Chinese names) all lack a slug, so they need a random part.
+    return f"{slug or 'player'}-{secrets.token_hex(4)}"
 
 
 def parse_bearer_token(authorization: str | None) -> str:

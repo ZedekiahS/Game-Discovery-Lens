@@ -1,4 +1,5 @@
 import type { Game, GameSignal, SearchIntent } from "../types";
+import vocabulary from "../../../catalog/search-vocabulary.json";
 import { availableTagChoices, conflictsWithExclusions, matchesTag } from './tagSemantics';
 
 const defaultIntent: SearchIntent = {
@@ -15,41 +16,34 @@ const defaultIntent: SearchIntent = {
 };
 
 const pricePatterns = [
-  /(?<![a-z0-9])(?:under|below|less than)\s+\$?(\d+(?:\.\d+)?)(?![\d.])/,
-  /(?<![\d.])(\d+(?:\.\d+)?)\s*美元\s*以下/,
-  /低于\s*\$?(\d+(?:\.\d+)?)(?![\d.])\s*(?:美元)?/,
+  /(?<![a-z0-9])(?:under|below|less than|cheaper than|no more than|at most|up to|within)\s+\$?(\d+(?:\.\d+)?)(?!\.?\d)/,
+  /(?<![\d.])(\d+(?:\.\d+)?)\s*(?:美元|美金|刀)\s*(?:以下|以内|之内|内)/,
+  /\$\s*(\d+(?:\.\d+)?)\s*(?:以下|以内|之内|内)/,
+  /(?:低于|不超过|不到|少于|最多)\s*\$?(\d+(?:\.\d+)?)(?!\.?\d)\s*(?:美元|美金|刀)?/,
 ];
+
+// The catalog has US dollar prices only; never reinterpret a yuan amount as dollars.
+const otherCurrencyPattern = /\d\s*(?:元|块)|[¥￥]\s*\d|人民币|(?<![a-z0-9])(?:rmb|cny)(?![a-z0-9])/;
 
 const freePricePattern = /(?<![a-z0-9])free(?:-to-play|\s+to\s+play)?(?![a-z0-9])|免费/;
 
-const tagAliases: Record<string, string[]> = {
-  Racing: ["竞速", "赛车"], Rhythm: ["节奏音乐", "音游"], VR: ["虚拟现实"],
-  Building: ["自由建造"], "Auto Battler": ["自动战斗", "自走棋"], "Tower Defense": ["塔防"],
-  "Turn-Based": ["回合制"], "Real-Time Strategy": ["即时战略"], "Visual Novel": ["视觉小说"], Physics: ["物理互动"],
-  Action: ["动作"],
-  Adventure: ["冒险"],
-  Atmospheric: ["氛围", "沉浸"],
-  "Card Battler": ["卡牌"],
-  "Co-op": ["合作", "协作"],
-  Crafting: ["制作", "建造"],
-  Exploration: ["探索"],
-  FPS: ["第一人称射击"],
-  Management: ["管理"],
-  Multiplayer: ["多人", "联机"],
-  "Open World": ["开放世界"],
-  Puzzle: ["解谜", "谜题"],
-  RPG: ["角色扮演"],
-  Roguelike: ["肉鸽"],
-  Shooter: ["射击", "枪战"],
-  Simulation: ["模拟"],
-  Singleplayer: ["单人"],
-  Space: ["太空"],
-  "Story Rich": ["剧情", "故事"],
-  Strategy: ["策略"],
-  Survival: ["生存"],
-  Horror: ["恐怖"],
-  "Survival Horror": ["生存恐怖"],
-};
+const highRatingZh = /(?<!最)高评?分|评分高/;
+// Same semantics as "highest rated" and "most reviews" in the English rules.
+const rankingZh: [RegExp, NonNullable<SearchIntent["sortBy"]>, SearchIntent["sortDirection"]][] = [
+  [/(?:评分|评价|口碑)最[高好]|最高评?分|最受好评|最好玩|最好的/, "rating", "desc"],
+  [/(?:评价|评论|好评)最多/, "review_count", "desc"],
+  [/最新/, "release_year", "desc"],
+  [/最[老早]/, "release_year", "asc"],
+  [/(?:收入|营收)最高/, "revenue", "desc"],
+  [/拥有量最高|拥有最多/, "ownership", "desc"],
+];
+
+// Shared with backend/app/services/search_intent.py so both parsers recognize the same words.
+const titleAliases: Readonly<Record<string, readonly string[]>> = vocabulary.titleAliases;
+const tagAliases: Readonly<Record<string, readonly string[]>> = vocabulary.tagAliases;
+const conversationZh = new RegExp([...vocabulary.conversation.zh].sort((a, b) => b.length - a.length).join("|"), "g");
+const conversationEn = new Set(vocabulary.conversation.en);
+const separators = "\\s,，。、？！?!；;";
 
 export function parseSearchIntent(query: string, availableTags: string[], availableTitles: string[] = []): SearchIntent {
   availableTags = availableTagChoices(availableTags);
@@ -59,6 +53,7 @@ export function parseSearchIntent(query: string, availableTags: string[], availa
   const originalText = remaining.toLowerCase();
   const positive = extractPositiveTags(originalText, availableTags);
   const text = positive.remaining;
+  if (otherCurrencyPattern.test(text)) throw new Error("Prices are in US dollars. Enter a US dollar budget, such as under $20.");
   const intent: SearchIntent = { ...defaultIntent, tags: [] };
 
   const explicitPrice = pricePatterns.map((pattern) => text.match(pattern)).find(Boolean);
@@ -70,10 +65,11 @@ export function parseSearchIntent(query: string, availableTags: string[], availa
     intent.maxPrice = 35;
   }
 
-  if (hasAny(text, ["highly rated", "top rated", "高评分"])) {
+  if (hasAny(text, ["highly rated", "top rated"]) || highRatingZh.test(text)) {
     intent.minRating = 4.4;
     intent.hasReviews = true;
-  } else if (hasAny(text, ["good reviews", "review", "reviews", "rated", "有评价"])) {
+  } else if (hasAny(text, ["good reviews", "review", "reviews", "rated", "有评价", "好评"])
+    || ["rating", "review_count"].includes(chineseRanking(text)?.[1] ?? "")) {
     intent.hasReviews = true;
   }
 
@@ -88,7 +84,8 @@ export function parseSearchIntent(query: string, availableTags: string[], availa
     if (intent.tags.some(tag => conflictsWithExclusions(tag, excluded))) throw new Error("A type cannot be both required and excluded. Revise the query.");
     intent.excludedTags = excluded;
   }
-  intent.titleQuery = normalizeTitle([title, remainingTitle(text, intent)].filter(Boolean).join(" "));
+  const remainder = removeConversation(remainingTitle(text, intent), title !== null || hasConditions(intent), /game|游戏/.test(originalText));
+  intent.titleQuery = normalizeTitle([title, remainder].filter(Boolean).join(" "));
   return intent;
 }
 
@@ -126,10 +123,12 @@ function extractExcludedTags(text: string, availableTags: string[]) {
   if (availableTags.includes("Horror") && !phrases.has("恐怖")) phrases.set("恐怖", "Horror");
   const choices = [...phrases.keys()].sort((a, b) => b.length - a.length || a.localeCompare(b)).map(escapePattern).join("|") || "(?!)";
   const term = new RegExp(`^(?:${choices})(?![a-z0-9])`, "i");
-  const negation = /(?<![a-z0-9])(?:but\s+)?(?:without|excluding|exclude|not|no)(?![a-z0-9])\s*|(?:但是|但)?(?:不想玩|不想要|不要|不含|排除|非)\s*/i;
+  const negation = /(?<![a-z0-9])(?:but\s+)?(?:without|excluding|exclude|not|no(?!\s+more\s+than))(?![a-z0-9])\s*|(?:但是|但)?(?:不想玩|不想要|不要|不含|排除|非)\s*/;
+  // Bare 不/没有 also occur in ordinary wording (不错, 有没有), so they need a type right after them.
+  const negationOrType = new RegExp(`${negation.source}|(?:不|(?<!有)没有)(?=(?:${choices})(?![a-z0-9]))`, "i");
   const excluded = new Set<string>();
   let match: RegExpExecArray | null;
-  while ((match = negation.exec(text))) {
+  while ((match = negationOrType.exec(text))) {
     let end = match.index + match[0].length;
     let found = term.exec(text.slice(end));
     if (!found) throw new Error("Only game-type exclusions are supported. Try 'without multiplayer' or edit Filters.");
@@ -149,20 +148,39 @@ function extractExcludedTags(text: string, availableTags: string[]) {
 function extractTitle(query: string, availableTitles: string[]) {
   const quoted = /"([^"\n]+)"|“([^”\n]+)”|(?<![a-z0-9])'([^'\n]+)'(?![a-z0-9])/i.exec(query);
   if (quoted) {
-    return { title: quoted[1] ?? quoted[2] ?? quoted[3], remaining: query.replace(quoted[0], " ") };
+    return { title: canonicalTitle(quoted[1] ?? quoted[2] ?? quoted[3], availableTitles), remaining: query.replace(quoted[0], " ") };
   }
 
-  for (const title of [...availableTitles].sort((first, second) => second.length - first.length || first.toLowerCase().localeCompare(second.toLowerCase()))) {
-    if (!title.trim()) continue;
-    const pattern = new RegExp(`(?<![a-z0-9])${escapePattern(title)}(?![a-z0-9])`, "i");
+  const phrases = availableTitles.filter((title) => title.trim()).map((title) => [title, title]);
+  for (const title of availableTitles) for (const alias of titleAliases[title] ?? []) phrases.push([alias, title]);
+  for (const [phrase, title] of phrases.sort((first, second) => second[0].length - first[0].length || first[0].toLowerCase().localeCompare(second[0].toLowerCase()))) {
+    const pattern = titlePattern(phrase);
     const match = pattern.exec(query);
     if (match) {
       // A title named "Expensive FPS" must not consume "most expensive FPS" ranking.
       if (/\b(?:most|least|highest|lowest)\s+$/i.test(query.slice(0, match.index))) continue;
-      return { title: match[0], remaining: query.replace(pattern, " ") };
+      return { title, remaining: query.replace(pattern, " ") };
     }
   }
+  // "age of empires" abbreviates one known title; do not strip its connecting words.
+  const partial = normalizeTitle(query);
+  if (partial?.includes(" ") && availableTitles.some((title) => titlePattern(partial).test(title))) return { title: partial, remaining: " " };
   return { title: null, remaining: query };
+}
+
+function titlePattern(phrase: string): RegExp {
+  // Chinese names may touch Latin words, but 哈迪斯3 is not 哈迪斯. Sequel numbers may follow a space.
+  const numbered = /^(.*[^\x00-\x7f])([a-z0-9]+)$/.exec(phrase);
+  const source = numbered ? `${escapePattern(numbered[1])}\\s*${escapePattern(numbered[2])}` : escapePattern(phrase);
+  const before = /^[\x00-\x7f]/.test(phrase) ? "(?<![a-z0-9])" : "";
+  const after = /[\x00-\x7f]$/.test(phrase) ? "(?![a-z0-9])" : "(?!\\d)";
+  return new RegExp(`${before}${source}${after}`, "i");
+}
+
+/** Map a complete Chinese or alternate name to its catalog title; keep other text literal. */
+function canonicalTitle(value: string, availableTitles: string[]): string {
+  const title = normalizeTitle(value) ?? "";
+  return availableTitles.find((name) => (titleAliases[name] ?? []).some((alias) => titlePattern(alias).exec(title)?.[0] === title)) ?? value;
 }
 
 function remainingTitle(text: string, intent: SearchIntent): string {
@@ -172,14 +190,36 @@ function remainingTitle(text: string, intent: SearchIntent): string {
   remaining = remaining.replace(/\btop\s+\d{1,2}\b|\b(?:show|find|give me|list)\s+(?:the\s+)?\d{1,2}\b/g, " ");
   remaining = remaining.replace(/\b(?:first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)\b|第[一二三四五]\s*贵|最便宜|最贵|便宜|第[一二三四五]/g, " ");
   if (intent.mode === "developer") remaining = remaining.replace(/\b(?:developer|catalog|revenue|market|analysis)\b|开发者|分析/g, " ");
-  if (intent.hasReviews) remaining = remaining.replace(/高评分|有评价/g, " ");
+  if (intent.hasReviews) remaining = remaining.replace(new RegExp(`${highRatingZh.source}|有评价`, "g"), " ");
+  for (const [pattern] of rankingZh) remaining = remaining.replace(new RegExp(pattern.source, "g"), " ");
+  if (intent.hasReviews) remaining = remaining.replace(/好评/g, " ");
 
   remaining = remaining.replace(/\b(?:show|find|give\s+me|list|all|the|a|an|me|games?|please|with|and|for|of|dollars?|usd|premium)\b/g, " ");
-  if (intent.tags.length > 0 || intent.excludedTags?.length || intent.sortBy !== null || intent.maxPrice !== null || intent.hasReviews || intent.mode === "developer") {
-    // Only consume connector segments separated by recognized conditions, preserving unknown words.
-    remaining = remaining.replace(/(^|[\s,，])(?:找|为|且|和|的|类|游戏)+(?=[\s,，]|$)/g, " ");
-  }
-  return remaining.replace(/^[\s,;:!?，；：！？]+|[\s,;:!?，；：！？]+$/g, "");
+  return trimPunctuation(remaining);
+}
+
+function trimPunctuation(text: string): string {
+  return text.replace(/^[\s,;:!?.，；：！？。、]+|[\s,;:!?.，；：！？。、]+$/g, "");
+}
+
+/** Whether anything besides the title narrows or orders the results. */
+export function hasConditions(intent: SearchIntent): boolean {
+  return intent.tags.length > 0 || !!intent.excludedTags?.length || intent.sortBy !== null
+    || intent.maxPrice !== null || intent.hasReviews || intent.mode === "developer";
+}
+
+/**
+ * Drop polite or connecting words around recognized titles/conditions, but keep every unknown word.
+ * A segment is dropped only when it consists entirely of listed words, so 未知的星球 stays a
+ * literal title. If nothing was recognized, only a wholly conversational request for games is dropped.
+ */
+function removeConversation(text: string, recognized: boolean, mentionsGames: boolean): string {
+  const isUnknown = (segment: string) => segment.replace(conversationZh, "") !== "";
+  const segments = text.split(new RegExp(`[${separators}]+`)).filter(Boolean);
+  const unknown = segments.filter(isUnknown);
+  if (unknown.every((segment) => conversationEn.has(segment.toLowerCase()))) return recognized || mentionsGames ? "" : text;
+  if (!recognized || unknown.length === segments.length) return text;
+  return trimPunctuation(text.replace(new RegExp(`[^${separators}]+`, "g"), (segment) => isUnknown(segment) ? segment : " "));
 }
 
 export function getSignal(game: Game): GameSignal {
@@ -216,7 +256,9 @@ function applyRankingIntent(text: string, intent: SearchIntent) {
   } else if (hasAny(text, ["cheap", "deal"]) || text.includes("便宜")) {
     intent.sortBy = "price";
     intent.sortDirection = "asc";
-  } else if (hasAny(text, ["highest rated", "top rated", "best rated", "highly rated", "高评分"]) || /\bbest\b/.test(text)) {
+  } else if (chineseRanking(text)) {
+    [, intent.sortBy, intent.sortDirection] = chineseRanking(text)!;
+  } else if (hasAny(text, ["highest rated", "top rated", "best rated", "highly rated"]) || /\bbest\b/.test(text) || highRatingZh.test(text)) {
     intent.sortBy = "rating";
     intent.sortDirection = "desc";
   } else if (hasAny(text, ["most reviewed", "review volume", "most reviews"])) {
@@ -250,6 +292,10 @@ function applyRankingIntent(text: string, intent: SearchIntent) {
     intent.offset = ordinalRank - 1;
     intent.limit = 1;
   }
+}
+
+function chineseRanking(text: string) {
+  return rankingZh.find(([pattern]) => pattern.test(text));
 }
 
 function isBudgetPriceQuery(text: string) {

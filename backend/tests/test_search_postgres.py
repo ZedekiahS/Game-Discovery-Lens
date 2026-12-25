@@ -112,3 +112,7 @@ class TagFamilySearchPostgresTests(NegationSearchPostgresTests):
 
 class PhraseSearchPostgresTests(NegationSearchPostgresTests):
     fixture_filename = "search-phrases.json"
+
+
+class NaturalLanguageSearchPostgresTests(NegationSearchPostgresTests):
+    fixture_filename = "search-natural-language.json"

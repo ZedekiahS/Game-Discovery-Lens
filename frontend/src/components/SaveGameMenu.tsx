@@ -144,7 +144,8 @@ export function SaveGameMenu({ state, sessionUserId, game, onOpen, onSignIn, res
                   disabled={collectionDisabled}
                 >
                   <span className="save-menu-check">{isSaved && <Check size={14} aria-hidden="true" />}</span>
-                  <span>{collectionName(collection.name)}</span>
+                  {/* The space separates the button's accessible name; the flex layout does not render it. */}
+                  <span>{collectionName(collection.name)}</span>{" "}
                   <strong>{pending?.collectionId === collection.id ? pendingLabel : isSaved ? t("Remove", "移除") : t("Save", "收藏")}</strong>
                 </button>
               );

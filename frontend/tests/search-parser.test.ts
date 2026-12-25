@@ -7,6 +7,9 @@ import unseen from "../../tests/fixtures/search-evaluation-unseen.json";
 import negation from "../../tests/fixtures/search-negation.json";
 import semantics from "../../tests/fixtures/tag-semantics.json";
 import phrases from "../../tests/fixtures/search-phrases.json";
+import natural from "../../tests/fixtures/search-natural-language.json";
+import vocabulary from "../../catalog/search-vocabulary.json";
+import { translateTag } from "../src/i18n/tags";
 import { readDiscoveryLocation, writeDiscoveryLocation } from '../src/lib/discoveryLocation';
 
 const tags = [...new Set(games.flatMap((game) => game.tags))];
@@ -23,6 +26,33 @@ describe('complete type phrases across parsing, local filters and restored URL c
   });
   it.each(phrases.unsupported)('rejects unsupported or contradictory condition: %s', query => {
     expect(() => parseSearchIntent(query, phrases.availableTags)).toThrow();
+  });
+});
+
+describe("natural wording and Chinese titles", () => {
+  const titles = natural.games.map(g => g.name);
+  it.each(natural.cases)("$query", ({ query, expected, gameIds }) => {
+    const intent = parseSearchIntent(query, natural.availableTags, titles);
+    expect({ ...intent, excludedTags: intent.excludedTags ?? [] }).toMatchObject(expected);
+    expect(filterGames(natural.games, intent).map(g => g.id)).toEqual(gameIds);
+  });
+  it.each(natural.unsupported)("explains a condition the catalog cannot answer: %s", query => {
+    expect(() => parseSearchIntent(query, natural.availableTags, titles)).toThrow();
+  });
+  it.each(tags)("finds games by the Chinese label shown for %s", tag => {
+    expect(parseSearchIntent(`${translateTag(tag, "zh")}游戏`, tags, games.map(g => g.name))).toMatchObject({ titleQuery: null, tags: [tag] });
+  });
+  it.each(Object.entries(vocabulary.titleAliases))("finds %s by its other names", (name, aliases) => {
+    for (const alias of aliases) {
+      const intent = parseSearchIntent(alias, tags, games.map(g => g.name));
+      expect(intent).toMatchObject({ titleQuery: name.toLowerCase(), tags: [] });
+      expect(filterGames(games, intent).map(g => g.name)).toContain(name);
+    }
+  });
+  it("stays fast on long repeated conversational input", () => {
+    const started = performance.now();
+    parseSearchIntent(`${"想要".repeat(249)}x`, tags, games.map(g => g.name));
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });
 

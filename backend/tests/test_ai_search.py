@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import http.client
 import unittest
 import io
 import json
@@ -101,6 +102,46 @@ class AISearchTests(unittest.TestCase):
                     self.assertEqual(result.intent["title_query"], "space haven" if titles else query.lower())
                     self.assertIsNone(result.intent["max_price"])
                     self.assertEqual(result.source, "deepseek")
+
+    def test_provider_conditions_are_not_overridden_by_unread_conversation(self) -> None:
+        cases = [
+            ("周末和同事一起玩的合作游戏", {"titleQuery": None, "tags": ["Co-op"]}, ["Co-op"]),
+            ("a short game about exploration", {"titleQuery": None, "tags": ["Exploration"]}, ["Exploration"]),
+        ]
+        for query, raw, tags in cases:
+            with self.subTest(query=query), patch(
+                "app.services.ai_search.urllib.request.urlopen", return_value=self.provider_response(raw),
+            ):
+                result = resolve_search_intent(query, ["Co-op", "Exploration"], self.ai_settings(), ["Celeste"])
+                self.assertIsNone(result.intent["title_query"])
+                self.assertEqual(result.intent["tags"], tags)
+                self.assertEqual(result.source, "deepseek")
+
+    def test_provider_cannot_erase_a_named_title_and_alternate_names_are_canonical(self) -> None:
+        cases = [
+            ('"Celeste" platformer', {"titleQuery": None, "tags": ["Platformer"]}, "celeste"),
+            ("空洞骑士", {"titleQuery": None}, "hollow knight"),
+            ("空洞骑士", {"titleQuery": "空洞骑士"}, "hollow knight"),
+        ]
+        for query, raw, title in cases:
+            with self.subTest(query=query, raw=raw), patch(
+                "app.services.ai_search.urllib.request.urlopen", return_value=self.provider_response(raw),
+            ):
+                result = resolve_search_intent(query, ["Platformer"], self.ai_settings(), ["Celeste", "Hollow Knight"])
+                self.assertEqual(result.intent["title_query"], title)
+
+    def test_dropped_connection_falls_back_to_rules(self) -> None:
+        truncated = self.provider_response({})
+        truncated.read = lambda: (_ for _ in ()).throw(http.client.IncompleteRead(b"{"))
+        for options in (
+            {"side_effect": http.client.RemoteDisconnected("closed without response")},
+            {"side_effect": ConnectionResetError("reset by peer")},
+            {"return_value": truncated},
+        ):
+            with self.subTest(options=options), patch("app.services.ai_search.urllib.request.urlopen", **options):
+                result = resolve_search_intent("Find survival games", AVAILABLE_TAGS, self.ai_settings())
+                self.assertEqual(result.source, "rules")
+                self.assertEqual(result.intent["tags"], ["Survival"])
 
     def test_deepseek_failures_honor_fallback_and_preserve_known_title(self) -> None:
         for failure in ("timeout", "invalid-json", "invalid-shape"):

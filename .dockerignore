@@ -10,6 +10,7 @@
 !catalog/
 catalog/*
 !catalog/demo-catalog.json
+!catalog/search-vocabulary.json
 !catalog/tag-families.json
 **/.env
 **/.env.*

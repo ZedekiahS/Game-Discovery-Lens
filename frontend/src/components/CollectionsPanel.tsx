@@ -197,7 +197,7 @@ export function CollectionsPanel({ state, sessionUserId, selectedId, onSelectGam
               type="button"
               onClick={() => onSelectGame(savedGame.gameId)}
             >
-              <span>{savedGame.game.name}</span>
+              <span>{savedGame.game.name}</span>{" "}
               <strong>{money(savedGame.game.price)}<small> · {savedGame.game.metricsKind === "demo" ? t("Demo", "演示") : t("Unverified", "未核实")}</small></strong>
             </button>
           ))}

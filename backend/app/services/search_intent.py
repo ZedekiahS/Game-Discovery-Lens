@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import json
 import math
 import re
+from pathlib import Path
 from typing import Literal, TypedDict
 from app.services.tag_semantics import available_tag_choices, conflicts_with_exclusions
 
@@ -13,39 +15,36 @@ HIGH_RATING = 4.4
 FREE_PRICE_PATTERN = r"(?<![a-z0-9])free(?:-to-play|\s+to\s+play)?(?![a-z0-9])|免费"
 
 PRICE_PATTERNS = [
-    r"(?<![a-z0-9])(?:under|below|less than)\s+\$?(\d+(?:\.\d+)?)(?![\d.])",
-    r"(?<![\d.])(\d+(?:\.\d+)?)\s*美元\s*以下",
-    r"低于\s*\$?(\d+(?:\.\d+)?)(?![\d.])\s*(?:美元)?",
+    r"(?<![a-z0-9])(?:under|below|less than|cheaper than|no more than|at most|up to|within)\s+\$?(\d+(?:\.\d+)?)(?!\.?\d)",
+    r"(?<![\d.])(\d+(?:\.\d+)?)\s*(?:美元|美金|刀)\s*(?:以下|以内|之内|内)",
+    r"\$\s*(\d+(?:\.\d+)?)\s*(?:以下|以内|之内|内)",
+    r"(?:低于|不超过|不到|少于|最多)\s*\$?(\d+(?:\.\d+)?)(?!\.?\d)\s*(?:美元|美金|刀)?",
+]
+# The catalog has US dollar prices only; never reinterpret a yuan amount as dollars.
+OTHER_CURRENCY_PATTERN = r"\d\s*(?:元|块)|[¥￥]\s*\d|人民币|(?<![a-z0-9])(?:rmb|cny)(?![a-z0-9])"
+
+HIGH_RATING_ZH = r"(?<!最)高评?分|评分高"
+# Same semantics as "highest rated" and "most reviews" in the English rules.
+RANKING_ZH: list[tuple[str, SearchSortBy, SearchSortDirection]] = [
+    (r"(?:评分|评价|口碑)最[高好]|最高评?分|最受好评|最好玩|最好的", "rating", "desc"),
+    (r"(?:评价|评论|好评)最多", "review_count", "desc"),
+    (r"最新", "release_year", "desc"),
+    (r"最[老早]", "release_year", "asc"),
+    (r"(?:收入|营收)最高", "revenue", "desc"),
+    (r"拥有量最高|拥有最多", "ownership", "desc"),
 ]
 
-TAG_ALIASES: dict[str, list[str]] = {
-    "Racing": ["竞速", "赛车"], "Rhythm": ["节奏音乐", "音游"], "VR": ["虚拟现实"],
-    "Building": ["自由建造"], "Auto Battler": ["自动战斗", "自走棋"], "Tower Defense": ["塔防"],
-    "Turn-Based": ["回合制"], "Real-Time Strategy": ["即时战略"], "Visual Novel": ["视觉小说"], "Physics": ["物理互动"],
-    "Action": ["动作"],
-    "Adventure": ["冒险"],
-    "Atmospheric": ["氛围", "沉浸"],
-    "Card Battler": ["卡牌"],
-    "Co-op": ["合作", "协作"],
-    "Crafting": ["制作", "建造"],
-    "Exploration": ["探索"],
-    "FPS": ["第一人称射击"],
-    "Management": ["管理"],
-    "Multiplayer": ["多人", "联机"],
-    "Open World": ["开放世界"],
-    "Puzzle": ["解谜", "谜题"],
-    "RPG": ["角色扮演"],
-    "Roguelike": ["肉鸽"],
-    "Shooter": ["射击", "枪战"],
-    "Simulation": ["模拟"],
-    "Singleplayer": ["单人"],
-    "Space": ["太空"],
-    "Story Rich": ["剧情", "故事"],
-    "Strategy": ["策略"],
-    "Survival": ["生存"],
-    "Horror": ["恐怖"],
-    "Survival Horror": ["生存恐怖"],
-}
+# Shared with frontend/src/lib/search.ts so both parsers recognize the same words.
+VOCABULARY = json.loads(
+    (Path(__file__).resolve().parents[3] / "catalog" / "search-vocabulary.json").read_text(encoding="utf-8")
+)
+TITLE_ALIASES: dict[str, list[str]] = VOCABULARY["titleAliases"]
+TAG_ALIASES: dict[str, list[str]] = VOCABULARY["tagAliases"]
+CONVERSATION_ZH = re.compile("|".join(sorted(VOCABULARY["conversation"]["zh"], key=lambda word: (-len(word), word))))
+CONVERSATION_EN = frozenset(VOCABULARY["conversation"]["en"])
+# Chinese text touches Latin words without spaces (best解谜), so \b must use ASCII letters as in JavaScript.
+ASCII_WORDS = re.IGNORECASE | re.ASCII
+SEPARATORS = r"\s,，。、？！?!；;"
 
 
 class SearchIntent(TypedDict):
@@ -86,6 +85,8 @@ def parse_search_intent(
     original_text = remainder.lower()
     matched_tags, remainder = extract_positive_tags(original_text, available_tags)
     text = remainder
+    if re.search(OTHER_CURRENCY_PATTERN, text, re.IGNORECASE):
+        raise SearchQueryError("Prices are in US dollars. Enter a US dollar budget, such as under $20.")
     intent = default_search_intent()
 
     apply_product_constraints(text, intent)
@@ -103,6 +104,9 @@ def parse_search_intent(
             raise SearchQueryError("A type cannot be both required and excluded. Revise the query.")
         intent["excluded_tags"] = excluded
     remainder = remove_filter_words(remainder, intent)
+    remainder = remove_conversation(
+        remainder, title is not None or has_conditions(intent), re.search(r"game|游戏", original_text) is not None,
+    )
     intent["title_query"] = normalize_title(f"{title or ''} {remainder}")
     return intent
 
@@ -130,7 +134,7 @@ class SearchQueryError(ValueError):
     pass
 
 
-NEGATION = r"(?<![a-z0-9])(?:but\s+)?(?:without|excluding|exclude|not|no)(?![a-z0-9])\s*|(?:但是|但)?(?:不想玩|不想要|不要|不含|排除|非)\s*"
+NEGATION = r"(?<![a-z0-9])(?:but\s+)?(?:without|excluding|exclude|not|no(?!\s+more\s+than))(?![a-z0-9])\s*|(?:但是|但)?(?:不想玩|不想要|不要|不含|排除|非)\s*"
 
 
 def extract_excluded_tags(text: str, available_tags: list[str]) -> tuple[list[str], str]:
@@ -146,8 +150,10 @@ def extract_excluded_tags(text: str, available_tags: list[str]) -> tuple[list[st
         phrases.setdefault("恐怖", "Horror")
     choices = "|".join(re.escape(p) for p in sorted(phrases, key=lambda p: (-len(p), p))) or r"(?!)"
     term = re.compile(rf"(?:{choices})(?![a-z0-9])", re.IGNORECASE)
+    # Bare 不/没有 also occur in ordinary wording (不错, 有没有), so they need a type right after them.
+    negation = re.compile(rf"{NEGATION}|(?:不|(?<!有)没有)(?=(?:{choices})(?![a-z0-9]))", re.IGNORECASE)
     excluded = set()
-    while match := re.search(NEGATION, text, re.IGNORECASE):
+    while match := negation.search(text):
         end = match.end()
         found = term.match(text, end)
         if not found:
@@ -157,7 +163,7 @@ def extract_excluded_tags(text: str, available_tags: list[str]) -> tuple[list[st
             if found.group().lower() in {"horror", "恐怖"}:
                 excluded.update(tag for tag in ("Horror", "Survival Horror") if tag in available_tags)
             end = found.end()
-            separator = re.match(r"\s*(?:and\b|or\b|、|和|或)\s*", text[end:], re.IGNORECASE)
+            separator = re.match(r"\s*(?:and\b|or\b|、|和|或)\s*", text[end:], ASCII_WORDS)
             found = term.match(text, end + separator.end()) if separator else None
         text = text[:match.start()] + " " + text[end:]
     return sorted(excluded), text
@@ -173,10 +179,10 @@ def apply_product_constraints(text: str, intent: SearchIntent) -> None:
     elif is_budget_price_query(text):
         intent["max_price"] = BUDGET_PRICE
 
-    if has_any(text, ["highly rated", "top rated", "高评分"]):
+    if has_any(text, ["highly rated", "top rated"]) or re.search(HIGH_RATING_ZH, text):
         intent["min_rating"] = HIGH_RATING
         intent["has_reviews"] = True
-    elif has_any(text, ["good reviews", "review", "reviews", "rated", "有评价"]):
+    elif has_any(text, ["good reviews", "review", "reviews", "rated", "有评价", "好评"]) or (chinese_ranking(text) or ("",))[0] in {"rating", "review_count"}:
         intent["has_reviews"] = True
 
 
@@ -189,18 +195,40 @@ def extract_title(query: str, available_titles: list[str]) -> tuple[str | None, 
     # Protect titles before interpreting words such as Space, First, or Survival.
     quoted = re.search(r'"([^"\n]+)"|“([^”\n]+)”|(?<![a-zA-Z0-9])\x27([^\x27\n]+)\x27(?![a-zA-Z0-9])', query)
     if quoted:
-        title = normalize_title(next(group for group in quoted.groups() if group is not None))
-        return title, query[:quoted.start()] + " " + query[quoted.end():]
-    for title in sorted(available_titles, key=lambda value: (-len(value), value.lower())):
-        if not title.strip():
-            continue
-        match = re.search(phrase_pattern(title), query, flags=re.IGNORECASE)
+        title = next(group for group in quoted.groups() if group is not None)
+        return canonical_title(title, available_titles), query[:quoted.start()] + " " + query[quoted.end():]
+    phrases = [(title, title) for title in available_titles if title.strip()]
+    phrases += [(alias, title) for title in available_titles for alias in TITLE_ALIASES.get(title, [])]
+    for phrase, title in sorted(phrases, key=lambda item: (-len(item[0]), item[0].lower())):
+        match = re.search(title_pattern(phrase), query, flags=re.IGNORECASE)
         if match:
             # "most expensive FPS" is a ranking even if a title is "Expensive FPS".
-            if re.search(r"\b(?:most|least|highest|lowest)\s+$", query[:match.start()], re.IGNORECASE):
+            if re.search(r"\b(?:most|least|highest|lowest)\s+$", query[:match.start()], ASCII_WORDS):
                 continue
-            return normalize_title(match.group()), query[:match.start()] + " " + query[match.end():]
+            return normalize_title(title), query[:match.start()] + " " + query[match.end():]
+    # "age of empires" abbreviates one known title; do not strip its connecting words.
+    partial = normalize_title(query)
+    if partial and " " in partial and any(re.search(phrase_pattern(partial), title.lower()) for title in available_titles):
+        return partial, " "
     return None, query
+
+
+def title_pattern(phrase: str) -> str:
+    # Chinese names may touch Latin words, but 哈迪斯3 is not 哈迪斯. Sequel numbers may follow a space.
+    numbered = re.fullmatch(r"(.*[^\x00-\x7f])([a-z0-9]+)", phrase)
+    source = rf"{re.escape(numbered[1])}\s*{re.escape(numbered[2])}" if numbered else re.escape(phrase)
+    before = r"(?<![a-z0-9])" if phrase[0].isascii() else ""
+    after = r"(?![a-z0-9])" if phrase[-1].isascii() else r"(?!\d)"
+    return f"{before}{source}{after}"
+
+
+def canonical_title(value: str | None, available_titles: list[str]) -> str | None:
+    """Map a complete Chinese or alternate name to its catalog title; keep other text literal."""
+    title = normalize_title(value)
+    for name in available_titles:
+        if title and any(re.fullmatch(title_pattern(alias), title) for alias in TITLE_ALIASES.get(name, [])):
+            return normalize_title(name)
+    return title
 
 
 def normalize_title(value: object | None) -> str | None:
@@ -220,18 +248,48 @@ def remove_filter_words(text: str, intent: SearchIntent) -> str:
     ]
     for phrase in sorted(phrases, key=len, reverse=True):
         text = re.sub(phrase_pattern(phrase), " ", text, flags=re.IGNORECASE)
-    text = re.sub(r"\btop\s+\d{1,2}\b|\b(?:show|find|give me|list)\s+(?:the\s+)?\d{1,2}\b", " ", text, flags=re.IGNORECASE)
-    text = re.sub(r"\b(?:first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)\b", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\btop\s+\d{1,2}\b|\b(?:show|find|give me|list)\s+(?:the\s+)?\d{1,2}\b", " ", text, flags=ASCII_WORDS)
+    text = re.sub(r"\b(?:first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)\b", " ", text, flags=ASCII_WORDS)
     if intent["mode"] == "developer":
-        text = re.sub(r"\b(?:developer|catalog|revenue|market|analysis)\b|开发者|分析", " ", text, flags=re.IGNORECASE)
+        text = re.sub(r"\b(?:developer|catalog|revenue|market|analysis)\b|开发者|分析", " ", text, flags=ASCII_WORDS)
     if intent["has_reviews"]:
-        text = re.sub(r"高评分|有评价", " ", text)
+        text = re.sub(rf"{HIGH_RATING_ZH}|有评价", " ", text)
+    for pattern, _, _ in RANKING_ZH:
+        text = re.sub(pattern, " ", text)
+    if intent["has_reviews"]:
+        text = re.sub(r"好评", " ", text)
     text = re.sub(r"第[一二三四五]\s*贵|最便宜|最贵|便宜|第[一二三四五]", " ", text)
-    text = re.sub(r"\b(?:show|find|give\s+me|list|all|the|a|an|me|games?|please|with|and|for|of|dollars?|usd|premium)\b", " ", text, flags=re.IGNORECASE)
-    if intent["tags"] or intent.get("excluded_tags") or intent["sort_by"] is not None or intent["max_price"] is not None or intent["has_reviews"] or intent["mode"] == "developer":
-        # Only consume connector segments separated by recognized conditions, preserving unknown words.
-        text = re.sub(r"(^|[\s,，])(?:找|为|且|和|的|类|游戏)+(?=[\s,，]|$)", " ", text)
-    return text.strip(" \t\r\n,;:!?，；：！？")
+    text = re.sub(r"\b(?:show|find|give\s+me|list|all|the|a|an|me|games?|please|with|and|for|of|dollars?|usd|premium)\b", " ", text, flags=ASCII_WORDS)
+    return trim_punctuation(text)
+
+
+def trim_punctuation(text: str) -> str:
+    return text.strip(" \t\r\n,;:!?.，；：！？。、")
+
+
+def has_conditions(intent: SearchIntent) -> bool:
+    return bool(
+        intent["tags"] or intent.get("excluded_tags") or intent["sort_by"] is not None
+        or intent["max_price"] is not None or intent["has_reviews"] or intent["mode"] == "developer"
+    )
+
+
+def remove_conversation(text: str, recognized: bool, mentions_games: bool) -> str:
+    """Drop polite or connecting words around recognized titles/conditions, but keep every unknown word.
+
+    A segment is dropped only when it consists entirely of listed words, so 未知的星球 stays a
+    literal title. If nothing was recognized, only a wholly conversational request for games is dropped.
+    """
+    segments = [part for part in re.split(rf"[{SEPARATORS}]+", text) if part]
+    unknown = [part for part in segments if CONVERSATION_ZH.sub("", part)]
+    if all(part.lower() in CONVERSATION_EN for part in unknown):
+        return "" if recognized or mentions_games else text
+    if not recognized or len(unknown) == len(segments):
+        return text
+    kept = re.sub(
+        rf"[^{SEPARATORS}]+", lambda match: match.group() if CONVERSATION_ZH.sub("", match.group()) else " ", text,
+    )
+    return trim_punctuation(kept)
 
 
 def normalize_search_intent(raw_intent: dict[str, object], available_tags: list[str]) -> SearchIntent:
@@ -294,7 +352,9 @@ def apply_ranking_intent(text: str, intent: SearchIntent) -> None:
     elif has_any(text, ["cheap", "deal"]) or "便宜" in text:
         intent["sort_by"] = "price"
         intent["sort_direction"] = "asc"
-    elif has_any(text, ["highest rated", "top rated", "best rated", "highly rated", "高评分"]) or re.search(r"\bbest\b", text):
+    elif ranking := chinese_ranking(text):
+        intent["sort_by"], intent["sort_direction"] = ranking
+    elif has_any(text, ["highest rated", "top rated", "best rated", "highly rated"]) or re.search(r"\bbest\b", text, ASCII_WORDS) or re.search(HIGH_RATING_ZH, text):
         intent["sort_by"] = "rating"
         intent["sort_direction"] = "desc"
     elif has_any(text, ["most reviewed", "review volume", "most reviews"]):
@@ -326,6 +386,10 @@ def apply_ranking_intent(text: str, intent: SearchIntent) -> None:
         intent["limit"] = 1
 
 
+def chinese_ranking(text: str) -> tuple[SearchSortBy, SearchSortDirection] | None:
+    return next(((sort_by, direction) for pattern, sort_by, direction in RANKING_ZH if re.search(pattern, text)), None)
+
+
 def is_budget_price_query(text: str) -> bool:
     if has_any(text, ["cheapest", "lowest price", "least expensive"]) or "最便宜" in text:
         return False
@@ -335,9 +399,9 @@ def is_budget_price_query(text: str) -> bool:
 def should_limit_superlative(text: str) -> bool:
     if parse_requested_limit(text) is not None:
         return False
-    if re.search(r"\b(?:all|list)\b", text):
+    if re.search(r"\b(?:all|list)\b", text, ASCII_WORDS):
         return False
-    if re.search(r"\bgames\b", text) and not re.search(r"\bgame\b", text):
+    if re.search(r"\bgames\b", text, ASCII_WORDS) and not re.search(r"\bgame\b", text, ASCII_WORDS):
         return False
     return True
 
@@ -348,7 +412,7 @@ def parse_requested_limit(text: str) -> int | None:
         r"\b(?:show|find|give me|list)\s+(?:the\s+)?(\d{1,2})\b",
     ]
     for pattern in patterns:
-        match = re.search(pattern, text)
+        match = re.search(pattern, text, ASCII_WORDS)
         if match:
             return max(1, min(int(match.group(1)), 50))
     return None
@@ -378,7 +442,7 @@ def parse_ordinal_rank(text: str) -> int | None:
         if token in text:
             return rank
     for token, rank in ordinal_words.items():
-        if re.search(rf"\b{re.escape(token)}\b", text):
+        if re.search(rf"\b{re.escape(token)}\b", text, ASCII_WORDS):
             return rank
     return None
 
