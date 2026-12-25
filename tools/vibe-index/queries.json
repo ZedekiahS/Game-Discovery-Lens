@@ -1,0 +1,29 @@
+{
+ "note": "Expected games are one person's opinion, not ground truth. All of them have been used for tuning, so scores on them are optimistic.",
+ "queries": [
+  {"q": "像星露谷,但更阴暗一点", "expect": ["Graveyard Keeper", "Cult of the Lamb", "Gleaner Heights", "DREDGE", "Don't Starve"]},
+  {"q": "像杀戮尖塔,但更阴暗", "expect": ["Inscryption", "Darkest Dungeon", "Loop Hero"]},
+  {"q": "像饥荒,但更温馨", "expect": ["Stardew Valley", "Forager", "Cozy Grove", "Dinkum", "Core Keeper"]},
+  {"q": "像星露谷,但更难", "expect": ["Graveyard Keeper", "Don't Starve", "RimWorld", "Core Keeper"]},
+  {"q": "像空洞骑士,但更温馨", "expect": ["Ori and the Will of the Wisps", "TUNIC", "ANIMAL WELL"]},
+  {"q": "像深海迷航,但更可爱", "expect": ["DAVE THE DIVER", "Slime Rancher", "Dinkum"]},
+  {"q": "像泰拉瑞亚,但更阴暗", "expect": ["Core Keeper", "Don't Starve", "Darkwood", "Valheim"]},
+  {"q": "像哈迪斯,但更阴暗", "expect": ["Darkest Dungeon", "Dead Cells", "Cult of the Lamb"]},
+  {"q": "像英灵神殿,但更恐怖", "expect": ["The Forest", "Darkwood", "Project Zomboid", "Subnautica"]},
+  {"q": "像咩咩启示录,但更温馨", "expect": ["Stardew Valley", "Sun Haven", "Moonlighter", "Spiritfarer"]},
+  {"q": "像传说之下,但更阴暗", "expect": ["Slay the Princess — The Pristine Cut", "Night in the Woods", "Disco Elysium", "Inscryption"]},
+  {"q": "像暗黑地牢,但更简单", "expect": ["Loop Hero", "Slay the Spire", "Moonlighter", "Balatro"]},
+  {"q": "像冰汽时代,但更温馨", "expect": ["Against the Storm", "Tiny Glade", "Oxygen Not Included"]},
+  {"q": "像波西亚时光,但更阴暗", "expect": ["Graveyard Keeper", "Gleaner Heights", "Cult of the Lamb", "Kynseed"]},
+  {"q": "像夜勤人,但更阴暗", "expect": ["Cult of the Lamb", "Darkest Dungeon", "Graveyard Keeper", "Loop Hero", "Dead Cells"]},
+  {"q": "像渔帆暗涌,但更温馨", "expect": ["DAVE THE DIVER", "Spiritfarer", "A Short Hike"]},
+  {"q": "像灵魂旅者,但更阴暗", "expect": ["SUNLESS SEA", "Graveyard Keeper", "DREDGE", "Night in the Woods"]},
+  {"q": "像奥日,但更阴暗", "expect": ["Hollow Knight", "Little Nightmares", "ANIMAL WELL"]},
+  {"q": "像史莱姆牧场,但更阴暗", "expect": ["Subnautica", "Graveyard Keeper", "Don't Starve", "Cult of the Lamb"]},
+  {"q": "像地心护核者,但更阴暗", "expect": ["Don't Starve", "Darkwood", "Valheim", "The Forest", "Graveyard Keeper"]},
+  {"q": "像森林,但更可爱", "expect": ["Valheim", "Subnautica", "Core Keeper", "Dinkum", "Don't Starve"]},
+  {"q": "像邪恶冥刻,但更轻松", "expect": ["Balatro", "Slay the Spire", "Loop Hero"]},
+  {"q": "像药剂工艺,但更阴暗", "expect": ["Strange Horticulture", "Graveyard Keeper", "Wytchwood"]},
+  {"q": "像艾尔登法环,但更可爱", "expect": ["TUNIC", "Hollow Knight", "Ori and the Will of the Wisps", "Hades"]}
+ ]
+}

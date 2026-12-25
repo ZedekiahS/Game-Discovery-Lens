@@ -23,6 +23,12 @@ MAX_QUOTE_CHARS = 240
 def quotable(sentence: str) -> bool:
     return len(sentence) <= MAX_QUOTE_CHARS and not UNQUOTABLE.search(sentence)
 
+
+def quote(sentence: str) -> str:
+    """Drop list markers and stray line breaks around a sentence before showing it."""
+    return " ".join(sentence.split()).strip(" +-*•>~")
+
+
 NEGATION = re.compile(r"\b(?:not|no|never|nothing|none|without|cannot|less|isnt|dont|wasnt|\w+n['’]t)\b", re.IGNORECASE)
 
 

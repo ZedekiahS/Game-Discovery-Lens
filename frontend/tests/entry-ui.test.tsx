@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 async function searchForCeleste() {
-  const openSearch = screen.queryByRole("button", { name: /^(Search games|Search catalog)$/ });
+  const openSearch = screen.queryByRole("button", { name: "Search catalog" });
   if (openSearch) fireEvent.click(openSearch);
   const submit = await screen.findByRole("button", { name: /^(Run Search|Explore catalog)$/ });
   await waitFor(() => expect(submit.hasAttribute("disabled")).toBe(false));
@@ -99,7 +99,6 @@ describe("audience entry and navigation", () => {
     const pending = new Promise<SearchResponse>((done) => { resolve = done; });
     vi.spyOn(catalog, "searchCatalog").mockReturnValue(pending);
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Search games", exact: true }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Run Search" }).hasAttribute("disabled")).toBe(false));
     fireEvent.change(screen.getByRole("textbox", { name: "Search games" }), { target: { value: "Celeste" } });
     fireEvent.click(screen.getByRole("button", { name: "Run Search" }));

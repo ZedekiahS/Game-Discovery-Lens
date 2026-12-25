@@ -1,17 +1,20 @@
 import { ArrowUpRight, BarChart3, Compass, Gamepad2, Sparkles } from "lucide-react";
 import { useI18n } from "../i18n";
+import { featuredVibe, vibeLink } from "../lib/vibeSentence";
 import { GameArtwork } from "./GameArtwork";
 import "./home-page.css";
 
 export function HomePage() {
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   return <main className="home-page" aria-labelledby="home-title">
     <section className="home-intro">
       <div className="home-intro-copy">
         <p className="eyebrow"><Compass size={15} aria-hidden="true" /> {t("A new perspective on games", "换个视角，探索游戏")}</p>
         <h2 id="home-title" tabIndex={-1}>{t("Your next chapter.", "你的下一局，")}<br /><span>{t("Starts here.", "从这里开始。")}</span></h2>
         <p className="home-description">{t("Find a game worth your time, or explore what makes one stand out. Choose your way in.", "寻找值得投入的游戏，或研究好游戏背后的机会。选择你的探索方式。")}</p>
-        <div className="home-capabilities"><Sparkles size={15} aria-hidden="true" /><span>{t("Natural-language search · Game insights · Collections", "自然语言搜索 · 游戏洞察 · 收藏管理")}</span></div>
+        <ul className="home-quick" aria-label={t("Try a question", "直接试一句")}>
+          <li><a href={vibeLink(featuredVibe[language])}><Sparkles size={18} aria-hidden="true" /><strong>{featuredVibe[language]}</strong><span>{t("Search by feel", "按感觉找游戏")}</span><ArrowUpRight size={16} aria-hidden="true" /></a></li>
+        </ul>
       </div>
       <div className="home-art-stage" aria-hidden="true">
         <div className="home-orbit" />

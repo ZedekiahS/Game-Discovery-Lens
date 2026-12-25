@@ -1,8 +1,5 @@
 {
   "dark": {
-    "label": ["更阴暗", "更温馨"],
-    "more": ["阴暗", "黑暗", "暗黑", "压抑", "阴森", "恐怖", "吓人", "dark", "darker", "creepy", "grim"],
-    "less": ["温馨", "治愈", "可爱", "明亮", "轻松", "cozy", "cozier", "cute", "wholesome", "relaxing"],
     "positive": [
       "The atmosphere is dark, grim and unsettling.",
       "It has a creepy, eerie, ominous tone.",
@@ -19,9 +16,6 @@
     ]
   },
   "hard": {
-    "label": ["更难", "更简单"],
-    "more": ["难", "硬核", "有挑战", "hard", "harder", "difficult", "challenging"],
-    "less": ["简单", "容易", "休闲", "easy", "easier", "casual"],
     "positive": [
       "This game is brutally hard and punishing.",
       "You will die over and over until you learn.",

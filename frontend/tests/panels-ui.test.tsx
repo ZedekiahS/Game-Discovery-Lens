@@ -364,7 +364,6 @@ describe("account, collection and save panel wiring", () => {
     });
     render(<App />);
     await signIn();
-    fireEvent.click(screen.getByRole("button", { name: "Search games", exact: true }));
     fireEvent.click(screen.getByRole("button", { name: "Celeste" }));
     await screen.findByRole("heading", { name: celeste.name, level: 2 });
 

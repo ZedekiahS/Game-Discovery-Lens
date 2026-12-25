@@ -1,6 +1,6 @@
 import { GameProvenance } from "./GameProvenance";
 import { ArrowLeft, ArrowUpRight, BarChart3, CircleDollarSign, Gamepad2, MessageSquare, Search, Sparkles, Star, Tags, Users } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Game } from "../types";
 import type { useDiscovery } from "../hooks/useDiscovery";
 import { useGameDetails } from "../hooks/useGameDetails";
@@ -11,10 +11,11 @@ import { ErrorNotice } from "./ui";
 import { SearchControls } from "./SearchControls";
 import { GameArtwork } from "./GameArtwork";
 import { ResearchOverview } from "./ResearchOverview";
+import { VibeShortcuts } from "./VibeShortcuts";
 import type { RecommendationFeed, RecommendationReason } from "../lib/recommendations";
 import "./audience-workspace.css";
 
-export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, collectionPanel, recommendations, recommendationsLoading, recommendationsError, retryRecommendations }: {
+export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, collectionPanel, recommendations, recommendationsLoading, recommendationsError, retryRecommendations, startAtGame = false }: {
   discovery: ReturnType<typeof useDiscovery>;
   renderSaveMenu: (game: Game) => ReactNode;
   renderQuickActions?: (game: Game) => ReactNode;
@@ -23,6 +24,8 @@ export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, c
   recommendationsLoading: boolean;
   recommendationsError: boolean;
   retryRecommendations: () => void;
+  /** Opened for one game: begin at its details instead of the top of the page. */
+  startAtGame?: boolean;
 }) {
   const { language, t, money, number, tag } = useI18n();
   const { catalog, selectedId, selectedPreview, view, filteredGames,
@@ -39,6 +42,11 @@ export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, c
   }, [selectedId]);
   const { selectedGame, visibleInsights, detailError, insightsError, detailLoading, retryDetails }
     = useGameDetails(selectedId, catalog, selectedPreview);
+  useEffect(() => {
+    if (!startAtGame) return;
+    featuredGame.current?.focus({ preventScroll: true });
+    featuredGame.current?.scrollIntoView?.({ block: "start" });
+  }, [startAtGame]);
   const signal = visibleInsights?.signal ?? (selectedGame ? getSignal(selectedGame) : "Watch");
   const signalClass = `signal ${signal.toLowerCase()}`;
   const localizedInsights = selectedGame && visibleInsights ? localizeGameInsights(selectedGame, visibleInsights, language) : visibleInsights;
@@ -55,7 +63,7 @@ export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, c
   const personalized = personalBrowse && recommendations.personalized && !recommendationsLoading;
   const reasonsById = new Map(recommendations.items.map((item) => [item.game.id, item.reasons]));
   const selectedIsRecommended = personalized && selectedId !== null && reasonsById.has(selectedId);
-  const searchVisible = !isBrowsing || searchExpanded;
+  const searchVisible = !isDeveloper || !isBrowsing || searchExpanded;
   // Unread words stay a literal title, so offer the matches for the conditions that were understood.
   const unmatchedTitle = !isBrowsing && filteredGames.length === 0 && hasConditions({ ...intent, mode: "player" }) ? intent.titleQuery : null;
   const matchesWithoutTitle = unmatchedTitle ? filterGames(catalog, { ...intent, titleQuery: null }).length : 0;
@@ -75,8 +83,8 @@ export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, c
           <p className="audience-intro">{isDeveloper ? isBrowsing ? t("Get to know the catalog, choose a genre, or inspect a game to start your research.", "先了解目录，选择感兴趣的类型，或从一款参考作品开始研究。") : t("Explore comparable games, inspect catalog signals, and build a research shortlist.", "探索同类游戏，查看目录数据与机会分析，建立你的研究清单。") : isBrowsing ? personalized ? t("Follow your favorites into a new adventure, or return to a game you want to try.", "沿着你的喜好，发现下一场冒险，也看看那些一直想玩的作品。") : t("Start with a few standout games. Pick one to explore, or search for something on your mind.", "先从几款参考作品逛起。挑一款看看，或搜索你已经感兴趣的游戏。") : t("Discover games for your taste and budget, then save your next adventure.", "按喜好和预算发现游戏，收藏你的下一场冒险。")}</p>
         </div>
         <div className="workspace-actions">
-          {(searchVisible || (isDeveloper && selectedId !== null)) && <button className="browse-search-button" type="button" onClick={returnToBrowse}><ArrowLeft size={16} aria-hidden="true" />{isDeveloper ? t("Back to overview", "返回概览") : t("Back to recommendations", "返回推荐")}</button>}
-          {!searchVisible && <button className="browse-search-button" type="button" onClick={() => setSearchExpanded(true)}><Search size={16} aria-hidden="true" />{isDeveloper ? t("Search catalog", "搜索游戏库") : t("Search games", "搜索游戏")}</button>}
+          {(!isBrowsing || (isDeveloper && (searchExpanded || selectedId !== null))) && <button className="browse-search-button" type="button" onClick={returnToBrowse}><ArrowLeft size={16} aria-hidden="true" />{isDeveloper ? t("Back to overview", "返回概览") : t("Back to recommendations", "返回推荐")}</button>}
+          {!searchVisible && <button className="browse-search-button" type="button" onClick={() => setSearchExpanded(true)}><Search size={16} aria-hidden="true" />{t("Search catalog", "搜索游戏库")}</button>}
         </div>
       </header>
       {searchVisible && <SearchControls discovery={discovery} onReturnToBrowse={returnToBrowse} />}
@@ -112,6 +120,7 @@ export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, c
               {renderSaveMenu(selectedGame)}
             </div>
             {renderQuickActions?.(selectedGame)}
+            {!isDeveloper && <VibeShortcuts name={selectedGame.name} />}
             <GameProvenance game={selectedGame} />
           </div>
         </section>

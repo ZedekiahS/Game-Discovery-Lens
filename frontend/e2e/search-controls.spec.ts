@@ -5,7 +5,6 @@ test('negative types, editable conditions and clear work without repeated interp
   page.on('request', request => { if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/search') searches.push(request.postData() ?? ''); });
   await page.goto('/?mode=api#player');
   await page.getByRole('button', { name:'English', exact:true }).click();
-  await page.getByRole('button', { name:'Search games', exact:true }).click();
   const query = page.getByRole('textbox', { name:'Search games', exact:true });
   await query.fill('FPS without multiplayer');
   await query.press('Enter');
@@ -40,7 +39,6 @@ test('negative types, editable conditions and clear work without repeated interp
 test('Chinese exclusions preserve input on unsupported negation and recover', async ({ page }, info) => {
   await page.goto('/?mode=api#player');
   await page.getByRole('button', { name:'中文', exact:true }).click();
-  await page.getByRole('button', { name:'搜索游戏', exact:true }).click();
   const query = page.getByRole('textbox', { name:'搜索游戏', exact:true });
   await query.fill('找剧情游戏但不要恐怖');
   await query.press('Enter');

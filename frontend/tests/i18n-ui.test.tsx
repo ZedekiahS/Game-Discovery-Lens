@@ -32,7 +32,6 @@ describe("language switching in the actual application", () => {
       return originalCollectionInsights(...args);
     });
     const first = render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Search games", exact: true }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Celeste", exact: true }).hasAttribute("disabled")).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Celeste", exact: true }));
     await screen.findByRole("heading", { name: "Celeste", level: 2 });
@@ -86,7 +85,6 @@ describe("language switching in the actual application", () => {
   it("submits the Chinese preset and keeps canonical filter values and matching games", async () => {
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, "zh");
     const { container } = render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "搜索游戏", exact: true }));
     await waitFor(() => expect(screen.getByRole("button", { name: "剧情佳作" }).hasAttribute("disabled")).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "剧情佳作" }));
     await screen.findByText("5 个结果");

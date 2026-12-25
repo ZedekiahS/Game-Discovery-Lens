@@ -166,3 +166,50 @@ class ShortlistInsightsOut(BaseModel):
     top_tags: list[str] = Field(alias="topTags")
     strategy: InsightPanelOut
     source: str = "rules"
+
+
+class VibeGameOut(BaseModel):
+    app_id: int = Field(alias="appId")
+    name: str
+    name_zh: str | None = Field(alias="nameZh")
+    reviews: int
+
+
+class VibeDirectionOut(BaseModel):
+    axis: Literal["dark", "hard"]
+    sign: Literal[1, -1]
+
+
+class VibeConceptOut(BaseModel):
+    key: str
+    en: str
+    zh: str
+
+
+class VibeShareOut(BaseModel):
+    side: Literal["more", "less"]
+    game: int
+    reference: int
+
+
+class VibeResultOut(VibeGameOut):
+    shared: list[VibeConceptOut]
+    share: VibeShareOut | None
+    quotes: list[str]
+
+
+class VibeSourceOut(BaseModel):
+    provider: str
+    language: str
+    games: int
+    reviews: int
+    fetched_on: str = Field(alias="fetchedOn")
+
+
+class VibeSearchOut(BaseModel):
+    reference: VibeGameOut | None
+    suggestions: list[VibeGameOut]
+    direction: VibeDirectionOut | None
+    unrecognized: str | None
+    results: list[VibeResultOut]
+    source: VibeSourceOut

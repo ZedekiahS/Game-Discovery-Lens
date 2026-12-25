@@ -27,7 +27,6 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 375, height: 812
     await page.getByRole('button',{name:'Create',exact:true}).click();
     await page.getByRole('button',{name:'Like',exact:true}).waitFor();
     await page.waitForLoadState('networkidle');
-    await page.getByRole('button',{name:'Search games',exact:true}).click();
     await page.getByRole('textbox',{name:'Search games',exact:true}).fill('Celeste');
     await measure('search', 'catalog warm; Celeste detail cold', async () => {
       await page.getByRole('button',{name:'Run Search',exact:true}).click();

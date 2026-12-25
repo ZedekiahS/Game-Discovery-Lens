@@ -56,7 +56,6 @@ describe("profile-driven discovery", () => {
     expect(screen.getByRole("heading", { name: "为你推荐", exact: true })).toBeTruthy();
     expect(screen.getAllByText("符合你的偏好：解谜").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "English", exact: true }));
-    fireEvent.click(screen.getByRole("button", { name: "Search games", exact: true }));
     fireEvent.change(screen.getByRole("textbox", { name: "Search games", exact: true }), { target: { value: "Ready or Not" } });
     fireEvent.click(screen.getByRole("button", { name: "Run Search", exact: true }));
     await screen.findByRole("heading", { name: "Ready or Not", level: 2 });

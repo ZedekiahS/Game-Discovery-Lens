@@ -7,6 +7,7 @@ Reviewer identities are not stored.
 
 import argparse
 import json
+from concurrent.futures import ThreadPoolExecutor
 import time
 import urllib.error
 import urllib.parse
@@ -76,32 +77,36 @@ def fetch_reviews(appid: int, pages: int, pause: float) -> list[dict]:
     return list(reviews.values())
 
 
+def fetch_game(game: dict, pages: int, pause: float) -> None:
+    target = DATA / "raw" / f"{game['appId']}.json"
+    if target.exists():
+        return
+    started = time.perf_counter()
+    reviews = fetch_reviews(game["appId"], pages, pause)
+    # Write in one step, so that a stopped run never leaves half a file behind.
+    partial = target.with_suffix(".part")
+    partial.write_text(json.dumps(reviews, ensure_ascii=False), encoding="utf-8")
+    partial.rename(target)
+    print(f"{game['name']}: {len(reviews)} reviews in {time.perf_counter() - started:.1f}s", flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pages", type=int, default=4, help="pages of 100 reviews per game")
-    parser.add_argument("--pause", type=float, default=1.0, help="seconds between requests")
-    parser.add_argument("--only", nargs="*", help="game keys to fetch")
+    parser.add_argument("--pause", type=float, default=0.6, help="seconds between requests of one worker")
+    parser.add_argument("--workers", type=int, default=2)
     args = parser.parse_args()
 
     games = json.loads((HERE / "games.json").read_text(encoding="utf-8"))
     (DATA / "raw").mkdir(parents=True, exist_ok=True)
-
-    items = fetch_store_items([appid for appid, _, _ in games.values()])
-    for key, (appid, expected, _) in games.items():
-        actual = items.get(appid, {}).get("name") or ""
-        # Steam appends marks and edition names, as in "Darkest Dungeon®".
-        if not actual.casefold().startswith(expected.casefold()):
-            raise SystemExit(f"{key}: app {appid} should be {expected!r}, but Steam says {actual!r}")
+    items = fetch_store_items([game["appId"] for game in games])
+    missing = [game["name"] for game in games if not items.get(game["appId"], {}).get("name")]
+    if missing:
+        raise SystemExit(f"Steam does not know these app ids any more: {missing}")
     (DATA / "store_items.json").write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
-
-    for key, (appid, name, _) in games.items():
-        target = DATA / "raw" / f"{key}.json"
-        if target.exists() or (args.only and key not in args.only):
-            continue
-        started = time.perf_counter()
-        reviews = fetch_reviews(appid, args.pages, args.pause)
-        target.write_text(json.dumps(reviews, ensure_ascii=False), encoding="utf-8")
-        print(f"{name}: {len(reviews)} reviews in {time.perf_counter() - started:.1f}s", flush=True)
+    with ThreadPoolExecutor(args.workers) as pool:
+        for job in [pool.submit(fetch_game, game, args.pages, args.pause) for game in games]:
+            job.result()
 
 
 if __name__ == "__main__":

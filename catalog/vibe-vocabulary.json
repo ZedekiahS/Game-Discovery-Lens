@@ -1,0 +1,25 @@
+{
+  "anchors": {
+    "zh": ["像", "类似于", "类似", "跟", "和", "同", "喜欢", "玩过", "玩完", "比"],
+    "en": ["like", "similar to", "as", "than", "loved", "enjoyed", "liked", "after"]
+  },
+  "directions": {
+    "dark": {
+      "more": ["阴暗", "黑暗", "暗黑", "阴森", "压抑", "沉重", "致郁", "诡异", "恐怖", "吓人", "可怕", "dark", "darker", "creepy", "creepier", "grim", "grimmer", "bleak", "spooky", "scary", "scarier", "gloomy", "gloomier"],
+      "less": ["温馨", "治愈", "可爱", "明亮", "温暖", "轻松", "欢乐", "阳光", "cozy", "cozier", "cosy", "cosier", "cute", "cuter", "wholesome", "relaxing", "relaxed", "lighthearted", "cheerful", "brighter", "lighter"]
+    },
+    "hard": {
+      "more": ["困难", "高难度", "难度高", "难度更高", "硬核", "有挑战性", "有挑战", "挑战性", "虐", "难", "hard", "harder", "difficult", "challenging", "tougher", "punishing", "hardcore"],
+      "less": ["简单", "容易", "低难度", "难度低", "难度更低", "休闲", "好上手", "easy", "easier", "casual", "simpler", "simple", "forgiving", "accessible"]
+    }
+  },
+  "negations": {
+    "zh": ["不要那么", "没有那么", "不要太", "没那么", "不那么", "别那么", "不太", "别太", "不要", "不会太", "不"],
+    "en": ["less", "not as", "not so", "not too", "not that", "not", "without being", "isn't as", "isn't"]
+  },
+  "literal": ["难忘", "难过", "难得", "灾难", "hard drive"],
+  "conversation": {
+    "zh": ["有没有", "能不能", "帮我", "给我", "我想要", "我想玩", "我想找", "我想", "想要", "想玩", "想找", "推荐", "找找", "找", "搜", "来一款", "来点", "一款", "几款", "一个", "一些", "那样", "那种", "这样", "这种", "一样", "差不多", "风格", "类型", "感觉", "氛围", "但是", "不过", "而且", "同时", "稍微", "再", "但", "更加", "更", "一点点", "一点", "一些", "点", "比较", "要", "的", "地", "得", "是", "游戏", "作品", "吗", "呢", "吧", "啊", "请", "有", "又", "也", "难度", "玩法", "之后", "以后", "了", "想", "或者", "或"],
+    "en": ["i", "want", "to", "play", "something", "anything", "find", "me", "show", "recommend", "please", "a", "an", "the", "game", "games", "that", "is", "are", "it", "but", "and", "more", "much", "bit", "little", "slightly", "way", "vibe", "feel", "feeling", "mood", "with", "in", "of", "one", "some", "can", "you", "for", "looking", "any", "just", "also", "be", "being", "really", "kind", "tone", "atmosphere", "i'd", "would", "or", "both"]
+  }
+}

@@ -41,7 +41,6 @@ function search(query: string) {
 }
 async function openApp() {
   render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Search games", exact: true }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Run Search" }).hasAttribute("disabled")).toBe(false));
 }
 

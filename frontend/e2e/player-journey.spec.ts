@@ -297,7 +297,6 @@ test("resumes a signed-out save, reports real write progress, and supports keybo
   await page.getByRole("button", { name: "Saved (1)", exact: true }).click();
   await page.getByRole("button", { name: "English", exact: true }).click();
   await expect(page.locator(".save-menu")).toHaveCount(0);
-  await page.getByRole("button", { name: "Search games", exact: true }).click();
   const search = page.getByRole("textbox", { name: "Search games", exact: true });
   await search.fill("Celeste");
   await search.press("Enter");

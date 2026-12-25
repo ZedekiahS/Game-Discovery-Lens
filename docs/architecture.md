@@ -39,6 +39,7 @@ flowchart TD
     API --> FastAPI[FastAPI routes]
     Users --> FastAPI
     FastAPI --> Database[PostgreSQL]
+    FastAPI --> Vibe[Search by feel: catalog/vibe-index.json]
     FastAPI --> AI[Search intent: rules or optional DeepSeek]
 ```
 
@@ -56,6 +57,8 @@ The homepage has no catalog, account, collection, or insight effects. Entering a
 | `i18n/` | Own UI language preference, paired interface copy, display-only tag/error translation, and recognized catalog-content translation. Keep canonical identifiers, user drafts, and provider outputs intact. |
 | `hooks/useAccount.ts` | Validate and retain the account session, perform login/register/logout, and reject stale authentication results. |
 | `hooks/useDiscovery.ts` | Load/retry the catalog, coordinate search/filter results and selection, and accept only the latest search response. |
+| `components/VibeWorkspace.tsx`, `lib/vibeSentence.ts` | Answer "like this game, but darker" inside Discover. Decide which sentences are such a comparison, and write the sentence behind every shortcut. |
+| `services/vibeSearch.ts`, `lib/vibeSearch.ts` | Ask the API, or rank in the browser from the same published index in demo mode. |
 | `lib/recommendations.ts` | Return up to six games and their structured recommendation reasons from explicit preferences and deduplicated profile evidence. Retain stable rating/review/title/ID ordering for cold start. |
 | `lib/researchOverview.ts`, `components/ResearchOverview.tsx` | Aggregate the full loaded catalog, provide stable research references, and expose tag drilldowns. Keep overview statistics separate from selected-game and AI insight requests. |
 | `hooks/useGameDetails.ts` | Load/retry one selected game's details and intelligence; ignore results for an earlier selection. |
@@ -143,6 +146,16 @@ Accounts use PBKDF2 password hashing and signed bearer tokens. The browser store
 Collection ownership is independent of the selected page perspective and never comes from a submitted user ID. Collection/save request bodies reject extra owner fields, and another user's collection returns 404. Saving the same game into the same collection is idempotent. Frontend account/revision guards keep late responses from restoring previous-account data or drafts.
 
 The modern backend retains route/service boundaries while its search contract includes nullable literal title and price constraints. Alembic migrations describe the PostgreSQL schema; the legacy SQL Server migrations live separately in the repository root `migrations/` directory.
+
+## Search by feel
+
+`Like Stardew Valley, but darker` needs what players write, which the catalog does not hold. The work is split so that nothing heavy runs per request:
+
+1. **Offline** (`tools/vibe-index`): download English Steam reviews, drop noise, embed every sentence with a local model, and reduce each game to one record. The record has a gameplay profile vector, how many reviews call it dark, cozy, hard or easy, which other games its reviews mention, what they talk about, and a few short quotes. Raw reviews stay out of the repository.
+2. **Published**: `catalog/vibe-index.json` is that result, and `catalog/vibe-vocabulary.json` holds the words a query may use. Both are read-only and versioned with the code, so there is no table, migration or model at runtime.
+3. **Per request**: `services/vibe_search.py` finds the reference title and the direction, then ranks every game by profile similarity with the asked direction projected out, plus how often its own reviewers mention the reference, plus a capped gain for moving in the asked direction. A game is only "darker" when the difference in review shares exceeds sampling error. Reasons are counts and quotes from the record; no text is generated.
+
+`lib/vibeSearch.ts` repeats step 3 in the browser for demo mode. `tests/fixtures/vibe-search.json` holds both to the same answers. `POST /api/vibe-search` is public and stores nothing. The method, its evaluation and its known failures are in [tools/vibe-index](../tools/vibe-index/README.md).
 
 ## Verification Seams
 
