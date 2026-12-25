@@ -1,1 +1,322 @@
-{"Stardew Valley": {"name": "Stardew Valley", "nameZh": "星露谷物语"}, "Terraria": {"name": "Terraria", "nameZh": "泰拉瑞亚"}}
+{
+ "ANIMAL WELL": {
+  "name": "ANIMAL WELL",
+  "nameZh": "动物井"
+ },
+ "Against the Storm": {
+  "name": "Against the Storm",
+  "nameZh": "风暴之城"
+ },
+ "Age of Empires IV: Anniversary Edition": {
+  "name": "Age of Empires IV: Anniversary Edition",
+  "nameZh": "帝国时代4"
+ },
+ "Aimlabs": {
+  "name": "Aimlabs",
+  "nameZh": null
+ },
+ "Another Crab's Treasure": {
+  "name": "Another Crab's Treasure",
+  "nameZh": "蟹蟹寻宝奇遇"
+ },
+ "Assetto Corsa": {
+  "name": "Assetto Corsa",
+  "nameZh": "神力科莎"
+ },
+ "Backpack Battles": {
+  "name": "Backpack Battles",
+  "nameZh": "背包乱斗"
+ },
+ "Balatro": {
+  "name": "Balatro",
+  "nameZh": "小丑牌"
+ },
+ "Beat Saber": {
+  "name": "Beat Saber",
+  "nameZh": "节奏光剑"
+ },
+ "Bloons TD 6": {
+  "name": "Bloons TD 6",
+  "nameZh": "气球塔防6"
+ },
+ "Celeste": {
+  "name": "Celeste",
+  "nameZh": "蔚蓝"
+ },
+ "Chants of Sennaar": {
+  "name": "Chants of Sennaar",
+  "nameZh": "巴别塔圣歌"
+ },
+ "Core Keeper": {
+  "name": "Core Keeper",
+  "nameZh": "地心护核者"
+ },
+ "Counter-Strike 2": {
+  "name": "Counter-Strike 2",
+  "nameZh": "反恐精英2"
+ },
+ "Crusader Kings III": {
+  "name": "Crusader Kings III",
+  "nameZh": "十字军之王3"
+ },
+ "DREDGE": {
+  "name": "DREDGE",
+  "nameZh": "渔帆暗涌"
+ },
+ "Deep Rock Galactic": {
+  "name": "Deep Rock Galactic",
+  "nameZh": "深岩银河"
+ },
+ "Disco Elysium": {
+  "name": "Disco Elysium",
+  "nameZh": "极乐迪斯科"
+ },
+ "ELDEN RING": {
+  "name": "ELDEN RING",
+  "nameZh": "艾尔登法环"
+ },
+ "EVERSPACE 2": {
+  "name": "EVERSPACE 2",
+  "nameZh": "永恒空间2"
+ },
+ "Elite Dangerous": {
+  "name": "Elite Dangerous",
+  "nameZh": "精英危险"
+ },
+ "Enshrouded": {
+  "name": "Enshrouded",
+  "nameZh": "雾锁王国"
+ },
+ "Enter the Gungeon": {
+  "name": "Enter the Gungeon",
+  "nameZh": "挺进地牢"
+ },
+ "Grim Dawn": {
+  "name": "Grim Dawn",
+  "nameZh": "恐怖黎明"
+ },
+ "Hades": {
+  "name": "Hades",
+  "nameZh": "哈迪斯"
+ },
+ "Hades II": {
+  "name": "Hades II",
+  "nameZh": "哈迪斯2"
+ },
+ "Half-Life: Alyx": {
+  "name": "Half-Life: Alyx",
+  "nameZh": "半衰期：爱莉克斯"
+ },
+ "Halls of Torment": {
+  "name": "Halls of Torment",
+  "nameZh": "苦痛殿堂"
+ },
+ "Hollow Knight": {
+  "name": "Hollow Knight",
+  "nameZh": "空洞骑士"
+ },
+ "House Flipper": {
+  "name": "House Flipper",
+  "nameZh": "房产达人"
+ },
+ "Human Fall Flat": {
+  "name": "Human Fall Flat",
+  "nameZh": "人类一败涂地"
+ },
+ "Left 4 Dead 2": {
+  "name": "Left 4 Dead 2",
+  "nameZh": "求生之路2"
+ },
+ "Lethal Company": {
+  "name": "Lethal Company",
+  "nameZh": "致命公司"
+ },
+ "Little Kitty, Big City": {
+  "name": "Little Kitty, Big City",
+  "nameZh": "小猫咪大城市"
+ },
+ "MULLET MADJACK": {
+  "name": "MULLET MADJACK",
+  "nameZh": null
+ },
+ "Manor Lords": {
+  "name": "Manor Lords",
+  "nameZh": "庄园领主"
+ },
+ "Marvel Rivals": {
+  "name": "Marvel Rivals",
+  "nameZh": "漫威争锋"
+ },
+ "Mind Over Magic": {
+  "name": "Mind Over Magic",
+  "nameZh": "超灵秘法社"
+ },
+ "Mini Motorways": {
+  "name": "Mini Motorways",
+  "nameZh": null
+ },
+ "Mount & Blade II: Bannerlord": {
+  "name": "Mount & Blade II: Bannerlord",
+  "nameZh": "骑马与砍杀2"
+ },
+ "No Man's Sky": {
+  "name": "No Man's Sky",
+  "nameZh": "无人深空"
+ },
+ "Noita": {
+  "name": "Noita",
+  "nameZh": null
+ },
+ "Ori and the Will of the Wisps": {
+  "name": "Ori and the Will of the Wisps",
+  "nameZh": "精灵与萤火意志"
+ },
+ "Outer Wilds": {
+  "name": "Outer Wilds",
+  "nameZh": "星际拓荒"
+ },
+ "Oxygen Not Included": {
+  "name": "Oxygen Not Included",
+  "nameZh": "缺氧"
+ },
+ "PICO PARK": {
+  "name": "PICO PARK",
+  "nameZh": null
+ },
+ "Plague Inc: Evolved": {
+  "name": "Plague Inc: Evolved",
+  "nameZh": "瘟疫公司"
+ },
+ "PlateUp!": {
+  "name": "PlateUp!",
+  "nameZh": "速速上菜！"
+ },
+ "Portal 2": {
+  "name": "Portal 2",
+  "nameZh": "传送门2"
+ },
+ "PowerWash Simulator": {
+  "name": "PowerWash Simulator",
+  "nameZh": "冲就完事模拟器"
+ },
+ "Project Zomboid": {
+  "name": "Project Zomboid",
+  "nameZh": "僵尸毁灭工程"
+ },
+ "R.E.P.O.": {
+  "name": "R.E.P.O.",
+  "nameZh": null
+ },
+ "Raft": {
+  "name": "Raft",
+  "nameZh": "木筏求生"
+ },
+ "Ready or Not": {
+  "name": "Ready or Not",
+  "nameZh": "严阵以待"
+ },
+ "Return of the Obra Dinn": {
+  "name": "Return of the Obra Dinn",
+  "nameZh": "奥伯拉丁的回归"
+ },
+ "Riven": {
+  "name": "Riven",
+  "nameZh": null
+ },
+ "SIGNALIS": {
+  "name": "SIGNALIS",
+  "nameZh": "信号"
+ },
+ "Sid Meier's Civilization V": {
+  "name": "Sid Meier's Civilization V",
+  "nameZh": "文明5"
+ },
+ "Slay the Princess — The Pristine Cut": {
+  "name": "Slay the Princess — The Pristine Cut",
+  "nameZh": "杀死公主"
+ },
+ "Slay the Spire": {
+  "name": "Slay the Spire",
+  "nameZh": "杀戮尖塔"
+ },
+ "Slime Rancher": {
+  "name": "Slime Rancher",
+  "nameZh": "史莱姆牧场"
+ },
+ "Smalland: Survive the Wilds": {
+  "name": "Smalland: Survive the Wilds",
+  "nameZh": "小小世界: 原野求生"
+ },
+ "Split Fiction": {
+  "name": "Split Fiction",
+  "nameZh": "双影奇境"
+ },
+ "Stardew Valley": {
+  "name": "Stardew Valley",
+  "nameZh": "星露谷物语"
+ },
+ "State of Decay 2: Juggernaut Edition": {
+  "name": "State of Decay 2: Juggernaut Edition",
+  "nameZh": "腐烂国度2"
+ },
+ "Stellaris": {
+  "name": "Stellaris",
+  "nameZh": "群星"
+ },
+ "Sticky Business": {
+  "name": "Sticky Business",
+  "nameZh": "小小贴纸铺"
+ },
+ "Still Wakes the Deep": {
+  "name": "Still Wakes the Deep",
+  "nameZh": null
+ },
+ "Stray": {
+  "name": "Stray",
+  "nameZh": "迷失"
+ },
+ "Subnautica": {
+  "name": "Subnautica",
+  "nameZh": "深海迷航"
+ },
+ "Sun Haven": {
+  "name": "Sun Haven",
+  "nameZh": null
+ },
+ "TUNIC": {
+  "name": "TUNIC",
+  "nameZh": null
+ },
+ "Terraria": {
+  "name": "Terraria",
+  "nameZh": "泰拉瑞亚"
+ },
+ "The Forest": {
+  "name": "The Forest",
+  "nameZh": "森林"
+ },
+ "The Planet Crafter": {
+  "name": "The Planet Crafter",
+  "nameZh": "星球工匠"
+ },
+ "Tiny Glade": {
+  "name": "Tiny Glade",
+  "nameZh": null
+ },
+ "Titanfall 2": {
+  "name": "Titanfall 2",
+  "nameZh": "泰坦陨落2"
+ },
+ "Valheim": {
+  "name": "Valheim",
+  "nameZh": "英灵神殿"
+ },
+ "Viewfinder": {
+  "name": "Viewfinder",
+  "nameZh": null
+ },
+ "We Were Here Forever": {
+  "name": "We Were Here Forever",
+  "nameZh": "我们曾到此永"
+ }
+}

@@ -12,6 +12,7 @@ import json
 import math
 import re
 from array import array
+from collections import Counter
 from dataclasses import dataclass, field
 from functools import lru_cache
 from operator import mul
@@ -26,6 +27,9 @@ SUGGESTION_LIMIT = 3
 CLOSE_TITLE = 0.5
 DIRECTION_WEIGHT = 0.25
 MENTION_WEIGHT = 0.5
+CONCEPT_WEIGHT = 0.35
+# Games below this are not alike enough to show, even when they are the only darker ones.
+CLOSE_ENOUGH = 0.3
 # "A bit darker" should not reward the darkest game most, so the gain is capped.
 DIRECTION_CAP = 1.0
 # z-score a difference in review shares must reach: 5% against 3% of 400 reviews can be chance.
@@ -64,6 +68,7 @@ class VibeGame:
     compared: dict[int, dict[str, str]]
     norm: float = 0.0
     along: dict[str, float] = field(default_factory=dict)
+    concept_weight: float = 0.0
 
 
 class VibeIndex:
@@ -87,6 +92,11 @@ class VibeIndex:
             self.games[game.app_id] = game
             anchored = set(record.get("anchored", []))
             self.titles += [(title, game.app_id, title in anchored) for title in record["titles"]]
+        carriers = Counter(concept for game in self.games.values() for concept in game.concepts)
+        # Two games that both have fishing are more alike than two that both have a story.
+        self.rarity = {concept: math.log(len(self.games) / count) for concept, count in carriers.items()}
+        for game in self.games.values():
+            game.concept_weight = sum(self.rarity[concept] for concept in game.concepts)
         self.titles.sort(key=lambda title: (-len(title[0]), title[0]))
         self.directions = sorted(
             ((word, axis, sign) for axis, sides in vocabulary["directions"].items()
@@ -179,6 +189,15 @@ class VibeIndex:
         a, b = (first.along[axis], second.along[axis]) if axis else (0.0, 0.0)
         return (dot(first.profile, second.profile) - a * b) / math.sqrt((first.norm - a * a) * (second.norm - b * b))
 
+    def overlap(self, first: VibeGame, second: VibeGame) -> float:
+        """How much two games have in common, from 0 to 1, by the rarity of the concepts they share."""
+        shared = sum(self.rarity[concept] for concept in first.concepts if concept in second.concepts)
+        return shared / math.sqrt(first.concept_weight * second.concept_weight) if shared else 0.0
+
+    def closeness(self, game: VibeGame, reference: VibeGame, axis: str | None) -> float:
+        return (self.similarity(game, reference, axis) + CONCEPT_WEIGHT * self.overlap(game, reference)
+                + MENTION_WEIGHT * math.sqrt(game.mentions.get(reference.app_id, 0) / game.reviews))
+
     def shift(self, game: VibeGame, reference: VibeGame, direction: Direction) -> float | None:
         """How much further a game is in the asked direction, or None when it is not clearly further."""
         gaps, scores = [], []
@@ -200,9 +219,9 @@ class VibeIndex:
         for game in self.games.values():
             if game is reference:
                 continue
-            axis = query.direction.axis if query.direction else None
-            score = self.similarity(game, reference, axis)
-            score += MENTION_WEIGHT * math.sqrt(game.mentions.get(reference.app_id, 0) / game.reviews)
+            score = self.closeness(game, reference, query.direction.axis if query.direction else None)
+            if score < CLOSE_ENOUGH:
+                continue
             if query.direction:
                 shift = self.shift(game, reference, query.direction)
                 if shift is None:

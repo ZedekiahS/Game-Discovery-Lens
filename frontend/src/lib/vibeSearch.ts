@@ -9,6 +9,8 @@ const suggestionLimit = 3;
 const closeTitle = 0.5;
 const directionWeight = 0.25;
 const mentionWeight = 0.5;
+const conceptWeight = 0.35;
+const closeEnough = 0.3;
 const directionCap = 1;
 const significant = 1.64;
 const shareOffset = 0.03;
@@ -27,7 +29,7 @@ export interface VibeIndexData {
   }[];
 }
 
-type IndexedGame = VibeIndexData["games"][number] & { vector: Int8Array; norm: number; along: Record<string, number> };
+type IndexedGame = VibeIndexData["games"][number] & { vector: Int8Array; norm: number; along: Record<string, number>; conceptWeight: number };
 
 const separators = /[\s,，.。、!！?？;；:："“”'‘’()（）《》\-—~…]+/g;
 const cjk = /[\u3400-\u9fff]/;
@@ -43,10 +45,15 @@ const fillerEn = new Set([...vocabulary.conversation.en, ...vocabulary.anchors.e
 
 export function createVibeSearch(data: VibeIndexData): (query: string) => VibeSearchResponse {
   const lines = Object.entries(data.axes).map(([axis, line]) => [axis, decodeVector(line)] as const);
+  const carriers = new Map<string, number>();
+  for (const key of data.games.flatMap((record) => record.concepts)) carriers.set(key, (carriers.get(key) ?? 0) + 1);
+  // Two games that both have fishing are more alike than two that both have a story.
+  const rarity = (key: string) => Math.log(data.games.length / carriers.get(key)!);
+  const totalRarity = (keys: string[]) => keys.reduce((total, key) => total + rarity(key), 0);
   const games = new Map(data.games.map((record): [number, IndexedGame] => {
     const vector = decodeVector(record.profile);
     const along = Object.fromEntries(lines.map(([axis, line]) => [axis, dot(vector, line) / Math.sqrt(dot(line, line))]));
-    return [record.appId, { ...record, vector, norm: dot(vector, vector), along }];
+    return [record.appId, { ...record, vector, norm: dot(vector, vector), along, conceptWeight: totalRarity(record.concepts) }];
   }));
   const titles = data.games.flatMap((game) => game.titles.map((title) => ({
     title, appId: game.appId, needsAnchor: game.anchored?.includes(title) ?? false,
@@ -72,7 +79,7 @@ export function createVibeSearch(data: VibeIndexData): (query: string) => VibeSe
     const query = normalize(text);
     const found = findTitle(query) ?? { start: 0, end: 0, appId: null };
     let rest = `${query.slice(0, found.start)} ${query.slice(found.end)}`;
-    for (const word of vocabulary.literal) rest = rest.replaceAll(word, " ");
+    for (const word of vocabulary.literal) rest = rest.split(word).join(" ");
     const { direction, remaining } = findDirection(rest);
     return { reference: found.appId === null ? null : games.get(found.appId)!, direction, unrecognized: leftover(remaining) };
   }
@@ -97,12 +104,19 @@ export function createVibeSearch(data: VibeIndexData): (query: string) => VibeSe
     return (dot(first.vector, second.vector) - a * b) / Math.sqrt((first.norm - a * a) * (second.norm - b * b));
   }
 
+  // How much two games have in common, from 0 to 1, by the rarity of the concepts they share.
+  function overlap(first: IndexedGame, second: IndexedGame): number {
+    const shared = totalRarity(first.concepts.filter((key) => second.concepts.includes(key)));
+    return shared && shared / Math.sqrt(first.conceptWeight * second.conceptWeight);
+  }
+
   function rank(reference: IndexedGame, direction: VibeDirection | null) {
     const ranked: { game: IndexedGame; score: number }[] = [];
     for (const game of games.values()) {
       if (game === reference) continue;
-      let score = similarity(game, reference, direction?.axis)
+      let score = similarity(game, reference, direction?.axis) + conceptWeight * overlap(game, reference)
         + mentionWeight * Math.sqrt((game.mentions[reference.appId] ?? 0) / game.reviews);
+      if (score < closeEnough) continue;
       if (direction) {
         const further = shift(game, reference, direction);
         if (further === null) continue;
@@ -186,9 +200,9 @@ function findDirection(text: string): { direction: VibeDirection | null; remaini
 }
 
 function leftover(text: string): string | null {
-  const words = text.replaceAll("\0", " ").replace(separators, " ").split(" ").filter(Boolean).flatMap((part) => {
+  const words = text.replace(/\0/g, " ").replace(separators, " ").split(" ").filter(Boolean).flatMap((part) => {
     if (!cjk.test(part)) return fillerEn.has(part) ? [] : [part];
-    return fillerZh.reduce((value, word) => value.replaceAll(word, " "), part).split(" ").filter(Boolean);
+    return fillerZh.reduce((value, word) => value.split(word).join(" "), part).split(" ").filter(Boolean);
   });
   return words.join(" ") || null;
 }
@@ -212,7 +226,7 @@ function describe({ appId, name, nameZh, reviews }: IndexedGame): VibeGame {
 const percent = (count: number, total: number) => Math.floor(100 * count / total + 0.5);
 
 function normalize(text: string): string {
-  return text.replace(/[™®©]/g, "").replaceAll("’", "'").replace(/\s+/g, " ").trim().toLowerCase();
+  return text.replace(/[™®©]/g, "").replace(/’/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
 // ASCII words need boundaries, so "portal" is not found inside "portals". Chinese has none.

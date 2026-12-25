@@ -1,0 +1,451 @@
+{
+ "games": 500,
+ "reviews": 187792,
+ "agreement_with_tags": {
+  "dark": 0.628,
+  "hard": 0.332
+ },
+ "by_hand": {
+  "similar only": 0.251,
+  "similar and further": 0.428
+ },
+ "by_tags": {
+  "all": {
+   "queries": 636,
+   "chance": 0.03,
+   "similar only": 0.204,
+   "similar and further": 0.272,
+   "gain": 0.068,
+   "gain_95": [
+    0.05,
+    0.085
+   ]
+  },
+  "dark+": {
+   "queries": 183,
+   "chance": 0.029,
+   "similar only": 0.175,
+   "similar and further": 0.307,
+   "gain": 0.132,
+   "gain_95": [
+    0.102,
+    0.165
+   ]
+  },
+  "dark-": {
+   "queries": 163,
+   "chance": 0.039,
+   "similar only": 0.301,
+   "similar and further": 0.36,
+   "gain": 0.059,
+   "gain_95": [
+    0.023,
+    0.094
+   ]
+  },
+  "hard+": {
+   "queries": 134,
+   "chance": 0.019,
+   "similar only": 0.113,
+   "similar and further": 0.191,
+   "gain": 0.078,
+   "gain_95": [
+    0.039,
+    0.115
+   ]
+  },
+  "hard-": {
+   "queries": 156,
+   "chance": 0.032,
+   "similar only": 0.217,
+   "similar and further": 0.21,
+   "gain": -0.006,
+   "gain_95": [
+    -0.038,
+    0.026
+   ]
+  }
+ },
+ "queries": [
+  {
+   "q": "像星露谷,但更阴暗一点",
+   "expect": [
+    "Graveyard Keeper",
+    "Cult of the Lamb",
+    "Gleaner Heights",
+    "DREDGE",
+    "Don't Starve"
+   ],
+   "top5": [
+    "Gleaner Heights",
+    "My Time at Portia",
+    "Kynseed",
+    "Graveyard Keeper",
+    "Cozy Grove"
+   ]
+  },
+  {
+   "q": "像杀戮尖塔,但更阴暗",
+   "expect": [
+    "Inscryption",
+    "Darkest Dungeon",
+    "Loop Hero"
+   ],
+   "top5": [
+    "Inscryption",
+    "Loop Hero",
+    "Library Of Ruina",
+    "Darkest Dungeon",
+    "The Binding of Isaac: Rebirth"
+   ]
+  },
+  {
+   "q": "像饥荒,但更温馨",
+   "expect": [
+    "Stardew Valley",
+    "Forager",
+    "Cozy Grove",
+    "Dinkum",
+    "Core Keeper"
+   ],
+   "top5": [
+    "Raft",
+    "Valheim",
+    "The Long Dark",
+    "ASTRONEER",
+    "Rain World"
+   ]
+  },
+  {
+   "q": "像星露谷,但更难",
+   "expect": [
+    "Graveyard Keeper",
+    "Don't Starve",
+    "RimWorld",
+    "Core Keeper"
+   ],
+   "top5": [
+    "Kynseed",
+    "Graveyard Keeper",
+    "Core Keeper",
+    "Spiritfarer",
+    "Don't Starve"
+   ]
+  },
+  {
+   "q": "像空洞骑士,但更温馨",
+   "expect": [
+    "Ori and the Will of the Wisps",
+    "TUNIC",
+    "ANIMAL WELL"
+   ],
+   "top5": [
+    "Hollow Knight: Silksong",
+    "Ori and the Will of the Wisps",
+    "Ori and the Blind Forest",
+    "GRIS",
+    "ANIMAL WELL"
+   ]
+  },
+  {
+   "q": "像深海迷航,但更可爱",
+   "expect": [
+    "DAVE THE DIVER",
+    "Slime Rancher",
+    "Dinkum"
+   ],
+   "top5": [
+    "The Planet Crafter",
+    "Raft",
+    "Grounded",
+    "ASTRONEER",
+    "Valheim"
+   ]
+  },
+  {
+   "q": "像泰拉瑞亚,但更阴暗",
+   "expect": [
+    "Core Keeper",
+    "Don't Starve",
+    "Darkwood",
+    "Valheim"
+   ],
+   "top5": [
+    "Enshrouded",
+    "Don't Starve",
+    "Valheim",
+    "V Rising",
+    "Grounded"
+   ]
+  },
+  {
+   "q": "像哈迪斯,但更阴暗",
+   "expect": [
+    "Darkest Dungeon",
+    "Dead Cells",
+    "Cult of the Lamb"
+   ],
+   "top5": [
+    "Katana ZERO",
+    "The Wolf Among Us",
+    "CONTROL Ultimate Edition",
+    "Hellblade: Senua's Sacrifice",
+    "WORLD OF HORROR"
+   ]
+  },
+  {
+   "q": "像英灵神殿,但更恐怖",
+   "expect": [
+    "The Forest",
+    "Darkwood",
+    "Project Zomboid",
+    "Subnautica"
+   ],
+   "top5": [
+    "The Forest",
+    "Grounded",
+    "Subnautica",
+    "Don't Starve",
+    "Sons Of The Forest"
+   ]
+  },
+  {
+   "q": "像咩咩启示录,但更温馨",
+   "expect": [
+    "Stardew Valley",
+    "Sun Haven",
+    "Moonlighter",
+    "Spiritfarer"
+   ],
+   "top5": [
+    "Moonlighter",
+    "BALL x PIT",
+    "Crypt of the NecroDancer",
+    "Ooblets",
+    "Mind Over Magic"
+   ]
+  },
+  {
+   "q": "像传说之下,但更阴暗",
+   "expect": [
+    "Slay the Princess — The Pristine Cut",
+    "Night in the Woods",
+    "Disco Elysium",
+    "Inscryption"
+   ],
+   "top5": [
+    "OMORI",
+    "Night in the Woods",
+    "Life is Strange - Episode 1",
+    "The Coffin of Andy and Leyley",
+    "Disco Elysium"
+   ]
+  },
+  {
+   "q": "像暗黑地牢,但更简单",
+   "expect": [
+    "Loop Hero",
+    "Slay the Spire",
+    "Moonlighter",
+    "Balatro"
+   ],
+   "top5": [
+    "Pathfinder: Kingmaker — Enhanced Plus Edition",
+    "Moonlighter",
+    "Realm of the Mad God Exalt",
+    "Pathfinder: Wrath of the Righteous - Enhanced Edition",
+    "Cult of the Lamb"
+   ]
+  },
+  {
+   "q": "像冰汽时代,但更温馨",
+   "expect": [
+    "Against the Storm",
+    "Tiny Glade",
+    "Oxygen Not Included"
+   ],
+   "top5": [
+    "Banished",
+    "Against the Storm",
+    "Timberborn",
+    "Foundation",
+    "Mini Motorways"
+   ]
+  },
+  {
+   "q": "像波西亚时光,但更阴暗",
+   "expect": [
+    "Graveyard Keeper",
+    "Gleaner Heights",
+    "Cult of the Lamb",
+    "Kynseed"
+   ],
+   "top5": [
+    "Gleaner Heights",
+    "Kynseed",
+    "Graveyard Keeper",
+    "Wytchwood",
+    "Cozy Grove"
+   ]
+  },
+  {
+   "q": "像夜勤人,但更阴暗",
+   "expect": [
+    "Cult of the Lamb",
+    "Darkest Dungeon",
+    "Graveyard Keeper",
+    "Loop Hero",
+    "Dead Cells"
+   ],
+   "top5": [
+    "Darkest Dungeon",
+    "Cult of the Lamb",
+    "Wytchwood",
+    "Grim Dawn",
+    "Graveyard Keeper"
+   ]
+  },
+  {
+   "q": "像渔帆暗涌,但更温馨",
+   "expect": [
+    "DAVE THE DIVER",
+    "Spiritfarer",
+    "A Short Hike"
+   ],
+   "top5": [
+    "DAVE THE DIVER",
+    "A Short Hike",
+    "Fishing Planet",
+    "Slime Rancher",
+    "Raft"
+   ]
+  },
+  {
+   "q": "像灵魂旅者,但更阴暗",
+   "expect": [
+    "SUNLESS SEA",
+    "Graveyard Keeper",
+    "DREDGE",
+    "Night in the Woods"
+   ],
+   "top5": [
+    "Night in the Woods",
+    "Mouthwashing",
+    "SIGNALIS",
+    "OMORI",
+    "SOMA"
+   ]
+  },
+  {
+   "q": "像奥日,但更阴暗",
+   "expect": [
+    "Hollow Knight",
+    "Little Nightmares",
+    "ANIMAL WELL"
+   ],
+   "top5": [
+    "Blasphemous",
+    "ENDER LILIES: Quietus of the Knights",
+    "Little Nightmares II",
+    "Hollow Knight",
+    "Nine Sols"
+   ]
+  },
+  {
+   "q": "像史莱姆牧场,但更阴暗",
+   "expect": [
+    "Subnautica",
+    "Graveyard Keeper",
+    "Don't Starve",
+    "Cult of the Lamb"
+   ],
+   "top5": [
+    "Stardew Valley",
+    "Cozy Grove",
+    "Kynseed",
+    "Raft",
+    "Roots of Pacha"
+   ]
+  },
+  {
+   "q": "像地心护核者,但更阴暗",
+   "expect": [
+    "Don't Starve",
+    "Darkwood",
+    "Valheim",
+    "The Forest",
+    "Graveyard Keeper"
+   ],
+   "top5": [
+    "Enshrouded",
+    "V Rising",
+    "Valheim",
+    "The Planet Crafter",
+    "Grounded"
+   ]
+  },
+  {
+   "q": "像森林,但更可爱",
+   "expect": [
+    "Valheim",
+    "Subnautica",
+    "Core Keeper",
+    "Dinkum",
+    "Don't Starve"
+   ],
+   "top5": [
+    "Sons Of The Forest",
+    "Grounded",
+    "Green Hell",
+    "Valheim",
+    "Subnautica"
+   ]
+  },
+  {
+   "q": "像邪恶冥刻,但更轻松",
+   "expect": [
+    "Balatro",
+    "Slay the Spire",
+    "Loop Hero"
+   ],
+   "top5": [
+    "Slay the Spire",
+    "Balatro",
+    "GWENT: The Witcher Card Game",
+    "Stacklands",
+    "Library Of Ruina"
+   ]
+  },
+  {
+   "q": "像药剂工艺,但更阴暗",
+   "expect": [
+    "Strange Horticulture",
+    "Graveyard Keeper",
+    "Wytchwood"
+   ],
+   "top5": [
+    "Graveyard Keeper",
+    "Wytchwood",
+    "Strange Horticulture",
+    "Kynseed",
+    "Bear and Breakfast"
+   ]
+  },
+  {
+   "q": "像艾尔登法环,但更可爱",
+   "expect": [
+    "TUNIC",
+    "Hollow Knight",
+    "Ori and the Will of the Wisps",
+    "Hades"
+   ],
+   "top5": [
+    "Another Crab's Treasure",
+    "No Rest for the Wicked",
+    "Enshrouded",
+    "TUNIC",
+    "Hogwarts Legacy"
+   ]
+  }
+ ]
+}

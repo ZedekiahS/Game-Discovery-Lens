@@ -43,7 +43,7 @@
   "story": ["story", "剧情", "stor(?:y|ies)|narrative|plot|writing"],
   "choices": ["choices that matter", "选择影响结局", "choices?|decisions?|multiple endings|branching"],
   "characters": ["memorable characters", "角色塑造", "characters|companions?|cast\\b"],
-  "villagers": ["getting to know the locals", "和村民相处", "villagers?|townsfolk|town(?:s)?people|npcs?"],
+  "villagers": ["getting to know the locals", "和村民相处", "villagers?|townsfolk|towns?people|neighbou?rs?|(?:meet|befriend|talk(?:ing)? to|gifts? (?:to|for)) (?:the |all the )?(?:locals|npcs?|characters)"],
   "romance": ["romance", "恋爱", "romanc(?:e|ing|eable)|marr(?:y|iage)|dating|relationships?"],
   "visual_novel": ["visual novel", "视觉小说", "visual novels?|dialogue"],
   "music": ["music", "音乐", "music|soundtrack|\\bost\\b|songs?"],
@@ -70,7 +70,6 @@
   "coop": ["playing with friends", "和朋友联机", "co-?op|with friends|multiplayer|with (?:my|a) (?:friend|wife|husband|partner|girlfriend|boyfriend)"],
   "competitive": ["competitive play", "竞技对战", "competitive|ranked|pvp|matchmaking|esports?"],
   "sandbox": ["sandbox freedom", "沙盒自由", "sandbox|physics|creative mode"],
-  "modding": ["mods", "模组", "mods?\\b|modding|workshop"],
   "idle": ["idle progress", "放置", "idle|incremental|clicker|afk"],
   "short": ["a short story", "短小精悍", "short (?:game|experience)|(?:in|about|under) (?:\\d|two|three|four|five)[- \\d]*hours|one sitting"],
   "time_pressure": ["time pressure", "时间压力", "time (?:limit|pressure|management)|timers?|deadlines?|stamina|energy bar"]

@@ -27,16 +27,17 @@ describe("sentences that compare with a game", () => {
 
 it("asks every shortcut in words the search understands, in both languages", () => {
   const search = createVibeSearch(index as unknown as VibeIndexData);
-  const misread: string[] = [];
-  for (const game of [...Object.values(references), ...index.games]) {
-    for (const language of ["en", "zh"] as const) {
-      for (const direction of [null, ...vibeDirections]) {
-        const sentence = vibeSentence({ name: game.name, nameZh: "nameZh" in game ? game.nameZh ?? null : null }, direction, language);
-        const answer = search(sentence);
-        if (answer.reference?.name !== game.name || answer.unrecognized || JSON.stringify(answer.direction) !== JSON.stringify(direction)
-          || direction && !isVibeSentence(sentence)) misread.push(`${sentence} -> ${answer.reference?.name}, ${answer.unrecognized}`);
-      }
-    }
-  }
+  const directions = [null, ...vibeDirections];
+  const shortcuts = [
+    // The direction words do not depend on the game, so the index takes turns and only the catalog tries them all.
+    ...Object.values(references).flatMap((game) => directions.map((direction) => ({ game, direction }))),
+    ...index.games.map((game, turn) => ({ game: { name: game.name, nameZh: game.nameZh ?? null }, direction: directions[turn % directions.length] })),
+  ];
+  const misread = shortcuts.flatMap(({ game, direction }) => (["en", "zh"] as const).flatMap((language) => {
+    const sentence = vibeSentence(game, direction, language);
+    const answer = search(sentence);
+    const understood = answer.reference?.name === game.name && !answer.unrecognized && JSON.stringify(answer.direction) === JSON.stringify(direction);
+    return understood && (!direction || isVibeSentence(sentence)) ? [] : [`${sentence} -> ${answer.reference?.name}, ${answer.unrecognized}`];
+  }));
   expect(misread).toEqual([]);
 });

@@ -30,6 +30,6 @@ const english = /(?:^|\s)(?:similar to|(?<!\b(?:would|'d|i|we|you|they|to)\s)lik
 
 /** Only a sentence that clearly compares with a game; everything else stays with the catalog search. */
 export function isVibeSentence(text: string): boolean {
-  const sentence = text.trim().replaceAll("’", "'");
+  const sentence = text.trim().replace(/’/g, "'");
   return chinese.test(sentence) || english.test(sentence);
 }

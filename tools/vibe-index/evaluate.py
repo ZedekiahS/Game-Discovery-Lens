@@ -53,11 +53,16 @@ def store_tags(index: VibeIndex) -> dict[int, dict[int, float]]:
     return {app: {tag: weight / max(raw[app].values()) for tag, weight in raw[app].items()} for app in index.games if raw.get(app)}
 
 
+def tag_levels(tags: dict[int, dict[int, float]]) -> dict[str, list[np.ndarray]]:
+    """How dark and cozy, or hard and easy, players tagged each game."""
+    return {axis: [np.array([sum(own.get(tag, 0) for tag in group) for own in tags.values()]) for group in groups]
+            for axis, groups in {"dark": (DARK_TAGS, COZY_TAGS), "hard": (HARD_TAGS, EASY_TAGS)}.items()}
+
+
 def tag_cases(index: VibeIndex) -> Cases:
     tags = store_tags(index)
     apps = list(tags)
-    poles = {axis: [np.array([sum(tags[app].get(tag, 0) for tag in group) for app in apps]) for group in groups]
-             for axis, groups in {"dark": (DARK_TAGS, COZY_TAGS), "hard": (HARD_TAGS, EASY_TAGS)}.items()}
+    poles = tag_levels(tags)
     gameplay = sorted({tag for own in tags.values() for tag in own} - DARK_TAGS - COZY_TAGS - HARD_TAGS - EASY_TAGS)
     table = np.array([[tags[app].get(tag, 0) for tag in gameplay] for app in apps])
     table *= np.log(len(apps) / (table > 0).sum(axis=0))  # rare tags say more than "Singleplayer"
@@ -72,6 +77,22 @@ def tag_cases(index: VibeIndex) -> Cases:
         if len(relevant) >= TOP:
             cases.append((VibeQuery(apps[reference], Direction(axis, sign)), relevant))
     return cases
+
+
+def agreement(index: VibeIndex) -> dict[str, float]:
+    """Rank correlation between what reviews say and what players tagged, per axis."""
+    tags = store_tags(index)
+    result = {}
+    for axis, (more, less) in tag_levels(tags).items():
+        shares = np.array([[count / index.games[app].reviews for count in index.games[app].counts[axis]] for app in tags])
+        result[axis] = round(float(np.corrcoef(ranks(shares[:, 0] - shares[:, 1]), ranks(more - less))[0, 1]), 3)
+    return result
+
+
+def ranks(values: np.ndarray) -> np.ndarray:
+    """Positions in sorted order, with the average position for ties."""
+    _, group, size = np.unique(values, return_inverse=True, return_counts=True)
+    return (np.cumsum(size) - (size - 1) / 2)[group]
 
 
 def ranked(index: VibeIndex, query: VibeQuery) -> list[int]:
@@ -93,16 +114,23 @@ def mean(values: list[float]) -> float:
 
 
 def tune(index: VibeIndex, by_hand: Cases, cases: Cases) -> None:
-    print("direction, mention: recall@5 by hand, precision@5 by tags (tuning half)")
-    for weights in product((0.1, 0.25, 0.5, 1.0), (0.25, 0.5, 1.0)):
-        vibe_search.DIRECTION_WEIGHT, vibe_search.MENTION_WEIGHT = weights
-        print(weights, mean([recall(ranked(index, query), expected) for query, expected in by_hand]),
-              mean([precision(ranked(index, query), relevant) for query, relevant in cases]))
+    """Change one weight at a time and leave the others as they are."""
+    print("recall@5 by hand, precision@5 by tags (tuning half)")
+    for name, values in {"DIRECTION_WEIGHT": (0, 0.1, 0.25, 0.5), "MENTION_WEIGHT": (0, 0.25, 0.5, 1),
+                         "CONCEPT_WEIGHT": (0, 0.2, 0.35, 0.5), "CLOSE_ENOUGH": (0, 0.2, 0.3, 0.4)}.items():
+        current = getattr(vibe_search, name)
+        for value in values:
+            setattr(vibe_search, name, value)
+            print(f"{name} {value}{' (in use)' if value == current else ''}:",
+                  mean([recall(ranked(index, query), expected) for query, expected in by_hand]),
+                  mean([precision(ranked(index, query), relevant) for query, relevant in cases]), flush=True)
+        setattr(vibe_search, name, current)
 
 
 def report(index: VibeIndex, rows: list[dict], by_hand: Cases, cases: Cases) -> dict:
     methods = {"similar only": without_direction, "similar and further": ranked}
-    result = {"games": len(index.games), "reviews": index.source["reviews"], "by_hand": {}, "by_tags": {}, "queries": []}
+    result = {"games": len(index.games), "reviews": index.source["reviews"], "agreement_with_tags": agreement(index),
+              "by_hand": {}, "by_tags": {}, "queries": []}
     for name, method in methods.items():
         result["by_hand"][name] = mean([recall(method(index, query), expected) for query, expected in by_hand])
     random = np.random.default_rng(0)

@@ -54,10 +54,14 @@ class BuildTests(unittest.TestCase):
         index = VibeIndex(json.loads(json.dumps(built)), vocabulary)
 
         answer = index.search("like Farm Story but darker")
-        self.assertEqual([result["name"] for result in answer["results"]], ["Grave Farm", "Night Blade"])
+        self.assertEqual([result["name"] for result in answer["results"]], ["Grave Farm"])
         self.assertEqual(answer["results"][0]["share"], {"side": "more", "game": 10, "reference": 0})
         self.assertEqual(answer["results"][0]["quotes"], ["The whole place feels grim and unsettling at night."])
         self.assertEqual([result["name"] for result in index.search("like Farm Story")["results"]][0], "Sunny Farm")
+
+    def test_short_chinese_names_belong_to_one_game(self) -> None:
+        titles = {1: {"巫师3：狂猎"}, 2: {"生化危机：安魂曲"}, 3: {"生化危机4"}, 4: {"王国：两位君主"}}
+        self.assertEqual(build_index.short_chinese_names(titles), {1: "巫师3"})
 
 
 if __name__ == "__main__":
