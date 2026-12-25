@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 from app.config import get_settings  # noqa: E402
 from app.db.database import SessionLocal  # noqa: E402
-from app.services.embeddings import local_embedder  # noqa: E402
+from app.services.embeddings import review_embedder  # noqa: E402
 from app.services.reviews.search import search_reviews  # noqa: E402
 from app.services.vibe_search import get_vibe_index  # noqa: E402
 
@@ -33,7 +33,7 @@ def main() -> None:
     data = json.loads((HERE / "queries.json").read_text(encoding="utf-8"))
     tags = json.loads((ROOT / "tools/vibe-index/data/store_tags.json").read_text())
     ids, index = data["tagIds"], get_vibe_index()
-    embedder = local_embedder(get_settings().model_dir)
+    embedder = review_embedder(get_settings().model_dir)
     queries = [query for query in data["queries"] if query["heldOut"] == args.held_out]
     fitting = [{app for app in index.games
                 if all(any(str(ids[tag]) in tags.get(str(app), {}) for tag in group) for group in query["tags"])} for query in queries]

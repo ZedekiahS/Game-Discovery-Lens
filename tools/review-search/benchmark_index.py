@@ -1,4 +1,5 @@
-"""Compare the HNSW index with comparing every row: how fast, and how many of the true neighbours it finds.
+"""Compare the HNSW index with comparing every row: how fast, how many of the true neighbours it finds, and
+how many of the games that a search shows stay the same.
 
 Only the database is measured; the sentences are embedded beforehand. Run with the backend's Python.
 """
@@ -19,25 +20,35 @@ from sqlalchemy import text  # noqa: E402
 
 from app.config import get_settings  # noqa: E402
 from app.db.database import engine  # noqa: E402
-from app.services.embeddings import local_embedder  # noqa: E402
-from app.services.reviews.search import NEAREST  # noqa: E402
+from app.services.embeddings import review_embedder  # noqa: E402
+from app.services.reviews.search import GAMES, NEAREST, rank  # noqa: E402
+from app.services.reviews.store import Match  # noqa: E402
 
-QUERY = text("SELECT id, app_id, text FROM review_sentences ORDER BY embedding <#> CAST(:vector AS halfvec(384)) LIMIT :limit")
+QUERY = text("""
+    SELECT id, app_id, review_id, positive, text, -(embedding <#> CAST(:vector AS halfvec(384))) AS similarity
+    FROM review_sentences ORDER BY embedding <#> CAST(:vector AS halfvec(384)) LIMIT :limit""")
 
 
-def run(connection, vectors: list[str], limit: int) -> tuple[list[set[int]], np.ndarray]:
+def run(connection, vectors: list[str], limit: int) -> tuple[list[tuple[set[int], set[int]]], np.ndarray]:
+    """The rows and the games found for each vector, and the time each query took."""
     found, milliseconds = [], []
     for vector in vectors:
         started = time.perf_counter()
         rows = connection.execute(QUERY, {"vector": vector, "limit": limit}).all()
         milliseconds.append((time.perf_counter() - started) * 1000)
-        found.append({row.id for row in rows})
+        games = rank([Match(row.app_id, row.review_id, row.positive, row.text, row.similarity) for row in rows])
+        found.append(({row.id for row in rows}, {game.app_id for game in games[:GAMES]}))
     return found, np.array(milliseconds)
 
 
-def report(name: str, found: list[set[int]], truth: list[set[int]], milliseconds: np.ndarray) -> None:
-    recall = np.mean([len(rows & true) / len(true) for rows, true in zip(found, truth, strict=True)])
-    print(f"{name:28s} recall {recall:.3f}   median {np.median(milliseconds):7.1f} ms   p95 {np.percentile(milliseconds, 95):7.1f} ms", flush=True)
+def share_found(found: list[set[int]], truth: list[set[int]]) -> float:
+    return float(np.mean([len(items & true) / len(true) for items, true in zip(found, truth, strict=True) if true]))
+
+
+def report(name: str, found: list, truth: list, milliseconds: np.ndarray) -> None:
+    sentences, games = (share_found([entry[kind] for entry in found], [entry[kind] for entry in truth]) for kind in (0, 1))
+    print(f"{name:26s} median {np.median(milliseconds):6.1f} ms   p95 {np.percentile(milliseconds, 95):6.1f} ms   "
+          f"sentences found {sentences:.3f}   games found {games:.3f}", flush=True)
 
 
 def main() -> None:
@@ -47,7 +58,7 @@ def main() -> None:
     args = parser.parse_args()
     data = json.loads((HERE / "queries.json").read_text(encoding="utf-8"))
     sentences = [query[language] for query in data["queries"] for language in ("en", "zh")]
-    vectors = [HalfVector(vector).to_text() for vector in local_embedder(get_settings().model_dir).encode(sentences)]
+    vectors = [HalfVector(vector).to_text() for vector in review_embedder(get_settings().model_dir).encode(sentences)]
     with engine.connect() as connection:
         rows, table, index = connection.execute(text(
             "SELECT (SELECT sum(sentences) FROM review_imports), pg_size_pretty(pg_table_size('review_sentences')), "

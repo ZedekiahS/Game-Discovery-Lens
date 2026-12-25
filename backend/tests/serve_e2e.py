@@ -41,7 +41,7 @@ def main() -> None:
             save_posts(db, GAME.app_id, ANNOUNCEMENTS)
             save_reviews(db)
         # The real model is a large download, so the browser tests match words instead of meaning.
-        app.api.review_search.local_embedder = lambda model_dir: HashEmbedder()
+        app.api.review_search.review_embedder = lambda model_dir: HashEmbedder()
         print(f"Isolated browser schema: {schema}", flush=True)
         # Optional local acceptance clock: exercise real token expiry without waiting 12 hours.
         control = os.getenv("GDL_E2E_CONTROL")

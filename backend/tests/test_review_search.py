@@ -99,7 +99,7 @@ class ReviewSearchPostgresTests(unittest.TestCase):
         overrides = app.dependency_overrides.copy()
         app.dependency_overrides[get_db] = test_db
         self.addCleanup(lambda: (app.dependency_overrides.clear(), app.dependency_overrides.update(overrides)))
-        model = patch("app.api.review_search.local_embedder", lambda model_dir: HashEmbedder())
+        model = patch("app.api.review_search.review_embedder", lambda model_dir: HashEmbedder())
         model.start()
         self.addCleanup(model.stop)
         self.client = TestClient(app)
@@ -123,7 +123,7 @@ class ReviewSearchPostgresTests(unittest.TestCase):
         for indexed in (False, True):
             with self.subTest(indexed=indexed):
                 if indexed:
-                    store.build_index(self.engine, "64MB", 0)
+                    store.build_index(self.engine, 0)
                 answer = self.ask("quiet fishing after work")
                 self.assertEqual([game["appId"] for game in answer["results"]], [STARDEW])
                 stardew = answer["results"][0]
@@ -140,7 +140,7 @@ class ReviewSearchPostgresTests(unittest.TestCase):
         self.assertEqual(self.ask("fishing"), nothing)
         with self.sessions() as db:
             save_reviews(db)
-        with patch("app.api.review_search.local_embedder", return_value=None):
+        with patch("app.api.review_search.review_embedder", return_value=None):
             self.assertEqual(self.ask("fishing"), nothing)
         self.assertEqual(self.ask("   ")["results"], [])
         self.assertEqual(self.client.post("/api/review-search", json={"query": "x" * 501}).status_code, 422)
@@ -167,7 +167,7 @@ class ReviewSearchPostgresTests(unittest.TestCase):
             run(connection)
 
         with patch.object(store, "create_index", without_shared_memory), self.assertLogs(store.logger, "WARNING"):
-            store.build_index(self.engine, "64MB", 2)
+            store.build_index(self.engine, 2)
         self.assertEqual(attempts, ["2", "0"])
         with self.sessions() as db:
             # The table is tiny, so PostgreSQL would rather read it all.
@@ -182,13 +182,13 @@ class ReviewSearchPostgresTests(unittest.TestCase):
         review = {"recommendationid": "7", "review": f"{words}. Stardew Valley is calm and slow and good.", "voted_up": True}
         with TemporaryDirectory() as folder, patch.object(sync_reviews, "embedder", HashEmbedder(), create=True):
             (Path(folder) / f"{STARDEW}.json").write_text(json.dumps([review, {**review, "recommendationid": "8"}]), encoding="utf-8")
-            reviews, fetched_on, rows, vectors = sync_reviews.prepare(STARDEW, "Stardew Valley", Path(folder))
-        self.assertEqual(reviews, 1)  # the copy is dropped
+            fetched_on, rows, vectors = sync_reviews.prepare(STARDEW, "Stardew Valley", Path(folder))
+        self.assertEqual({row["review"] for row in rows}, {"7"})  # the copy is dropped
         # Stored as written, but embedded without the title.
         self.assertEqual(rows[1]["text"], "Stardew Valley is calm and slow and good.")
         self.assertTrue((vectors[1] == HashEmbedder().encode(["this game is calm and slow and good."])[0]).all())
         with self.sessions() as db:
-            store.save_game(db, STARDEW, reviews, fetched_on, rows, vectors)
+            store.save_game(db, STARDEW, fetched_on, rows, vectors)
             self.assertEqual(db.get(ReviewImport, STARDEW).sentences, 2)
 
     def test_the_models_match_the_migration_and_it_can_be_undone(self) -> None:

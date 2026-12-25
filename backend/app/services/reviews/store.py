@@ -17,6 +17,8 @@ import numpy as np
 from app.db.models import ReviewImport, ReviewSentence
 
 INDEX = "ix_review_sentences_embedding"
+# Memory that building the index takes per sentence, with some to spare.
+INDEX_BYTES = 2048
 logger = logging.getLogger(__name__)
 
 
@@ -60,9 +62,10 @@ def imported_games(db: Session) -> set[int]:
     return set(db.scalars(select(ReviewImport.app_id)))
 
 
-def save_game(db: Session, app_id: int, reviews: int, fetched_on: date, rows: list[dict], vectors: np.ndarray) -> None:
+def save_game(db: Session, app_id: int, fetched_on: date, rows: list[dict], vectors: np.ndarray) -> None:
     """Replace one game's sentences in a single transaction."""
     db.execute(delete(ReviewImport).where(ReviewImport.app_id == app_id))
+    reviews = len({row["review"] for row in rows})
     db.add(ReviewImport(app_id=app_id, reviews=reviews, sentences=len(rows), fetched_on=fetched_on))
     db.flush()
     connection = db.connection().connection.driver_connection
@@ -86,10 +89,13 @@ def create_index(connection: Connection) -> None:
     connection.execute(text(f"CREATE INDEX IF NOT EXISTS {INDEX} ON review_sentences USING hnsw (embedding halfvec_ip_ops)"))
 
 
-def build_index(engine: Engine, memory: str, workers: int) -> None:
-    """Build the HNSW index if it is missing. The graph has to fit in `memory`, or the build becomes very slow."""
+def build_index(engine: Engine, workers: int) -> None:
+    """Build the HNSW index if it is missing."""
     with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
-        connection.execute(text("SELECT set_config('maintenance_work_mem', :memory, false)"), {"memory": memory})
+        # The build becomes many times slower once the graph no longer fits in this memory.
+        sentences = connection.scalar(select(func.coalesce(func.sum(ReviewImport.sentences), 0)))
+        memory = max(64, sentences * INDEX_BYTES >> 20)
+        connection.execute(text("SELECT set_config('maintenance_work_mem', :memory, false)"), {"memory": f"{memory}MB"})
         for parallel in (workers, 0):
             connection.execute(text("SELECT set_config('max_parallel_maintenance_workers', :n, false)"), {"n": str(parallel)})
             try:

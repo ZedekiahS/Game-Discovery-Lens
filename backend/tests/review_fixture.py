@@ -29,4 +29,4 @@ def save_reviews(db: Session, sentences: dict = SENTENCES) -> None:
     for app_id, rows in sentences.items():
         rows = [{"review": str(review), "positive": positive, "text": text} for review, positive, text in rows]
         vectors = HashEmbedder().encode([row["text"] for row in rows])
-        store.save_game(db, app_id, len({row["review"] for row in rows}), FETCHED_ON, rows, vectors)
+        store.save_game(db, app_id, FETCHED_ON, rows, vectors)

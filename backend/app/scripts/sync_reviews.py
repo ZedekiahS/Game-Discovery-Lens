@@ -45,7 +45,7 @@ def start_worker(model_dir: str) -> None:
     embedder = LocalEmbedder(model_dir, weights=COMPACT, threads=1)
 
 
-def prepare(app_id: int, name: str, raw: Path | None) -> tuple[int, date, list[dict], np.ndarray]:
+def prepare(app_id: int, name: str, raw: Path | None) -> tuple[date, list[dict], np.ndarray]:
     """Fetch, clean and embed the reviews of one game."""
     if raw:
         path = raw / f"{app_id}.json"
@@ -53,25 +53,23 @@ def prepare(app_id: int, name: str, raw: Path | None) -> tuple[int, date, list[d
         fetched_on = datetime.fromtimestamp(path.stat().st_mtime, UTC).date()
     else:
         reviews, fetched_on = fetch_reviews(app_id), datetime.now(UTC).date()
-    rows, outcome = review_sentences(reviews)
+    rows, _ = review_sentences(reviews)
     # A game's own title would pull its sentences towards the words in the title.
     own_title = own_title_pattern(name)
-    return outcome["kept"], fetched_on, rows, embedder.encode([own_title.sub("this game", row["text"]) for row in rows])
+    return fetched_on, rows, embedder.encode([own_title.sub("this game", row["text"]) for row in rows])
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--games", type=int, help="only this many games, best known first (default: all 500)")
     parser.add_argument("--refresh", action="store_true", help="load games again that are already stored")
-    parser.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1), help="processes, about 400 MB each")
-    parser.add_argument("--index-memory", default="2GB", help="PostgreSQL maintenance_work_mem while building the index")
+    parser.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1), help="processes, about 400 MB of memory each")
     parser.add_argument("--raw", type=Path, help="read reviews saved by tools/vibe-index instead of downloading them")
     args = parser.parse_args()
 
     model_dir = get_settings().model_dir
-    print(f"Loading the embedding models (about 360 MB on the first run) into {model_dir} ...", flush=True)
-    LocalEmbedder(model_dir, download=True)  # for the questions
-    LocalEmbedder(model_dir, download=True, weights=COMPACT)  # for the reviews
+    print(f"Loading the embedding model (about 120 MB on the first run) into {model_dir} ...", flush=True)
+    LocalEmbedder(model_dir, download=True, weights=COMPACT)
 
     games = best_known_first(list(get_vibe_index().games.values()))[: args.games]
     with SessionLocal() as db:
@@ -85,15 +83,15 @@ def main() -> None:
         with ProcessPoolExecutor(args.workers, get_context("spawn"), start_worker, (model_dir,)) as pool:
             jobs = {pool.submit(prepare, game.app_id, game.name, args.raw): game for game in todo}
             for done, job in enumerate(as_completed(jobs), 1):
-                game, (reviews, fetched_on, rows, vectors) = jobs.pop(job), job.result()
-                store.save_game(db, game.app_id, reviews, fetched_on, rows, vectors)
+                game, (fetched_on, rows, vectors) = jobs.pop(job), job.result()
+                store.save_game(db, game.app_id, fetched_on, rows, vectors)
                 total += len(rows)
                 elapsed = time.perf_counter() - started
                 print(f"[{done}/{len(todo)}] {game.name}: {len(rows)} sentences "
                       f"({total / elapsed:.0f} per second, {elapsed / 60:.1f} min)", flush=True)
     print("Building the search index ...", flush=True)
     started = time.perf_counter()
-    store.build_index(engine, args.index_memory, args.workers)
+    store.build_index(engine, args.workers)
     print(f"Done in {time.perf_counter() - started:.0f} seconds.")
 
 

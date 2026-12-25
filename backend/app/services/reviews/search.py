@@ -55,10 +55,12 @@ def quotes(matches: list[Match]) -> list[dict]:
 
 
 def search_reviews(db: Session, embedder: Embedder, games: VibeIndex, sentence: str) -> list[dict]:
-    # Embedded first, so that no database connection is held meanwhile.
-    vector = embedder.encode([sentence])[0]
+    return pick_games(nearest(db, embedder.encode([sentence])[0], NEAREST), games)
+
+
+def pick_games(matches: list[Match], games: VibeIndex) -> list[dict]:
     results = []
-    for game in rank(nearest(db, vector, NEAREST)):
+    for game in rank(matches):
         shown = quotes(game.matches)
         if game.app_id in games.games and shown:
             results.append({**describe(games.games[game.app_id]), "mentions": len({m.review_id for m in game.matches}), "quotes": shown})

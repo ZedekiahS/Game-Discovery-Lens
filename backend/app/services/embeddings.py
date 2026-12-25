@@ -97,19 +97,28 @@ class LocalEmbedder:
         return (words * weights).sum(axis=1) / np.maximum(weights.sum(axis=1), 1)
 
 
+def review_embedder(model_dir: str) -> LocalEmbedder | None:
+    """The weights the stored reviews were embedded with, on one thread.
+
+    More threads answer a single question slightly sooner, but use four times the CPU for it.
+    """
+    return local_embedder(model_dir, weights=COMPACT, threads=1)
+
+
 _lock = threading.Lock()
-_loaded: dict[str, LocalEmbedder] = {}
+_loaded: dict[tuple[str, Weights, int], LocalEmbedder] = {}
 
 
-def local_embedder(model_dir: str) -> LocalEmbedder | None:
+def local_embedder(model_dir: str, *, weights: Weights = STANDARD, threads: int = 0) -> LocalEmbedder | None:
     """The downloaded model, loaded once per process, or None when it is not there."""
+    key = (model_dir, weights, threads)
     with _lock:
-        if model_dir not in _loaded:
+        if key not in _loaded:
             if not os.path.isdir(model_dir):
                 return None
             try:
-                _loaded[model_dir] = LocalEmbedder(model_dir)
+                _loaded[key] = LocalEmbedder(model_dir, weights=weights, threads=threads)
             except Exception as error:  # a missing or partial download raises several types
-                logger.warning("Embedding model unavailable, using keywords only: %s", error)
+                logger.warning("Embedding model unavailable: %s", error)
                 return None
-        return _loaded[model_dir]
+        return _loaded[key]
