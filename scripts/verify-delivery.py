@@ -45,8 +45,12 @@ from pathlib import Path
 from app.main import app
 from app.config import get_settings
 from app.scripts.seed import SEED_GAMES
+from app.services.patch_notes.glossary import Manual
+from app.services.patch_notes.store import GAME
+import huggingface_hub, onnxruntime, tokenizers
 s = get_settings()
 assert len(SEED_GAMES) == 80
+assert Manual.load(GAME.glossary).pools
 assert s.auth_secret == 'delivery-auth-sentinel'
 assert s.admin_password == 'delivery-admin-sentinel'
 assert s.deepseek_api_key == 'delivery-unused-sentinel'
@@ -76,6 +80,8 @@ print('Image import, bundled catalog, runtime config and environment exclusion p
                     games = json.load(response)
                 assert len(games) == 80
                 assert all(g['metricsKind'] == 'demo' and g['contentSource'] for g in games)
+                with urlopen('http://127.0.0.1:8013/api/patch-notes', timeout=10) as response:
+                    assert json.load(response)['patches'] == 0
                 break
             except OSError:
                 time.sleep(1)

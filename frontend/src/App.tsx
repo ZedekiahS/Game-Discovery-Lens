@@ -12,6 +12,7 @@ import { QuickGameActions } from "./components/QuickGameActions";
 import { createLibraryMemory } from "./lib/libraryView";
 import { GameWorkspace } from "./components/GameWorkspace";
 import { HomePage } from "./components/HomePage";
+import { PatchNotesPage } from "./components/PatchNotesPage";
 import { usePage, type AppPage, type WorkspaceView } from "./hooks/usePage";
 import { usePlayerLibrary } from "./hooks/usePlayerLibrary";
 import { PlayerLibraryPage } from "./components/PlayerLibraryPage";
@@ -25,7 +26,7 @@ export default function App() {
 
 function GameDiscoveryApp() {
   const { language, setLanguage, t } = useI18n();
-  const page = usePage();
+  const { page, question } = usePage();
   const pageContent = useRef<HTMLDivElement>(null);
   const previousPage = useRef(page);
   useEffect(() => {
@@ -53,13 +54,13 @@ function GameDiscoveryApp() {
         </div>
       </header>
       <div ref={pageContent}>
-        {page ? <WorkspaceSession key={page === "developer" ? "developer" : "player"} view={page === "developer" ? "developer" : "player"} page={page} /> : <HomePage />}
+        {page ? <WorkspaceSession key={page === "developer" ? "developer" : "player"} view={page === "developer" ? "developer" : "player"} page={page} question={question} /> : <HomePage />}
       </div>
     </div>
   );
 }
 
-function WorkspaceSession({ view, page }: { view: WorkspaceView; page: AppPage }) {
+function WorkspaceSession({ view, page, question }: { view: WorkspaceView; page: AppPage; question: string }) {
   const { t } = useI18n();
   const account = useAccount();
   const discovery = useDiscovery(view);
@@ -124,11 +125,12 @@ function WorkspaceSession({ view, page }: { view: WorkspaceView; page: AppPage }
         <span aria-current="page">{view === "developer" ? t("Developer research", "开发者研究") : t("Player discovery", "玩家探索")}</span>
         {view === "player" && <div className="player-navigation">
           <a href="#player" aria-current={page === "player" ? "page" : undefined}>{t("Discover", "发现游戏")}</a>
+          <a href="#player/patches" aria-current={page === "patches" ? "page" : undefined}>{t("Updates", "版本情报")}</a>
           <a href="#player/library" onClick={() => setRecordGameId(null)} aria-current={page === "library" ? "page" : undefined}>{t("My games", "我的游戏库")}</a>
           <a href="#player/profile" aria-current={page === "profile" ? "page" : undefined}>{t("My taste", "玩家画像")}</a>
         </div>}
       </nav>
-      {(page === "library" || page === "profile") ? <div key={sessionKey}>
+      {page === "patches" ? <PatchNotesPage question={question} /> : (page === "library" || page === "profile") ? <div key={sessionKey}>
         {DATA_MODE === "api" && <div className="player-account">{accountPanel}</div>}
         {page === "library" ? <PlayerLibraryPage catalog={discovery.catalog} catalogLoading={discovery.catalogLoading} catalogError={discovery.catalogError} retryCatalog={discovery.retryCatalog} library={library} collections={collections} userId={sessionUserId} startGameId={recordGameId} onStartConsumed={() => setRecordGameId(null)} memory={libraryMemory.current.value} />
           : <PlayerProfilePage catalog={discovery.catalog} catalogLoading={discovery.catalogLoading} catalogError={discovery.catalogError} retryCatalog={discovery.retryCatalog} library={library} collections={collections} userId={sessionUserId} />}

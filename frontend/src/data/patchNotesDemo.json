@@ -1,0 +1,1875 @@
+{
+ "status": {
+  "game": {
+   "zh": "杀戮尖塔 2",
+   "en": "Slay the Spire 2"
+  },
+  "patches": 30,
+  "changes": 2204,
+  "first": {
+   "version": "v0.98.1",
+   "date": "2026-03-06"
+  },
+  "main": {
+   "version": "v0.111.1",
+   "date": "2026-11-17"
+  },
+  "beta": {
+   "version": "v0.115.0",
+   "date": "2026-12-11"
+  },
+  "searchMode": "hybrid",
+  "summaries": false
+ },
+ "answers": [
+  {
+   "question": {
+    "zh": "超能光束一共改过几次？",
+    "en": "How many times has Hyperbeam changed?"
+   },
+   "answer": {
+    "question": "超能光束一共改过几次？",
+    "status": "answered",
+    "route": "entity",
+    "explained": false,
+    "headline": {
+     "zh": "超能光束（Hyperbeam）改过 3 次，最近一次是 v0.111.0 的重做。",
+     "en": "Hyperbeam has changed 3 times, most recently with the rework in v0.111.0."
+    },
+    "when": {
+     "zh": "2026-08-14 先在测试版出现，2026-11-17 随 v0.111.1 进入正式版。",
+     "en": "In the beta from 2026-08-14, on the main branch from 2026-11-17 with v0.111.1."
+    },
+    "detail": {
+     "zh": "伤害 30(38) → 24(30)",
+     "en": "Damage 30(38) → 24(30)"
+    },
+    "items": [
+     {
+      "id": 700,
+      "version": "v0.105.0",
+      "branch": "beta",
+      "date": "2026-05-08",
+      "url": "https://store.steampowered.com/news/app/2868840/view/664987110632063988",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Hyperbeam: damage increased from 26(34) -> 28(36)",
+      "textZh": "增强超能光束：伤害由 26(34) 提高至 28(36)",
+      "textZhFrom": null,
+      "shippedVersion": "v0.107.1",
+      "shippedDate": "2026-06-19",
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "26(34)",
+         "en": "26(34)"
+        },
+        "new": {
+         "zh": "28(36)",
+         "en": "28(36)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 1482,
+      "version": "v0.109.0",
+      "branch": "beta",
+      "date": "2026-07-17",
+      "url": "https://store.steampowered.com/news/app/2868840/view/711155348639056490",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Hyperbeam card: damage increased from 28(36) -> 30(38)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": "v0.111.1",
+      "shippedDate": "2026-11-17",
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "28(36)",
+         "en": "28(36)"
+        },
+        "new": {
+         "zh": "30(38)",
+         "en": "30(38)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 1638,
+      "version": "v0.111.0",
+      "branch": "beta",
+      "date": "2026-08-14",
+      "url": "https://store.steampowered.com/news/app/2868840/view/671751488532383386",
+      "kind": "rework",
+      "section": "balance",
+      "text": "Reworked Hyperbeam card: from \"Deal 30(38) damage to ALL enemies. Lose 3 Focus.\" → \"Deal 24(30) damage to ALL enemies. Lose 3 Focus this turn.\"",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": "v0.111.1",
+      "shippedDate": "2026-11-17",
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "30(38)",
+         "en": "30(38)"
+        },
+        "new": {
+         "zh": "24(30)",
+         "en": "24(30)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     }
+    ],
+    "answerId": 1638,
+    "current": [
+     {
+      "branch": "main",
+      "version": "v0.111.1",
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "value": {
+         "zh": "24(30)",
+         "en": "24(30)"
+        },
+        "since": "v0.111.1"
+       }
+      ]
+     },
+     {
+      "branch": "beta",
+      "version": "v0.115.0",
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "value": {
+         "zh": "24(30)",
+         "en": "24(30)"
+        },
+        "since": "v0.111.0"
+       }
+      ]
+     }
+    ],
+    "notes": [],
+    "related": [
+     {
+      "id": 1097,
+      "version": "v0.107.1",
+      "branch": "main",
+      "date": "2026-06-19",
+      "url": "https://store.steampowered.com/news/app/2868840/view/710026912607505280",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Hyperbeam card: damage increased from 26(34) -> 28(36)",
+      "textZh": "加强卡牌超能光束 ：伤害从 26(34) 提高至 28(36)",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "26(34)",
+         "en": "26(34)"
+        },
+        "new": {
+         "zh": "28(36)",
+         "en": "28(36)"
+        }
+       }
+      ],
+      "repeatsBeta": true
+     },
+     {
+      "id": 1907,
+      "version": "v0.111.1",
+      "branch": "main",
+      "date": "2026-11-17",
+      "url": "https://store.steampowered.com/news/app/2868840/view/708914425087656392",
+      "kind": "rework",
+      "section": "balance",
+      "text": "Reworked Hyperbeam card: \"Deal 28(36) damage to ALL enemies. Lose 3 Focus.\" → \"Deal 24(30) damage to ALL enemies. Lose 3 Focus this turn.\"",
+      "textZh": "重做了超能光束卡牌：“对所有敌人造成28(36)点伤害。失去3点集中。” → “对所有敌人造成24(30)点伤害。在本回合失去3点集中。”",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "28(36)",
+         "en": "28(36)"
+        },
+        "new": {
+         "zh": "24(30)",
+         "en": "24(30)"
+        }
+       }
+      ],
+      "repeatsBeta": true
+     }
+    ]
+   }
+  },
+  {
+   "question": {
+    "zh": "杂技什么时候从普通变成罕见？",
+    "en": "When did Acrobatics go from Common to Uncommon?"
+   },
+   "answer": {
+    "question": "杂技什么时候从普通变成罕见？",
+    "status": "answered",
+    "route": "entity",
+    "explained": false,
+    "headline": {
+     "zh": "杂技（Acrobatics）的稀有度改动在 v0.103.0。",
+     "en": "The rarity change to Acrobatics is in v0.103.0."
+    },
+    "when": {
+     "zh": "2026-04-10 先在测试版出现，2026-04-17 随 v0.103.2 进入正式版。",
+     "en": "In the beta from 2026-04-10, on the main branch from 2026-04-17 with v0.103.2."
+    },
+    "detail": {
+     "zh": "稀有度 普通 → 罕见",
+     "en": "Rarity Common → Uncommon"
+    },
+    "items": [
+     {
+      "id": 449,
+      "version": "v0.103.0",
+      "branch": "beta",
+      "date": "2026-04-10",
+      "url": "https://store.steampowered.com/news/app/2868840/view/511862186617866918",
+      "kind": "change",
+      "section": "balance",
+      "text": "Changed Acrobatics card: rarity increased from Common -> Uncommon",
+      "textZh": "修改了杂技卡牌：稀有度从普通提高为罕见。",
+      "textZhFrom": null,
+      "shippedVersion": "v0.103.2",
+      "shippedDate": "2026-04-17",
+      "values": [
+       {
+        "label": {
+         "zh": "稀有度",
+         "en": "rarity"
+        },
+        "old": {
+         "zh": "普通",
+         "en": "Common"
+        },
+        "new": {
+         "zh": "罕见",
+         "en": "Uncommon"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     }
+    ],
+    "answerId": 449,
+    "current": [
+     {
+      "branch": "main",
+      "version": "v0.111.1",
+      "values": [
+       {
+        "label": {
+         "zh": "稀有度",
+         "en": "rarity"
+        },
+        "value": {
+         "zh": "罕见",
+         "en": "Uncommon"
+        },
+        "since": "v0.103.2"
+       }
+      ]
+     },
+     {
+      "branch": "beta",
+      "version": "v0.115.0",
+      "values": [
+       {
+        "label": {
+         "zh": "稀有度",
+         "en": "rarity"
+        },
+        "value": {
+         "zh": "罕见",
+         "en": "Uncommon"
+        },
+        "since": "v0.103.0"
+       }
+      ]
+     }
+    ],
+    "notes": [
+     {
+      "id": 453,
+      "version": "v0.103.0",
+      "branch": "beta",
+      "date": "2026-04-10",
+      "url": "https://store.steampowered.com/news/app/2868840/view/511862186617866918",
+      "kind": "note",
+      "section": "balance",
+      "text": "Acrobatics has consistently been a problem as a Common, completely dominating both win rates and pick rates. When compared to the other cards in its family: Skim, Parse, Glimmer, and Burning Pact, it stood out as the only Common. At Uncommon I expect it to still dominate pick rates, while giving me the breathing room to not overly nerf Sly cards, and in fact maybe even give Silent buffs. I will be watching to see how this change impacts her pool in particular this week. This is still an experiment, so it could be reverted if this change ultimately ends up being worse for the game.",
+      "textZh": "杂技作为一张普通牌一直是个问题，其胜率和选取率都占据了绝对主导地位。与其他效果相似的卡牌，如快速检索、领会、微光、燃烧契约对比时，它是唯一一张普通牌。改为罕见后，我预计它的选取率依然会很高，但这能给我留出不小的调整空间，让我可以不必过度地削弱奇巧卡牌，事实上甚至可能在未来给静默猎手一些加强。我将密切关注这一改动在本周对她卡池的影响。这仍然是一项实验性改动，如果最终证明这一改动对游戏弊大于利，我会回调这一改动。",
+      "textZhFrom": null,
+      "shippedVersion": "v0.103.2",
+      "shippedDate": "2026-04-17",
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 537,
+      "version": "v0.103.2",
+      "branch": "main",
+      "date": "2026-04-17",
+      "url": "https://store.steampowered.com/news/app/2868840/view/526499614836130064",
+      "kind": "note",
+      "section": "balance",
+      "text": "The Silent's Blade of Ink card has been reworked to generate Shivs enchanted with Inky - \"This card deals 2 additional damage and applies 1 Weak.\" Her classic Acrobatics card has been changed from Common to Uncommon, bringing it more in line with the other cards in its family: Skim, Parse, Glimmer, and Burning Pact. She's also seen a few other buffs and nerfs. Our goal is to make Sly builds less overly dominant while making sure they still feel satisfying.",
+      "textZh": "静默猎手的墨之刃卡牌已重做，现在会生成带有墨影附魔的小刀 （墨影- \"此牌造成额外 2 点伤害并施加 1 层虚弱。\"） 她的经典卡牌杂技的稀有度已从普通改为罕见，使其更接近于同系列的其他卡牌：快速检索、领会、微光和燃烧契约。她还经历了一些其他的增强和削弱。我们的目标是让\"奇巧\"相关的构筑不再过于强势，同时确保其依然充满乐趣。",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     }
+    ],
+    "related": []
+   }
+  },
+  {
+   "question": {
+    "zh": "巨像现在给多少格挡？",
+    "en": "How much Block does Colossus give now?"
+   },
+   "answer": {
+    "question": "巨像现在给多少格挡？",
+    "status": "answered",
+    "route": "entity",
+    "explained": false,
+    "headline": {
+     "zh": "巨像（Colossus）现在的格挡：4(7)。",
+     "en": "The current Block of Colossus: 4(7)."
+    },
+    "when": {
+     "zh": "正式版从 v0.111.1 起，测试版从 v0.108.0 起。以公告最后一次写明的数值为准。",
+     "en": "Since v0.111.1 on the main branch, since v0.108.0 on the beta branch. These are the last values the patch notes state."
+    },
+    "detail": {
+     "zh": "",
+     "en": ""
+    },
+    "items": [
+     {
+      "id": 447,
+      "version": "v0.103.0",
+      "branch": "beta",
+      "date": "2026-04-10",
+      "url": "https://store.steampowered.com/news/app/2868840/view/511862186617866918",
+      "kind": "change",
+      "section": "balance",
+      "text": "Changed Colossus card: rarity decreased from Rare -> Uncommon",
+      "textZh": "修改了巨像卡牌：稀有度从 稀有 降低为 罕见。",
+      "textZhFrom": null,
+      "shippedVersion": "v0.103.2",
+      "shippedDate": "2026-04-17",
+      "values": [
+       {
+        "label": {
+         "zh": "稀有度",
+         "en": "rarity"
+        },
+        "old": {
+         "zh": "稀有",
+         "en": "Rare"
+        },
+        "new": {
+         "zh": "罕见",
+         "en": "Uncommon"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 1306,
+      "version": "v0.108.0",
+      "branch": "beta",
+      "date": "2026-07-03",
+      "url": "https://store.steampowered.com/news/app/2868840/view/688635449342693610",
+      "kind": "nerf",
+      "section": "balance",
+      "text": "Nerfed Colossus card: Block gain increased from 5(8) → 4(7)",
+      "textZh": "削弱了巨像卡牌：获得的格挡由5(8)降低至4(7)。",
+      "textZhFrom": "v0.111.1",
+      "shippedVersion": "v0.111.1",
+      "shippedDate": "2026-11-17",
+      "values": [
+       {
+        "label": {
+         "zh": "格挡",
+         "en": "Block"
+        },
+        "old": {
+         "zh": "5(8)",
+         "en": "5(8)"
+        },
+        "new": {
+         "zh": "4(7)",
+         "en": "4(7)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 1860,
+      "version": "v0.111.1",
+      "branch": "main",
+      "date": "2026-11-17",
+      "url": "https://store.steampowered.com/news/app/2868840/view/708914425087656392",
+      "kind": "nerf",
+      "section": "balance",
+      "text": "Nerfed Colossus card: Block gain decreased from 5(8) → 4(7).",
+      "textZh": "削弱了巨像卡牌：获得的格挡由5(8)降低至4(7)。",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "格挡",
+         "en": "Block"
+        },
+        "old": {
+         "zh": "5(8)",
+         "en": "5(8)"
+        },
+        "new": {
+         "zh": "4(7)",
+         "en": "4(7)"
+        }
+       }
+      ],
+      "repeatsBeta": true
+     }
+    ],
+    "answerId": 1306,
+    "current": [
+     {
+      "branch": "main",
+      "version": "v0.111.1",
+      "values": [
+       {
+        "label": {
+         "zh": "稀有度",
+         "en": "rarity"
+        },
+        "value": {
+         "zh": "罕见",
+         "en": "Uncommon"
+        },
+        "since": "v0.103.2"
+       },
+       {
+        "label": {
+         "zh": "格挡",
+         "en": "Block"
+        },
+        "value": {
+         "zh": "4(7)",
+         "en": "4(7)"
+        },
+        "since": "v0.111.1"
+       }
+      ]
+     },
+     {
+      "branch": "beta",
+      "version": "v0.115.0",
+      "values": [
+       {
+        "label": {
+         "zh": "稀有度",
+         "en": "rarity"
+        },
+        "value": {
+         "zh": "罕见",
+         "en": "Uncommon"
+        },
+        "since": "v0.103.0"
+       },
+       {
+        "label": {
+         "zh": "格挡",
+         "en": "Block"
+        },
+        "value": {
+         "zh": "4(7)",
+         "en": "4(7)"
+        },
+        "since": "v0.108.0"
+       }
+      ]
+     }
+    ],
+    "notes": [
+     {
+      "id": 448,
+      "version": "v0.103.0",
+      "branch": "beta",
+      "date": "2026-04-10",
+      "url": "https://store.steampowered.com/news/app/2868840/view/511862186617866918",
+      "kind": "note",
+      "section": "balance",
+      "text": "This set of changes is directly aimed at improving Ironclad's survivability in a big way. Colossus moving to the Uncommon pool helps to lessen the need for Rare defensive options, and should also help Ironclad players that are missing out on Weak. To make room for an Uncommon Colossus, an existing Uncommon had to be cut. Grapple was too low impact (and redundant with Juggernaut) so it made the most sense to cut. Not Yet gives the Ironclad a much needed healing option.",
+      "textZh": "这些改动旨在大幅提升铁甲战士的生存能力。巨像变为罕见牌有助于减少对稀有防御手段的需求，并且应该能帮助到缺乏虚弱手段的铁甲战士玩家。为了给罕见的巨像腾出位置，必须移除一张现有的罕见牌。擒拿的效果太弱（且与势不可当功能重叠），因此是最合理的移除选择。时候未到则为铁甲战士提供了一个急需的治疗选项。",
+      "textZhFrom": null,
+      "shippedVersion": "v0.103.2",
+      "shippedDate": "2026-04-17",
+      "values": [],
+      "repeatsBeta": false
+     }
+    ],
+    "related": [
+     {
+      "id": 64,
+      "version": "v0.99.0",
+      "branch": "beta",
+      "date": "2026-03-13",
+      "url": "https://store.steampowered.com/news/app/2868840/view/502852451136700758",
+      "kind": "fix",
+      "section": "text",
+      "text": "Fixed an issue with Colossus card's hovertips when playing in German",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": "v0.99.1",
+      "shippedDate": "2026-03-17",
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 124,
+      "version": "v0.99.1",
+      "branch": "main",
+      "date": "2026-03-17",
+      "url": "https://store.steampowered.com/news/app/2868840/view/502852451136701666",
+      "kind": "fix",
+      "section": "text",
+      "text": "Fixed an issue with Colossus card's hovertips when playing in German",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": true
+     }
+    ]
+   }
+  },
+  {
+   "question": {
+    "zh": "什么时候支持纯键盘操作？",
+    "en": "When was keyboard-only play added?"
+   },
+   "answer": {
+    "question": "什么时候支持纯键盘操作？",
+    "status": "answered",
+    "route": "free",
+    "explained": false,
+    "headline": {
+     "zh": "最相关的记录在 v0.110.0。",
+     "en": "The closest entry is in v0.110.0."
+    },
+    "when": {
+     "zh": "2026-07-31 先在测试版出现，2026-11-17 随 v0.111.1 进入正式版。",
+     "en": "In the beta from 2026-07-31, on the main branch from 2026-11-17 with v0.111.1."
+    },
+    "detail": {
+     "zh": "新增对纯键盘模式的支持。",
+     "en": "Added support for keyboard-only mode"
+    },
+    "items": [
+     {
+      "id": 1564,
+      "version": "v0.110.0",
+      "branch": "beta",
+      "date": "2026-07-31",
+      "url": "https://store.steampowered.com/news/app/2868840/view/694268118771435039",
+      "kind": "add",
+      "section": "ui",
+      "text": "Added support for keyboard-only mode",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": "v0.111.1",
+      "shippedDate": "2026-11-17",
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 1943,
+      "version": "v0.111.1",
+      "branch": "main",
+      "date": "2026-11-17",
+      "url": "https://store.steampowered.com/news/app/2868840/view/708914425087656392",
+      "kind": "add",
+      "section": "ui",
+      "text": "Added support for Keyboard-Only mode.",
+      "textZh": "新增对纯键盘模式的支持。",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     }
+    ],
+    "answerId": 1564,
+    "current": [],
+    "notes": [],
+    "related": [
+     {
+      "id": 2004,
+      "version": "v0.111.1",
+      "branch": "main",
+      "date": "2026-11-17",
+      "url": "https://store.steampowered.com/news/app/2868840/view/708914425087656392",
+      "kind": "change",
+      "section": "text",
+      "text": "Renamed \"Full Keyboard\" → \"Keyboard-Only\".",
+      "textZh": "将“Full Keyboard”重命名为“Keyboard-Only”（纯键盘）。",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 1958,
+      "version": "v0.111.1",
+      "branch": "main",
+      "date": "2026-11-17",
+      "url": "https://store.steampowered.com/news/app/2868840/view/708914425087656392",
+      "kind": "change",
+      "section": "ui",
+      "text": "Updated keyboard-mode glyph asset.",
+      "textZh": "更新了键盘模式的图标素材。",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 1589,
+      "version": "v0.110.0",
+      "branch": "beta",
+      "date": "2026-07-31",
+      "url": "https://store.steampowered.com/news/app/2868840/view/694268118771435039",
+      "kind": "change",
+      "section": "text",
+      "text": "Renamed Full Keyboard -> Keyboard-Only",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": "v0.111.1",
+      "shippedDate": "2026-11-17",
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2333,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "change",
+      "section": "performance",
+      "text": "Optimized keyboard, mouse, and controller input",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     }
+    ]
+   }
+  },
+  {
+   "question": {
+    "zh": "巨像为什么改成罕见？",
+    "en": "Why did Colossus become Uncommon?"
+   },
+   "answer": {
+    "question": "巨像为什么改成罕见？",
+    "status": "answered",
+    "route": "entity",
+    "explained": true,
+    "headline": {
+     "zh": "开发者在 v0.103.0 的公告里解释过巨像（Colossus）。",
+     "en": "The developers explained Colossus in v0.103.0."
+    },
+    "when": {
+     "zh": "2026-04-10 先在测试版出现，2026-04-17 随 v0.103.2 进入正式版。",
+     "en": "In the beta from 2026-04-10, on the main branch from 2026-04-17 with v0.103.2."
+    },
+    "detail": {
+     "zh": "巨像变为罕见牌有助于减少对稀有防御手段的需求，并且应该能帮助到缺乏虚弱手段的铁甲战士玩家。为了给罕见的巨像腾出位置，必须移除一张现有的罕见牌。擒拿的效果太弱（且与势不可当功能重叠），因此是最合理的移除选择。",
+     "en": "Colossus moving to the Uncommon pool helps to lessen the need for Rare defensive options, and should also help Ironclad players that are missing out on Weak. To make room for an Uncommon Colossus, an existing Uncommon had to be cut. Grapple was too low impact (and redundant with Juggernaut) so it made the most sense to cut."
+    },
+    "items": [
+     {
+      "id": 447,
+      "version": "v0.103.0",
+      "branch": "beta",
+      "date": "2026-04-10",
+      "url": "https://store.steampowered.com/news/app/2868840/view/511862186617866918",
+      "kind": "change",
+      "section": "balance",
+      "text": "Changed Colossus card: rarity decreased from Rare -> Uncommon",
+      "textZh": "修改了巨像卡牌：稀有度从 稀有 降低为 罕见。",
+      "textZhFrom": null,
+      "shippedVersion": "v0.103.2",
+      "shippedDate": "2026-04-17",
+      "values": [
+       {
+        "label": {
+         "zh": "稀有度",
+         "en": "rarity"
+        },
+        "old": {
+         "zh": "稀有",
+         "en": "Rare"
+        },
+        "new": {
+         "zh": "罕见",
+         "en": "Uncommon"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 1306,
+      "version": "v0.108.0",
+      "branch": "beta",
+      "date": "2026-07-03",
+      "url": "https://store.steampowered.com/news/app/2868840/view/688635449342693610",
+      "kind": "nerf",
+      "section": "balance",
+      "text": "Nerfed Colossus card: Block gain increased from 5(8) → 4(7)",
+      "textZh": "削弱了巨像卡牌：获得的格挡由5(8)降低至4(7)。",
+      "textZhFrom": "v0.111.1",
+      "shippedVersion": "v0.111.1",
+      "shippedDate": "2026-11-17",
+      "values": [
+       {
+        "label": {
+         "zh": "格挡",
+         "en": "Block"
+        },
+        "old": {
+         "zh": "5(8)",
+         "en": "5(8)"
+        },
+        "new": {
+         "zh": "4(7)",
+         "en": "4(7)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 1860,
+      "version": "v0.111.1",
+      "branch": "main",
+      "date": "2026-11-17",
+      "url": "https://store.steampowered.com/news/app/2868840/view/708914425087656392",
+      "kind": "nerf",
+      "section": "balance",
+      "text": "Nerfed Colossus card: Block gain decreased from 5(8) → 4(7).",
+      "textZh": "削弱了巨像卡牌：获得的格挡由5(8)降低至4(7)。",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "格挡",
+         "en": "Block"
+        },
+        "old": {
+         "zh": "5(8)",
+         "en": "5(8)"
+        },
+        "new": {
+         "zh": "4(7)",
+         "en": "4(7)"
+        }
+       }
+      ],
+      "repeatsBeta": true
+     }
+    ],
+    "answerId": null,
+    "current": [
+     {
+      "branch": "main",
+      "version": "v0.111.1",
+      "values": [
+       {
+        "label": {
+         "zh": "稀有度",
+         "en": "rarity"
+        },
+        "value": {
+         "zh": "罕见",
+         "en": "Uncommon"
+        },
+        "since": "v0.103.2"
+       },
+       {
+        "label": {
+         "zh": "格挡",
+         "en": "Block"
+        },
+        "value": {
+         "zh": "4(7)",
+         "en": "4(7)"
+        },
+        "since": "v0.111.1"
+       }
+      ]
+     },
+     {
+      "branch": "beta",
+      "version": "v0.115.0",
+      "values": [
+       {
+        "label": {
+         "zh": "稀有度",
+         "en": "rarity"
+        },
+        "value": {
+         "zh": "罕见",
+         "en": "Uncommon"
+        },
+        "since": "v0.103.0"
+       },
+       {
+        "label": {
+         "zh": "格挡",
+         "en": "Block"
+        },
+        "value": {
+         "zh": "4(7)",
+         "en": "4(7)"
+        },
+        "since": "v0.108.0"
+       }
+      ]
+     }
+    ],
+    "notes": [
+     {
+      "id": 448,
+      "version": "v0.103.0",
+      "branch": "beta",
+      "date": "2026-04-10",
+      "url": "https://store.steampowered.com/news/app/2868840/view/511862186617866918",
+      "kind": "note",
+      "section": "balance",
+      "text": "This set of changes is directly aimed at improving Ironclad's survivability in a big way. Colossus moving to the Uncommon pool helps to lessen the need for Rare defensive options, and should also help Ironclad players that are missing out on Weak. To make room for an Uncommon Colossus, an existing Uncommon had to be cut. Grapple was too low impact (and redundant with Juggernaut) so it made the most sense to cut. Not Yet gives the Ironclad a much needed healing option.",
+      "textZh": "这些改动旨在大幅提升铁甲战士的生存能力。巨像变为罕见牌有助于减少对稀有防御手段的需求，并且应该能帮助到缺乏虚弱手段的铁甲战士玩家。为了给罕见的巨像腾出位置，必须移除一张现有的罕见牌。擒拿的效果太弱（且与势不可当功能重叠），因此是最合理的移除选择。时候未到则为铁甲战士提供了一个急需的治疗选项。",
+      "textZhFrom": null,
+      "shippedVersion": "v0.103.2",
+      "shippedDate": "2026-04-17",
+      "values": [],
+      "repeatsBeta": false
+     }
+    ],
+    "related": [
+     {
+      "id": 64,
+      "version": "v0.99.0",
+      "branch": "beta",
+      "date": "2026-03-13",
+      "url": "https://store.steampowered.com/news/app/2868840/view/502852451136700758",
+      "kind": "fix",
+      "section": "text",
+      "text": "Fixed an issue with Colossus card's hovertips when playing in German",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": "v0.99.1",
+      "shippedDate": "2026-03-17",
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 124,
+      "version": "v0.99.1",
+      "branch": "main",
+      "date": "2026-03-17",
+      "url": "https://store.steampowered.com/news/app/2868840/view/502852451136701666",
+      "kind": "fix",
+      "section": "text",
+      "text": "Fixed an issue with Colossus card's hovertips when playing in German",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": true
+     }
+    ]
+   }
+  },
+  {
+   "question": {
+    "zh": "v0.115.0 有哪些平衡改动？",
+    "en": "What balance changes are in v0.115.0?"
+   },
+   "answer": {
+    "question": "v0.115.0 有哪些平衡改动？",
+    "status": "answered",
+    "route": "version",
+    "explained": false,
+    "headline": {
+     "zh": "v0.115.0 的公告里有 31 条内容与平衡改动。",
+     "en": "The notes for v0.115.0 list 31 content and balance changes."
+    },
+    "when": {
+     "zh": "2026-12-11 发布到测试版。",
+     "en": "2026-12-11 on the beta branch."
+    },
+    "detail": {
+     "zh": "",
+     "en": ""
+    },
+    "items": [
+     {
+      "id": 2249,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "nerf",
+      "section": "balance",
+      "text": "Nerfed Fossil Stalker enemy: now only gains Strength when it damages a player, not Osty or Wuppy",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2250,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "rework",
+      "section": "balance",
+      "text": "Reworked Fear card: now a Skill instead of an Attack. Common - Skill - Cost 1 - \"Ethereal. Apply 2(3) Vulnerable.\"",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2251,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "change",
+      "section": "balance",
+      "text": "Changed Death March card:\n  - Cost decreased from 1 → 0\n  - Damage decreased from 8(9) → 4(6)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "费用",
+         "en": "cost"
+        },
+        "old": {
+         "zh": "1",
+         "en": "1"
+        },
+        "new": {
+         "zh": "0",
+         "en": "0"
+        }
+       },
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "8(9)",
+         "en": "8(9)"
+        },
+        "new": {
+         "zh": "4(6)",
+         "en": "4(6)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2252,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Sculpting Strike card: upgrade now adds Ethereal to 2 cards in your Hand instead of 1",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2253,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Blight Strike card: damage increased from 8(10) → 9(11)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "8(10)",
+         "en": "8(10)"
+        },
+        "new": {
+         "zh": "9(11)",
+         "en": "9(11)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2254,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "change",
+      "section": "balance",
+      "text": "Changed Sow card:\n  - Cost increased from 1 → 2\n  - Damage increased from 8(11) → 12(16)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "费用",
+         "en": "cost"
+        },
+        "old": {
+         "zh": "1",
+         "en": "1"
+        },
+        "new": {
+         "zh": "2",
+         "en": "2"
+        }
+       },
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "8(11)",
+         "en": "8(11)"
+        },
+        "new": {
+         "zh": "12(16)",
+         "en": "12(16)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2255,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Show Off card: Rare - Skill - Cost 0 - \"Gain 5 Aim. If your next Shot kills an enemy, permanently increase this card's Aim by 3(4). Exhaust.\"\n  - The Show Off power stays on you until your next Shot is fired",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2256,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Locked In card:\n  - Cost decreased from 1 → 0\n  - Now has Exhaust\n  - Upgrade changed from cost decreased to 0 → loses Exhaust",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "费用",
+         "en": "cost"
+        },
+        "old": {
+         "zh": "1",
+         "en": "1"
+        },
+        "new": {
+         "zh": "0",
+         "en": "0"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2257,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "rework",
+      "section": "balance",
+      "text": "Reworked Steady Cadence card: Uncommon - Skill - Cost 0 - \"Draw a card for each Melody you have. Lose all Melodies. Exhaust. (Lose Exhaust.)\"",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2258,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Harmonic Shield card: Uncommon - Skill - Cost 1 - \"Gain 5(7) Block. Gain Block an additional time for each Melody you have.\"\n  - Block increased from 4(6) → 5(7)\n  - Each Block gain now counts as a separate instance, so it works with Stretch",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "格挡",
+         "en": "Block"
+        },
+        "old": {
+         "zh": "4(6)",
+         "en": "4(6)"
+        },
+        "new": {
+         "zh": "5(7)",
+         "en": "5(7)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2259,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "rework",
+      "section": "balance",
+      "text": "Reworked Tune card: Uncommon - Power - Cost 2 - \"Whenever you gain a Ki Melody, gain 8(11) Aim.\"",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2260,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "rework",
+      "section": "balance",
+      "text": "Reworked Violent Chord card:\n  - Cost decreased from 1 → 0\n  - Now hits a random enemy instead of ALL enemies",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "费用",
+         "en": "cost"
+        },
+        "old": {
+         "zh": "1",
+         "en": "1"
+        },
+        "new": {
+         "zh": "0",
+         "en": "0"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2261,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Cho Chorus card:\n  - Cost decreased from 3 → 2\n  - Block decreased from 14(18) → 10(14)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "费用",
+         "en": "cost"
+        },
+        "old": {
+         "zh": "3",
+         "en": "3"
+        },
+        "new": {
+         "zh": "2",
+         "en": "2"
+        }
+       },
+       {
+        "label": {
+         "zh": "格挡",
+         "en": "Block"
+        },
+        "old": {
+         "zh": "14(18)",
+         "en": "14(18)"
+        },
+        "new": {
+         "zh": "10(14)",
+         "en": "10(14)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2262,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Yah card:\n  - No longer only triggers the first time each turn\n  - Upgrade changed from 1 additional Energy → cost decreased to 0",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2263,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Optimism card:\n  - No longer has Exhaust\n  - Upgrade now increases card draw from 1(1) → 1(2)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "upgrade increases card draw",
+         "en": "upgrade increases card draw"
+        },
+        "old": {
+         "zh": "1(1)",
+         "en": "1(1)"
+        },
+        "new": {
+         "zh": "1(2)",
+         "en": "1(2)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2264,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Dislike You card: \"The enemy takes 50%(75%) additional damage from Shots this turn.\" → \"The enemy takes 50%(75%) additional damage from the next Shot.\"\n  - In multiplayer, any player's Shot triggers this",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2265,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Ki Verse card: no longer limited to \"this turn\"; its effect now persists across turns",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2266,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Compost card: \"Whenever an enemy dies\" → \"Whenever ANYONE dies\"",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2267,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Simpleton card: cost decreased from 2 → 1",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "费用",
+         "en": "cost"
+        },
+        "old": {
+         "zh": "2",
+         "en": "2"
+        },
+        "new": {
+         "zh": "1",
+         "en": "1"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2268,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Anguish card: upgraded damage and additional damage increased from 6(7) → 6(8)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "additional damage",
+         "en": "additional damage"
+        },
+        "old": {
+         "zh": "6(7)",
+         "en": "6(7)"
+        },
+        "new": {
+         "zh": "6(8)",
+         "en": "6(8)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2269,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Growth card: Block increased from 8(11) → 9(12)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "格挡",
+         "en": "Block"
+        },
+        "old": {
+         "zh": "8(11)",
+         "en": "8(11)"
+        },
+        "new": {
+         "zh": "9(12)",
+         "en": "9(12)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2270,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Lullaby card: Block increased from 12(16) → 16(20)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "格挡",
+         "en": "Block"
+        },
+        "old": {
+         "zh": "12(16)",
+         "en": "12(16)"
+        },
+        "new": {
+         "zh": "16(20)",
+         "en": "16(20)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2271,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Arrow Stab card: damage increased from 13(15) → 14(17)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "13(15)",
+         "en": "13(15)"
+        },
+        "new": {
+         "zh": "14(17)",
+         "en": "14(17)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2272,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Epic Retrieval card: damage increased from 15(20) → 16(21)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "15(20)",
+         "en": "15(20)"
+        },
+        "new": {
+         "zh": "16(21)",
+         "en": "16(21)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2273,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Timber card: damage increased from 20(25) → 22(27)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "20(25)",
+         "en": "20(25)"
+        },
+        "new": {
+         "zh": "22(27)",
+         "en": "22(27)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2274,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Coda card: damage increased from 40(55) → 45(60)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "40(55)",
+         "en": "40(55)"
+        },
+        "new": {
+         "zh": "45(60)",
+         "en": "45(60)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2275,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Twin Shot card: damage increased from 7(10) → 8(11)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "7(10)",
+         "en": "7(10)"
+        },
+        "new": {
+         "zh": "8(11)",
+         "en": "8(11)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2276,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Blossom Shot card: damage increased from 11(14) → 14(18)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "11(14)",
+         "en": "11(14)"
+        },
+        "new": {
+         "zh": "14(18)",
+         "en": "14(18)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2277,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Trick Shot card: damage increased from 12(14) → 13(15)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "12(14)",
+         "en": "12(14)"
+        },
+        "new": {
+         "zh": "13(15)",
+         "en": "13(15)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2278,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "buff",
+      "section": "balance",
+      "text": "Buffed Nail card: damage increased from 20(25) → 25(30)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "20(25)",
+         "en": "20(25)"
+        },
+        "new": {
+         "zh": "25(30)",
+         "en": "25(30)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     },
+     {
+      "id": 2279,
+      "version": "v0.115.0",
+      "branch": "beta",
+      "date": "2026-12-11",
+      "url": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+      "kind": "nerf",
+      "section": "balance",
+      "text": "Nerfed Hobbling Shot card: damage decreased from 13(14) → 12(14)",
+      "textZh": "",
+      "textZhFrom": null,
+      "shippedVersion": null,
+      "shippedDate": null,
+      "values": [
+       {
+        "label": {
+         "zh": "伤害",
+         "en": "damage"
+        },
+        "old": {
+         "zh": "13(14)",
+         "en": "13(14)"
+        },
+        "new": {
+         "zh": "12(14)",
+         "en": "12(14)"
+        }
+       }
+      ],
+      "repeatsBeta": false
+     }
+    ],
+    "answerId": null,
+    "current": [],
+    "notes": [],
+    "related": []
+   }
+  },
+  {
+   "question": {
+    "zh": "什么时候出 Switch 版？",
+    "en": "When is the Switch version coming?"
+   },
+   "answer": {
+    "question": "什么时候出 Switch 版？",
+    "status": "not_found",
+    "route": "free",
+    "explained": false,
+    "headline": {
+     "zh": "官方补丁公告里没有找到写明这件事的记录。",
+     "en": "The official patch notes do not clearly say this."
+    },
+    "when": {
+     "zh": "已收录 v0.98.1（2026-03-06）到 v0.115.0（2026-12-11）的官方补丁公告。",
+     "en": "This covers the official patch notes from v0.98.1 (2026-03-06) to v0.115.0 (2026-12-11)."
+    },
+    "detail": {
+     "zh": "",
+     "en": ""
+    },
+    "items": [],
+    "answerId": null,
+    "current": [],
+    "notes": [],
+    "related": []
+   }
+  }
+ ]
+}

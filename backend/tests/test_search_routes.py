@@ -20,7 +20,7 @@ class SearchRouteTests(unittest.TestCase):
         try:
             with TestClient(app) as client, patch("app.api.games.get_settings", return_value=SimpleNamespace(
                 ai_enabled=True, ai_provider="deepseek", ai_fallback_to_rules=False, deepseek_api_key="",
-            )), patch("app.services.ai_search.urllib.request.urlopen") as provider:
+            )), patch("app.services.deepseek.urllib.request.urlopen") as provider:
                 response = client.post("/api/search", json={"query": "Celeste"})
             self.assertEqual(response.status_code, 503, response.text)
             self.assertEqual(response.json()["detail"], "DeepSeek API key is not configured.")
