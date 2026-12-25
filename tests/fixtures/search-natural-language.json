@@ -1,0 +1,720 @@
+{
+  "availableTags": [
+    "Action",
+    "Atmospheric",
+    "Card Battler",
+    "Co-op",
+    "Cozy",
+    "Difficult",
+    "Exploration",
+    "Farming",
+    "First-Person",
+    "Horror",
+    "Metroidvania",
+    "Multiplayer",
+    "Puzzle",
+    "RPG",
+    "Roguelike",
+    "Simulation",
+    "Singleplayer",
+    "Strategy"
+  ],
+  "games": [
+    {
+      "id": 201,
+      "name": "Hollow Knight",
+      "price": 14.99,
+      "rating": 4.9,
+      "reviewCount": 10,
+      "releaseYear": 2017,
+      "developer": "Fixture",
+      "publisher": "Fixture",
+      "summary": "Natural-language search fixture",
+      "revenue": 100,
+      "ownership": 10,
+      "tags": [
+        "Metroidvania",
+        "Difficult",
+        "Exploration",
+        "Atmospheric"
+      ]
+    },
+    {
+      "id": 202,
+      "name": "Stardew Valley",
+      "price": 14.99,
+      "rating": 4.8,
+      "reviewCount": 50,
+      "releaseYear": 2016,
+      "developer": "Fixture",
+      "publisher": "Fixture",
+      "summary": "Natural-language search fixture",
+      "revenue": 100,
+      "ownership": 10,
+      "tags": [
+        "Farming",
+        "Simulation",
+        "Cozy",
+        "Multiplayer"
+      ]
+    },
+    {
+      "id": 203,
+      "name": "Portal 2",
+      "price": 9.99,
+      "rating": 4.7,
+      "reviewCount": 10,
+      "releaseYear": 2011,
+      "developer": "Fixture",
+      "publisher": "Fixture",
+      "summary": "Natural-language search fixture",
+      "revenue": 100,
+      "ownership": 10,
+      "tags": [
+        "Puzzle",
+        "Co-op",
+        "First-Person"
+      ]
+    },
+    {
+      "id": 204,
+      "name": "Lethal Company",
+      "price": 9.99,
+      "rating": 4.5,
+      "reviewCount": 10,
+      "releaseYear": 2023,
+      "developer": "Fixture",
+      "publisher": "Fixture",
+      "summary": "Natural-language search fixture",
+      "revenue": 100,
+      "ownership": 10,
+      "tags": [
+        "Horror",
+        "Co-op"
+      ]
+    },
+    {
+      "id": 205,
+      "name": "Grim Dawn",
+      "price": 24.99,
+      "rating": 4.4,
+      "reviewCount": 10,
+      "releaseYear": 2016,
+      "developer": "Fixture",
+      "publisher": "Fixture",
+      "summary": "Natural-language search fixture",
+      "revenue": 100,
+      "ownership": 10,
+      "tags": [
+        "Action",
+        "RPG"
+      ]
+    },
+    {
+      "id": 206,
+      "name": "ELDEN RING",
+      "price": 59.99,
+      "rating": 4.6,
+      "reviewCount": 90,
+      "releaseYear": 2022,
+      "developer": "Fixture",
+      "publisher": "Fixture",
+      "summary": "Natural-language search fixture",
+      "revenue": 100,
+      "ownership": 10,
+      "tags": [
+        "Action",
+        "RPG",
+        "Difficult"
+      ]
+    },
+    {
+      "id": 207,
+      "name": "Hades",
+      "price": 24.99,
+      "rating": 4.8,
+      "reviewCount": 10,
+      "releaseYear": 2020,
+      "developer": "Fixture",
+      "publisher": "Fixture",
+      "summary": "Natural-language search fixture",
+      "revenue": 100,
+      "ownership": 10,
+      "tags": [
+        "Action",
+        "Roguelike"
+      ]
+    },
+    {
+      "id": 208,
+      "name": "Hades II",
+      "price": 29.99,
+      "rating": 4.7,
+      "reviewCount": 10,
+      "releaseYear": 2025,
+      "developer": "Fixture",
+      "publisher": "Fixture",
+      "summary": "Natural-language search fixture",
+      "revenue": 100,
+      "ownership": 10,
+      "tags": [
+        "Action",
+        "Roguelike"
+      ]
+    },
+    {
+      "id": 209,
+      "name": "Age of Empires IV: Anniversary Edition",
+      "price": 39.99,
+      "rating": 4.2,
+      "reviewCount": 10,
+      "releaseYear": 2021,
+      "developer": "Fixture",
+      "publisher": "Fixture",
+      "summary": "Natural-language search fixture",
+      "revenue": 100,
+      "ownership": 10,
+      "tags": [
+        "Strategy"
+      ]
+    },
+    {
+      "id": 210,
+      "name": "Slay the Spire",
+      "price": 24.99,
+      "rating": 4.8,
+      "reviewCount": 10,
+      "releaseYear": 2019,
+      "developer": "Fixture",
+      "publisher": "Fixture",
+      "summary": "Natural-language search fixture",
+      "revenue": 100,
+      "ownership": 10,
+      "tags": [
+        "Roguelike",
+        "Card Battler",
+        "Singleplayer"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "query": "推荐一款适合两个人玩的合作游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Co-op",
+          "Multiplayer"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": [
+        204,
+        203
+      ]
+    },
+    {
+      "query": "有没有好玩的解谜游戏？",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Puzzle"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": [
+        203
+      ]
+    },
+    {
+      "query": "我想玩轻松一点的游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Cozy"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": [
+        202
+      ]
+    },
+    {
+      "query": "单机卡牌游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Card Battler",
+          "Singleplayer"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": [
+        210
+      ]
+    },
+    {
+      "query": "推荐一款好玩的游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [],
+        "excludedTags": []
+      },
+      "gameIds": [
+        209,
+        206,
+        205,
+        207,
+        208,
+        201,
+        204,
+        203,
+        210,
+        202
+      ]
+    },
+    {
+      "query": "i want to play some co op games",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Co-op"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": [
+        204,
+        203
+      ]
+    },
+    {
+      "query": "relaxing games",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Cozy"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": [
+        202
+      ]
+    },
+    {
+      "query": "top 2 roguelikes",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Roguelike"
+        ],
+        "excludedTags": [],
+        "sortBy": "rating",
+        "sortDirection": "desc",
+        "limit": 2
+      },
+      "gameIds": [
+        207,
+        210
+      ]
+    },
+    {
+      "query": "roguelike deckbuilder",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Card Battler",
+          "Roguelike"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": [
+        210
+      ]
+    },
+    {
+      "query": "空洞骑士",
+      "expected": {
+        "titleQuery": "hollow knight",
+        "maxPrice": null,
+        "tags": [],
+        "excludedTags": []
+      },
+      "gameIds": [
+        201
+      ]
+    },
+    {
+      "query": "找艾尔登法环",
+      "expected": {
+        "titleQuery": "elden ring",
+        "maxPrice": null,
+        "tags": [],
+        "excludedTags": []
+      },
+      "gameIds": [
+        206
+      ]
+    },
+    {
+      "query": "哈迪斯",
+      "expected": {
+        "titleQuery": "hades",
+        "maxPrice": null,
+        "tags": [],
+        "excludedTags": []
+      },
+      "gameIds": [
+        207,
+        208
+      ]
+    },
+    {
+      "query": "哈迪斯 2",
+      "expected": {
+        "titleQuery": "hades ii",
+        "maxPrice": null,
+        "tags": [],
+        "excludedTags": []
+      },
+      "gameIds": [
+        208
+      ]
+    },
+    {
+      "query": "恐怖黎明",
+      "expected": {
+        "titleQuery": "grim dawn",
+        "maxPrice": null,
+        "tags": [],
+        "excludedTags": []
+      },
+      "gameIds": [
+        205
+      ]
+    },
+    {
+      "query": "“空洞骑士”",
+      "expected": {
+        "titleQuery": "hollow knight",
+        "maxPrice": null,
+        "tags": [],
+        "excludedTags": []
+      },
+      "gameIds": [
+        201
+      ]
+    },
+    {
+      "query": "age of empires",
+      "expected": {
+        "titleQuery": "age of empires",
+        "maxPrice": null,
+        "tags": [],
+        "excludedTags": []
+      },
+      "gameIds": [
+        209
+      ]
+    },
+    {
+      "query": "best解谜游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Puzzle"
+        ],
+        "excludedTags": [],
+        "sortBy": "rating",
+        "sortDirection": "desc"
+      },
+      "gameIds": [
+        203
+      ]
+    },
+    {
+      "query": "哈迪斯3",
+      "expected": {
+        "titleQuery": "哈迪斯3",
+        "maxPrice": null,
+        "tags": [],
+        "excludedTags": []
+      },
+      "gameIds": []
+    },
+    {
+      "query": "评分最高的角色扮演游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "RPG"
+        ],
+        "excludedTags": [],
+        "sortBy": "rating",
+        "sortDirection": "desc",
+        "hasReviews": true
+      },
+      "gameIds": [
+        206,
+        205
+      ]
+    },
+    {
+      "query": "评价最好的游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [],
+        "excludedTags": [],
+        "sortBy": "rating",
+        "sortDirection": "desc",
+        "hasReviews": true
+      },
+      "gameIds": [
+        201,
+        207,
+        210,
+        202,
+        208,
+        203,
+        206,
+        204,
+        205,
+        209
+      ]
+    },
+    {
+      "query": "最新的动作游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Action"
+        ],
+        "excludedTags": [],
+        "sortBy": "release_year",
+        "sortDirection": "desc"
+      },
+      "gameIds": [
+        208,
+        206,
+        207,
+        205
+      ]
+    },
+    {
+      "query": "评价最多的动作游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Action"
+        ],
+        "excludedTags": [],
+        "sortBy": "review_count",
+        "sortDirection": "desc",
+        "hasReviews": true
+      },
+      "gameIds": [
+        206,
+        205,
+        207,
+        208
+      ]
+    },
+    {
+      "query": "高分动作游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Action"
+        ],
+        "excludedTags": [],
+        "minRating": 4.4,
+        "sortBy": "rating",
+        "sortDirection": "desc",
+        "hasReviews": true
+      },
+      "gameIds": [
+        207,
+        208,
+        206,
+        205
+      ]
+    },
+    {
+      "query": "20美元以内的合作游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": 20,
+        "tags": [
+          "Co-op"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": [
+        204,
+        203
+      ]
+    },
+    {
+      "query": "25刀以下的动作游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": 25,
+        "tags": [
+          "Action"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": [
+        205,
+        207
+      ]
+    },
+    {
+      "query": "不超过$25的动作游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": 25,
+        "tags": [
+          "Action"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": [
+        205,
+        207
+      ]
+    },
+    {
+      "query": "action games for no more than $25",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": 25,
+        "tags": [
+          "Action"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": [
+        205,
+        207
+      ]
+    },
+    {
+      "query": "action games under $25.",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": 25,
+        "tags": [
+          "Action"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": [
+        205,
+        207
+      ]
+    },
+    {
+      "query": "不恐怖的合作游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Co-op"
+        ],
+        "excludedTags": [
+          "Horror"
+        ]
+      },
+      "gameIds": [
+        203
+      ]
+    },
+    {
+      "query": "没有恐怖的合作游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Co-op"
+        ],
+        "excludedTags": [
+          "Horror"
+        ]
+      },
+      "gameIds": [
+        203
+      ]
+    },
+    {
+      "query": "有没有恐怖的合作游戏",
+      "expected": {
+        "titleQuery": null,
+        "maxPrice": null,
+        "tags": [
+          "Co-op",
+          "Horror"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": [
+        204
+      ]
+    },
+    {
+      "query": "推荐一款 未知的星球 解谜游戏",
+      "expected": {
+        "titleQuery": "未知的星球",
+        "maxPrice": null,
+        "tags": [
+          "Puzzle"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": []
+    },
+    {
+      "query": "short puzzle games",
+      "expected": {
+        "titleQuery": "short",
+        "maxPrice": null,
+        "tags": [
+          "Puzzle"
+        ],
+        "excludedTags": []
+      },
+      "gameIds": []
+    },
+    {
+      "query": "类似空洞骑士的游戏",
+      "expected": {
+        "titleQuery": "hollow knight 类似",
+        "maxPrice": null,
+        "tags": [],
+        "excludedTags": []
+      },
+      "gameIds": []
+    }
+  ],
+  "unsupported": [
+    "100元以下的游戏",
+    "低于100块的动作游戏",
+    "¥50 以内的游戏",
+    "action games under 100 RMB",
+    "action games that are not too difficult"
+  ]
+}
