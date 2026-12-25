@@ -52,6 +52,11 @@ class PatchAnswerTests(unittest.TestCase):
         self.assertEqual((value.label.zh, value.old.zh, value.new.zh), ("伤害", "12(15)", "10(13)"))
         self.assertEqual(cited(answer).url, "https://store.steampowered.com/news/app/1/view/4")
 
+    def test_the_cited_change_is_shown_among_the_others(self):
+        answer = self.ask("扇舞什么时候被削弱的？")
+        self.assertEqual(versions(answer.items), ["v0.101.0", "v0.103.0"])
+        self.assertEqual(cited(answer).version, "v0.103.0")
+
     def test_english_and_chinese_questions_agree(self):
         for chinese, english in (
             ("扇舞什么时候被削弱的？", "When was Fan Dance nerfed?"),
@@ -96,11 +101,24 @@ class PatchAnswerTests(unittest.TestCase):
             "什么时候加入成就系统的？",  # nothing about it
             "When was Iron Wall buffed?",
             "When were achievements added?",
+            "When does the Switch version come out?",
+            "How much does the game cost?",
         ):
             with self.subTest(question=question):
                 answer = self.ask(question)
                 self.assertEqual(answer.status, "not_found", answer.headline)
                 self.assertEqual(answer.items, [])
+
+    def test_a_name_that_no_post_mentions_is_not_replaced_by_a_similar_one(self):
+        answer = self.ask("月步的伤害什么时候改的？")
+        self.assertEqual((answer.status, answer.route), ("not_found", "unknown_name"), answer.headline)
+
+    def test_coverage_is_kept_out_of_the_headline(self):
+        for question in ("v0.104.0 改了什么？", "什么时候加入成就系统的？"):
+            answer = self.ask(question)
+            self.assertNotIn("2026-04-20", answer.headline.zh + answer.headline.en)
+            self.assertIn("v0.103.0", answer.when.zh)
+            self.assertIn("v0.103.0", answer.when.en)
 
     def test_known_card_but_unanswered_question_offers_its_changes(self):
         for question in ("扇舞为什么被削弱？", "扇舞玩偶什么时候开售？"):  # no reason given; only in a newsletter

@@ -408,7 +408,7 @@ class Answerer:
                         if len(closest) > 1 else f"The closest is {closest[0]}. ")
         return Answer(query.text, "not_found", Text(
             f"官方补丁公告里没有 {label.zh}。", f"There are no official patch notes for {label.en}. "
-        ) + near + self.coverage, route="version")
+        ) + near, self.coverage, route="version")
 
     def _about_entity(self, query: Query) -> Answer:
         wanted = set(query.entities)
@@ -423,7 +423,10 @@ class Answerer:
         records.sort(key=self._order)
         repeats = self._repeats(records)
         timeline = [self._item(r, repeats) for r in records]
-        base = Answer(query.text, "answered", Text(), route="entity", items=timeline)
+        # A crash or a missing image that involved the card is not part of its history.
+        history = [i for i in timeline if i.section == "balance"] or timeline
+        base = Answer(query.text, "answered", Text(), route="entity", items=history)
+        base.related = [i for i in timeline if i not in history]
         base.notes = [self._item(r) for r in notes]
         base.current = [s for b in BRANCHES if (s := self._state(records, repeats, b))]
 
@@ -507,6 +510,9 @@ class Answerer:
         base.when, base.answer_id = self._when(chosen), chosen.id
         base.detail = self._summary(chosen, query.attrs)
         kept = {r.id for r in own}
+        if len(wanted) == 1 and chosen.section == "balance":
+            # Show the change among all the others to the same card, not on its own.
+            kept |= {r.id for r in records if r.section == "balance" and r.id not in repeats}
         base.related = [i for i in timeline if i.id not in kept]
         base.items = sorted((i for i in timeline if i.id in kept), key=lambda i: i.id)
         return base
@@ -639,7 +645,7 @@ class Answerer:
                 f"补丁公告从 v{self.first.version} 开始，首发就有的内容不会出现在里面。",
                 f" The notes start at v{self.first.version}, so they do not list what the game launched with.",
             )
-        base.related, base.items = base.items, []
+        base.related, base.items = [*base.items, *base.related], []
         return base
 
     def _entity_why(
@@ -764,8 +770,18 @@ class Answerer:
                 "They only record changes, not values that stayed the same.",
             )
             return base
-        base.answer_id = basis
+        base.answer_id = self._first_told([*base.items, *base.related], basis)
+        if chosen := next((i for i in base.related if i.id == base.answer_id), None):
+            base.items = sorted([*base.items, chosen], key=lambda i: i.id)
+            base.related.remove(chosen)
         return base
+
+    @staticmethod
+    def _first_told(items: list[Item], item_id: int) -> int:
+        """The beta entry for a main-branch one that only repeats it."""
+        item = next(i for i in items if i.id == item_id)
+        beta = [i.id for i in items if item.repeats_beta and i.shipped_version == item.version and not i.repeats_beta]
+        return max(beta, default=item_id)
 
     def _about_version(self, query: Query) -> Answer:
         records = [r for r in self.index.records if r.post.version in query.versions]
@@ -903,8 +919,12 @@ class Answerer:
             return good
         chinese = has_han(query.core)
         words = [w for w in tokens(query.core) if has_han(w) == chinese]
+        if not chinese and not query.literals and not query.terms:
+            return []  # "How much does the game cost?" has no word of its own, so anything matches
         good = []
         for hit in self.rank(query):
+            if not all(self._mentions(hit.record, name) for name in query.names):
+                continue
             overlap = self.index.coverage(words, hit.record.id) if hit.record.text_zh or not chinese else 0.0
             if hit.cosine >= MIN_COSINE_WORDING and hit.cosine + overlap >= MIN_COMBINED:
                 good.append(hit)
@@ -927,14 +947,14 @@ class Answerer:
         good = self._candidates(query)
         if not good:
             close = [h.record for h in self.rank(query) if h.cosine >= MAYBE_COSINE][:3]
-            headline = Text("官方补丁公告里没有找到写明这件事的记录。", "The official patch notes do not clearly say this. ")
+            headline = Text("官方补丁公告里没有找到写明这件事的记录。", "The official patch notes do not clearly say this.")
             if close:
                 headline += Text(
                     "下面是意思最接近的几条，但它们没有直接回答这个问题。",
-                    "The closest entries are below, but they do not answer the question directly. ",
+                    " The closest entries are below, but they do not answer the question directly.",
                 )
             return Answer(
-                query.text, "not_found", headline + self.coverage, related=[self._item(r) for r in close], route="free"
+                query.text, "not_found", headline, self.coverage, related=[self._item(r) for r in close], route="free"
             )
         best = max(good[:8], key=lambda h: h.cosine + 0.5 * h.coverage + 8 * h.score)
         if query.introduced:

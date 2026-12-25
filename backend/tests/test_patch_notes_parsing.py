@@ -4,7 +4,7 @@ import unittest
 
 from app.services.patch_notes.align import mine_names, pair_changes
 from app.services.patch_notes.parse import changes, release_of, version_key
-from app.services.patch_notes.values import attribute_of, value_changes
+from app.services.patch_notes.values import attribute_of, card_texts, stated_values, value_changes
 
 
 class PatchParsingTests(unittest.TestCase):
@@ -51,6 +51,15 @@ class PatchParsingTests(unittest.TestCase):
                 (change,) = value_changes(text)
                 self.assertEqual((attribute_of(change.attr), change.old, change.new), (attribute, old, new))
         self.assertEqual(value_changes("Reworked Drum: now draws cards when Exhausted"), [])
+
+    def test_a_rework_that_only_shows_both_card_texts(self):
+        text = """Reworked Beam card:
+Old: Rare - 2 - Deal 30(38) damage to ALL enemies. Lose 3 Focus.
+New: Rare - 1 - Deal 24(30) damage to ALL enemies. Gain 2 Block for each enemy hit."""
+        found = {change.attr: (change.old, change.new) for change in value_changes(text)}
+        self.assertEqual(found, {"cost": ("2", "1"), "damage": ("30(38)", "24(30)")})
+        # The amount per enemy is not how much Block the card gives.
+        self.assertEqual(stated_values(card_texts(text)[1]), {"rarity": "Rare", "cost": "1", "damage": "24(30)"})
 
     def test_official_chinese_names_are_learnt_from_the_translation(self):
         english = changes("""[h2]BALANCE[/h2]

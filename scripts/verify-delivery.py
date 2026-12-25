@@ -47,7 +47,7 @@ from app.config import get_settings
 from app.scripts.seed import SEED_GAMES
 from app.services.patch_notes.glossary import Manual
 from app.services.patch_notes.store import GAME
-import fastembed
+import huggingface_hub, onnxruntime, tokenizers
 s = get_settings()
 assert len(SEED_GAMES) == 80
 assert Manual.load(GAME.glossary).pools

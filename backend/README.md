@@ -50,6 +50,9 @@ PATCH /api/me/games/{gameId}
 DELETE /api/me/games/{gameId}
 GET /api/me/preferences
 PUT /api/me/preferences
+GET /api/patch-notes
+POST /api/patch-notes/ask
+POST /api/patch-notes/summary
 ```
 
 All collection and saved-game endpoints, including `/api/saved-games/insights`, require an active account's bearer token. Missing, invalid, expired, or inactive-account tokens return `401`. Ownership always comes from that token. Requests targeting another account's collection return `404`.
@@ -169,6 +172,20 @@ python -m app.scripts.evaluate_search --live --model deepseek-flash --max-calls 
 
 `--fixture ../tests/fixtures/search-evaluation-boundaries.json` selects the independent 16-game/10-query boundary set. Live runs are opt-in and are not part of CI. Requests have a 1,024-token output cap, thinking disabled, the configured timeout, and no evaluator retries. Existing local `.env` model overrides remain effective; `--model` changes only the evaluation run. The report records requested model and observed latency, not billing or general model accuracy.
 
+### Patch Notes
+
+The Updates page needs migration `0007` and an import. Run these from `backend`, or with `docker compose exec backend` in front:
+
+```powershell
+alembic upgrade head
+python -m app.scripts.sync_patch_notes            # repeat after a new patch
+python -m app.scripts.sync_patch_notes --no-vectors  # keyword search only, no model download
+python -m app.scripts.evaluate_patch_notes        # score the question sets
+python -m app.scripts.export_patch_notes_demo     # refresh the stored answers of demo mode
+```
+
+The import reads `api.steampowered.com` and `store.steampowered.com`, and downloads the embedding model from Hugging Face into `GDL_MODEL_DIR` (default `backend/.models`, a volume in Compose). If the download stalls, set `HF_HUB_DISABLE_XET=1`. Nothing is sent to a provider unless DeepSeek is enabled above; then the optional summary sends the question and the retrieved excerpts. See [method, evaluation and limits](../docs/patch-notes.md).
+
 ### Local PostgreSQL + Python virtual environment
 
 The backend reads environment variables from the repository root `.env` file when it exists. The default local URL is:
@@ -186,7 +203,7 @@ py -3.12 -m venv .venv
 pip install -r requirements.txt
 ```
 
-If Python 3.12 is unavailable, use Python 3.10 or newer.
+If Python 3.12 is unavailable, use Python 3.11 or newer.
 
 Create the local database once in PostgreSQL:
 

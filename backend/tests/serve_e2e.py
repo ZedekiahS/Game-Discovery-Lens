@@ -31,8 +31,11 @@ def main() -> None:
                        cwd=Path(__file__).resolve().parents[1], check=True)
         from app.db.database import SessionLocal, engine
         from app.scripts.seed import seed_games
+        from app.services.patch_notes.store import GAME, save_posts
+        from tests.patch_notes_fixture import ANNOUNCEMENTS
         with SessionLocal() as db:
             seed_games(db)
+            save_posts(db, GAME.app_id, ANNOUNCEMENTS)
         print(f"Isolated browser schema: {schema}", flush=True)
         # Optional local acceptance clock: exercise real token expiry without waiting 12 hours.
         control = os.getenv("GDL_E2E_CONTROL")

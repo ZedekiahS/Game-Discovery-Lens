@@ -45,6 +45,8 @@ const chineseErrors: Record<string, string> = {
   "User is not active": "该账号未启用。",
   "Missing authorization header": "缺少登录信息，请重新登录。",
   "Expected bearer token": "登录信息格式不正确，请重新登录。",
+  "Patch notes have not been imported yet.": "版本公告还没有导入。",
+  "Unable to load patch notes.": "无法加载版本公告。",
   "Game not found": "找不到该游戏。",
   "Saved game was not persisted": "收藏未能保存，请重新加载后确认。",
   "User not found": "找不到该用户。",
@@ -55,9 +57,9 @@ const chineseErrors: Record<string, string> = {
 export function translateError(message: string, language: "en" | "zh"): string {
   if (language === "en" || !message) return message;
   if (chineseErrors[message]) return chineseErrors[message];
-  const length = /^(query|name|description|email|displayName|password|notes): String should have at (most|least) (\d+) characters$/.exec(message);
+  const length = /^(query|question|name|description|email|displayName|password|notes): String should have at (most|least) (\d+) characters$/.exec(message);
   if (length) {
-    const fields: Record<string, string> = { query: "搜索内容", name: "收藏夹名称", description: "描述", email: "邮箱", displayName: "昵称", password: "密码", notes: '个人笔记' };
+    const fields: Record<string, string> = { query: "搜索内容", question: "问题", name: "收藏夹名称", description: "描述", email: "邮箱", displayName: "昵称", password: "密码", notes: '个人笔记' };
     return `${fields[length[1]]}${length[2] === "most" ? "最多" : "至少"} ${length[3]} 个字符。`;
   }
   const mutation = /^The change could not be confirmed\. ([\s\S]+) Reload collections before retrying\.$/.exec(message);

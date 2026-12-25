@@ -94,7 +94,8 @@ class PatchNotesPostgresTests(unittest.TestCase):
         answer = self.client.post("/api/patch-notes/ask", json=FAN_DANCE).json()
         self.assertEqual(answer["status"], "answered")
         self.assertIn("v0.103.0", answer["headline"]["en"])
-        self.assertEqual(answer["items"][0]["textZh"], "削弱卡牌扇舞：伤害由 12(15) 降低至 10(13)")
+        (told,) = [item for item in answer["items"] if item["id"] == answer["answerId"]]
+        self.assertEqual(told["textZh"], "削弱卡牌扇舞：伤害由 12(15) 降低至 10(13)")
         # No provider is configured, so there is no summary and nothing was sent anywhere.
         self.assertEqual(self.client.post("/api/patch-notes/summary", json=FAN_DANCE).json(), {"text": None, "sources": []})
 

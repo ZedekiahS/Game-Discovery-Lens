@@ -20,7 +20,7 @@ DIRECTIONS = {
     "down": r"降低|下调|减少|变低|变少|变小|下降|降|decrease[sd]?|reduced?|lowered|go(?:es)? down|went down|lower",
 }
 ATTRIBUTES = {
-    "rarity": r"稀有度|rarity",
+    "rarity": r"稀有度|rarity|\bcommon\b|\buncommon\b|\brare\b",
     "star cost": r"辉星费用|star cost",
     "cost": r"费用|耗能|几费|多少费|\d费|cost|价格",
     "hp": r"血量|生命值|生命|\bhp\b|多少血|几点血",
@@ -84,6 +84,7 @@ _ASKING = re.compile(
     re.I,
 )
 _LITERAL = re.compile(r"[a-z][a-z0-9.+-]{2,}|\d{4,}")
+_CAPITALISED = re.compile(r"(?<=[^\W_] )[A-Z][\w+-]+")
 
 
 @dataclass
@@ -91,6 +92,7 @@ class Query:
     text: str
     core: str = ""  # the question without its question words, for searching
     literals: list[str] = field(default_factory=list)  # Latin words and long numbers in it
+    names: list[str] = field(default_factory=list)  # capitalised words inside an English question
     entities: list[int] = field(default_factory=list)
     pools: list[str] = field(default_factory=list)
     sections: list[str] = field(default_factory=list)
@@ -244,5 +246,6 @@ class Understander:
         for pattern in [*KINDS.values(), *DIRECTIONS.values(), CURRENT, WHY, FIRST, LAST]:
             rest = re.sub(pattern, " ", rest)
         query.literals = [w for w in _LITERAL.findall(rest) if not _STOP.fullmatch(w)]
+        query.names = [w for w in _CAPITALISED.findall(question) if not _STOP.fullmatch(w)]
         query.residue = _STOP.sub("", rest)
         return query

@@ -1,6 +1,6 @@
 # Game Discovery Lens: Migration Status and Portfolio Scope
 
-Updated 2026-11-16. **Feature development is frozen for portfolio use. / 本版本冻结功能开发，仅作简历与作品集展示。** The SQL Server-first plan in the original version of this document has been superseded. The current application is React/TypeScript + FastAPI + PostgreSQL; it runs independently of the original school database. This document records completed migration and accepted limits, not a public commercial launch plan. The [bilingual README](../README.md) explains the before/after implementation and authorship boundaries on one page.
+Updated 2026-11-16. **The migration is complete. / 迁移已完成。** [Patch-note answers](patch-notes.md) were added in December 2026 and are not part of it. The SQL Server-first plan in the original version of this document has been superseded. The current application is React/TypeScript + FastAPI + PostgreSQL; it runs independently of the original school database. This document records completed migration and accepted limits, not a public commercial launch plan. The [bilingual README](../README.md) explains the before/after implementation and authorship boundaries on one page.
 
 ## Completed migration
 

@@ -1,7 +1,7 @@
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 export type WorkspaceView = "player" | "developer";
-export type AppPage = WorkspaceView | "library" | "profile";
+export type AppPage = WorkspaceView | "library" | "profile" | "patches";
 
 const navigationGuards = new Set<() => boolean>();
 export function registerNavigationGuard(guard: () => boolean) {
@@ -13,10 +13,18 @@ export function confirmPageExit() {
   return [...navigationGuards].every((guard) => guard());
 }
 
-function currentPage(): AppPage | null {
-  const hash = window.location.hash;
-  return hash === "#player" ? "player" : hash === "#developer" ? "developer"
-    : hash === "#player/library" ? "library" : hash === "#player/profile" ? "profile" : null;
+const PAGES: Record<string, AppPage> = {
+  "#player": "player",
+  "#player/patches": "patches",
+  "#player/library": "library",
+  "#player/profile": "profile",
+  "#developer": "developer",
+};
+
+/** The page an address opens, and the question it carries, as in #player/patches?q=... */
+export function readPage(hash: string): { page: AppPage | null; question: string } {
+  const [path, query = ""] = hash.split(/\?(.*)/s);
+  return { page: PAGES[path] ?? null, question: (new URLSearchParams(query).get("q") ?? "").trim() };
 }
 
 function subscribe(onChange: () => void) {
@@ -41,5 +49,6 @@ function subscribe(onChange: () => void) {
 // Native links retain refresh, deep links and browser Back without a routing dependency.
 // These public views never assign an account role or change API authorization.
 export function usePage() {
-  return useSyncExternalStore(subscribe, currentPage);
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash);
+  return useMemo(() => readPage(hash), [hash]);
 }
