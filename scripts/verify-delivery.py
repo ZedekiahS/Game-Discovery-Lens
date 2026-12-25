@@ -62,7 +62,7 @@ print('Image import, bundled catalog, runtime config and environment exclusion p
         run('docker', 'network', 'create', prefix, stdout=subprocess.DEVNULL)
         run('docker', 'run', '-d', '--name', database, '--network', prefix,
             '-e', 'POSTGRES_USER=gdl_test', '-e', 'POSTGRES_PASSWORD=delivery-test-only',
-            '-e', 'POSTGRES_DB=gdl_test', 'postgres:16', stdout=subprocess.DEVNULL)
+            '-e', 'POSTGRES_DB=gdl_test', 'pgvector/pgvector:pg16', stdout=subprocess.DEVNULL)
         for _ in range(60):
             ready = subprocess.run(['docker', 'exec', database, 'pg_isready', '-U', 'gdl_test', '-d', 'gdl_test'], capture_output=True)
             if ready.returncode == 0:

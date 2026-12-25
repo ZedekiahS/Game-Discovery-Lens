@@ -2,34 +2,21 @@
 
 import argparse
 import json
+import sys
 import time
-from collections import Counter
 from pathlib import Path
 
 import numpy as np
 
-import clean
 from embedder import Embedder
-from names import own_title_pattern
 
 HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE.parents[1] / "backend"))
+
+from app.services.reviews.clean import review_sentences  # noqa: E402
+from app.services.reviews.titles import own_title_pattern  # noqa: E402
+
 DATA = HERE / "data"
-
-
-def prepare(game: dict) -> tuple[list[dict], list[str], Counter]:
-    own_title = own_title_pattern(game["name"])
-    rows, texts, dropped, seen = [], [], Counter(), set()
-    for review in json.loads((DATA / "raw" / f"{game['appId']}.json").read_text(encoding="utf-8")):
-        text = clean.plain(review["review"] or "")
-        reason = clean.reject_reason(text) or ("duplicate" if text in seen else None)
-        dropped[reason or "kept"] += 1
-        if reason:
-            continue
-        seen.add(text)
-        for sentence in clean.sentences(text):
-            rows.append({"review": review["recommendationid"], "positive": review["voted_up"], "text": sentence})
-            texts.append(own_title.sub("this game", sentence))
-    return rows, texts, dropped
 
 
 def main() -> None:
@@ -44,7 +31,10 @@ def main() -> None:
         ready = [game for game in todo if (DATA / "raw" / f"{game['appId']}.json").exists()]
         for game in ready:
             started = time.perf_counter()
-            rows, texts, dropped = prepare(game)
+            reviews = json.loads((DATA / "raw" / f"{game['appId']}.json").read_text(encoding="utf-8"))
+            rows, dropped = review_sentences(reviews)
+            own_title = own_title_pattern(game["name"])
+            texts = [own_title.sub("this game", row["text"]) for row in rows]
             vectors = embedder.encode(texts) if texts else np.zeros((0, 384), dtype=np.float32)
             stem = DATA / "embedded" / str(game["appId"])
             stem.with_suffix(".json").write_text(json.dumps({"rows": rows, "dropped": dropped}, ensure_ascii=False), encoding="utf-8")

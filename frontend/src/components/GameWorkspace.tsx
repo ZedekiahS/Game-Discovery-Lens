@@ -7,11 +7,13 @@ import type { useDiscovery } from "../hooks/useDiscovery";
 import { useGameDetails } from "../hooks/useGameDetails";
 import { filterGames, getSignal, hasConditions } from "../lib/search";
 import { useI18n } from "../i18n";
+import { localizeExampleQuery } from "../i18n/examples";
 import { hasOriginalInsightContent, localizeGameInsights, localizeGameSummary } from "../i18n/content";
 import { ErrorNotice } from "./ui";
 import { SearchControls } from "./SearchControls";
 import { GameArtwork } from "./GameArtwork";
 import { ResearchOverview } from "./ResearchOverview";
+import { ReviewSearchLink } from "./ReviewResults";
 import { VibeShortcuts } from "./VibeShortcuts";
 import type { RecommendationFeed, RecommendationReason } from "../lib/recommendations";
 import "./audience-workspace.css";
@@ -67,6 +69,8 @@ export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, c
   const searchVisible = !isDeveloper || !isBrowsing || searchExpanded;
   // Unread words stay a literal title, so offer the matches for the conditions that were understood.
   const unmatchedTitle = !isBrowsing && filteredGames.length === 0 && hasConditions({ ...intent, mode: "player" }) ? intent.titleQuery : null;
+  const sentence = localizeExampleQuery(discovery.query, language).trim();
+  const offersReviews = !isDeveloper && !isBrowsing && sentence !== "";
   const matchesWithoutTitle = unmatchedTitle ? filterGames(catalog, { ...intent, titleQuery: null }).length : 0;
   function returnToBrowse() {
     focusSelectedGame.current = false;
@@ -202,8 +206,10 @@ export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, c
                   {t(`Ignore “${unmatchedTitle}” and show ${matchesWithoutTitle} matching ${matchesWithoutTitle === 1 ? "game" : "games"}`,
                     `忽略“${unmatchedTitle}”，查看 ${matchesWithoutTitle} 款符合其他条件的游戏`)}
                 </button>}
+                {offersReviews && <ReviewSearchLink sentence={sentence} />}
               </div>
             )}
+            {filteredGames.length > 0 && offersReviews && !intent.titleQuery && <p className="review-elsewhere"><ReviewSearchLink sentence={sentence} /></p>}
           </div>
         </div>
 

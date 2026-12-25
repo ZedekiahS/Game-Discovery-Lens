@@ -1,6 +1,8 @@
 """Turn raw reviews into sentences worth embedding."""
 
 import re
+from collections import Counter
+from collections.abc import Iterable
 
 MIN_REVIEW_WORDS = 15
 MIN_SENTENCE_WORDS = 5
@@ -69,3 +71,18 @@ def sentences(text: str) -> list[str]:
         if len(found) == MAX_SENTENCES_PER_REVIEW:
             break
     return found
+
+
+def review_sentences(reviews: Iterable[dict]) -> tuple[list[dict], Counter]:
+    """The usable sentences of one game's reviews, and how many reviews were kept or dropped and why."""
+    rows, dropped, seen = [], Counter(), set()
+    for review in reviews:
+        text = plain(review["review"] or "")
+        reason = reject_reason(text) or ("duplicate" if text in seen else None)
+        dropped[reason or "kept"] += 1
+        if reason:
+            continue
+        seen.add(text)
+        rows += [{"review": review["recommendationid"], "positive": review["voted_up"], "text": sentence}
+                 for sentence in sentences(text)]
+    return rows, dropped

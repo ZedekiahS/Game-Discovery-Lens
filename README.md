@@ -68,6 +68,7 @@ Click a language heading below to expand or collapse it **on this page**. Englis
 | `backend/` | 当前 FastAPI、认证与业务接口、SQLAlchemy 模型、测试；**`backend/alembic/` 是现代数据库迁移** |
 | `catalog/` | 前后端共用的 80 款样例目录、标签族约定、“按感觉找游戏”的评论索引，以及版本情报的译名表 |
 | `tools/vibe-index/` | 生成评论索引的离线脚本和评测；应用运行时不需要 |
+| `tools/review-search/` | 整句搜评论的质量评测、索引对比和压测脚本 |
 | `tests/fixtures/` | 跨语言搜索合同、推荐诊断场景和版本情报题库；不是实际玩家行为数据 |
 | `scripts/`、`.github/workflows/` | 启动与交付验证脚本、四项 CI 检查 |
 | `docs/` | 架构、工程案例、运行指南、验证记录和截图 |
@@ -76,7 +77,7 @@ Click a language heading below to expand or collapse it **on this page**. Englis
 | `demo/` | 较早的静态原型；当前体验入口是 `frontend/` 的 `?mode=demo` |
 | `ER.vsdx` | 旧数据库设计资料，不代表现代 PostgreSQL 的完整模型 |
 
-现代 API 路径：浏览器页面 → hooks/服务适配器 → FastAPI → PostgreSQL。画像／推荐是基于已确认数据的纯函数；应用没有微服务或任务队列。“按感觉找游戏”比较离线算好的游戏向量，版本情报的向量存在普通数据表里；两者都在内存中比较，没有使用 Compose 镜像自带的 pgvector。详见 [架构说明](docs/architecture.md)。
+现代 API 路径：浏览器页面 → hooks/服务适配器 → FastAPI → PostgreSQL。画像／推荐是基于已确认数据的纯函数；应用没有微服务或任务队列。“按感觉找游戏”比较离线算好的游戏向量，版本情报的向量存在普通数据表里；两者都在内存中比较。用任意一句话搜评论时要比较约 97 万句，所以存进 PostgreSQL，用 pgvector 的 HNSW 索引查找。详见 [架构说明](docs/architecture.md)。
 
 ## 版本情报：某个改动是哪次更新做的
 
@@ -119,7 +120,7 @@ docker compose exec backend python -m app.scripts.seed
 
 账号所有权、版本冲突、跨标签切换、慢响应、断网和已提交但丢失响应都有对应验证。测试使用隔离 schema 或一次性数据库，不清空主库；CI 包括后端、前端测试与构建、真实 API 浏览器流程，以及实际 Docker 镜像＋前端产物流程。完整命令在本页末尾 [Verification](#verification)。最终结果见 [收尾记录](docs/verification/portfolio-freeze-2026-11-16.md)；前一轮的 [123/310/38 项及构建产物证据](docs/verification/delivery-preferences-search-2026-11-15.md)保留原时间，不冒充本轮新跑的数量。
 
-“按感觉找游戏”和版本情报之外，核心功能保持 2026-11-16 的范围，没有计划做推荐质量、公开评论、支付、SSO、市场数据采集或生产运营。保留这些限制：80 款样例目录；有限语言解析；评论原文只用于“按感觉找游戏”，目录简介和洞察不使用；推荐评测是固定编写的诊断场景，不是真实用户准确率；私人草稿仅在当前标签页内存中恢复，关闭／重载页面后不会持久保留；移动验证使用浏览器窄视口，不等于实体手机覆盖。旧版本的未来工作段落是历史背景，不是当前待办。
+“按感觉找游戏”和版本情报之外，核心功能保持 2026-11-16 的范围，没有计划做推荐质量、公开评论、支付、SSO、市场数据采集或生产运营。保留这些限制：80 款样例目录；有限语言解析；评论原文只用于“按感觉找游戏”和整句搜评论，目录简介和洞察不使用；推荐评测是固定编写的诊断场景，不是真实用户准确率；私人草稿仅在当前标签页内存中恢复，关闭／重载页面后不会持久保留；移动验证使用浏览器窄视口，不等于实体手机覆盖。旧版本的未来工作段落是历史背景，不是当前待办。
 
 </details>
 
@@ -171,6 +172,7 @@ The original coursework is a **group effort**, with credit remaining with the or
 | `backend/` | Current FastAPI, authentication/business routes, SQLAlchemy and tests; **`backend/alembic/` contains modern migrations** |
 | `catalog/` | Shared 80-game sample catalog, tag-family contract, the review index behind search by feel and the glossary for patch notes |
 | `tools/vibe-index/` | Offline scripts that build and evaluate the review index; not needed at runtime |
+| `tools/review-search/` | Quality evaluation, index comparison and load test of searching reviews with any sentence |
 | `tests/fixtures/` | Cross-language search contracts, authored recommendation diagnostics and patch-note questions, not real player activity |
 | `scripts/`, `.github/workflows/` | Setup/artifact checks and four CI jobs |
 | `docs/` | Architecture, case study, setup, verification records and screenshots |
@@ -179,7 +181,7 @@ The original coursework is a **group effort**, with credit remaining with the or
 | `demo/` | Earlier static prototype; the current demo runs from `frontend/` with `?mode=demo` |
 | `ER.vsdx` | Historical database design, not the complete modern PostgreSQL model |
 
-Modern API flow: pages → hooks/service adapters → FastAPI → PostgreSQL. Profiles/recommendations are pure functions of confirmed data. There are no microservices or task queues. Search by feel compares game vectors computed offline, and the Updates page keeps its vectors in an ordinary table. Both are compared in memory, without the pgvector extension that the Compose image includes. See [architecture](docs/architecture.md).
+Modern API flow: pages → hooks/service adapters → FastAPI → PostgreSQL. Profiles/recommendations are pure functions of confirmed data. There are no microservices or task queues. Search by feel compares game vectors computed offline, and the Updates page keeps its vectors in an ordinary table. Both are compared in memory. Searching reviews with any sentence covers about 970,000 sentences, so those live in PostgreSQL behind a pgvector HNSW index. See [architecture](docs/architecture.md).
 
 ## Updates: which patch changed this?
 
@@ -224,7 +226,7 @@ For an existing installation, back up data you need, run migrations and reload o
 
 Ownership, version conflicts, cross-tab sessions, delayed responses, offline saves and lost responses have corresponding checks. Tests use isolated schemas/disposable databases, not application-table cleanup. CI runs backend tests, frontend tests/build, real-API browser journeys and a packaged Docker/built-frontend journey. Commands appear under [Verification](#verification). The [final record](docs/verification/portfolio-freeze-2026-11-16.md) reports this revision's results; the previous [123/310/38 checks and artifact evidence](docs/verification/delivery-preferences-search-2026-11-15.md) retain their original date.
 
-Apart from search by feel and the Updates page, the core keeps its scope of 2026-11-16. There is no active roadmap for recommendation expansion, public comments, payments, SSO, market-data collection or production operations. Accepted limits include the fixed catalog, bounded language parsing, player reviews that only feed search by feel, authored recommendation diagnostics rather than user accuracy, and tab-memory-only unsaved drafts that do not survive page close/reload. Mobile checks use browser viewports, not physical devices. Older documents' future-work passages are historical context, not current commitments.
+Apart from search by feel and the Updates page, the core keeps its scope of 2026-11-16. There is no active roadmap for recommendation expansion, public comments, payments, SSO, market-data collection or production operations. Accepted limits include the fixed catalog, bounded language parsing, player reviews that only feed search by feel and review search, authored recommendation diagnostics rather than user accuracy, and tab-memory-only unsaved drafts that do not survive page close/reload. Mobile checks use browser viewports, not physical devices. Older documents' future-work passages are historical context, not current commitments.
 
 </details>
 
@@ -271,5 +273,6 @@ Creates/removes its own database/network/image and uses ports 8013/4193. No proj
 - [Session, input and source boundaries / 会话、输入与数据来源边界](docs/verification/boundaries-trust-2026-10-24.md)
 - [Recommendations and evidence / 推荐与依据](docs/verification/personalized-recommendations-2026-10-15.md)
 - [Historical AI evaluation and corrected rerun / 历史 AI 评测及修正复测](docs/verification/search-fixes-2026-09-16.md)
+- [Review search: index, load test and limits / 整句搜评论：索引、压测与限制](docs/review-search.md)
 - [Patch notes: method, evaluation and limits / 版本情报：做法、评测与限制](docs/patch-notes.md)
 - [Architecture / 架构](docs/architecture.md) · [Engineering case study / 工程案例](docs/case-study.md) · [Migration status / 迁移状态](docs/migration-plan.md)

@@ -55,6 +55,15 @@
 .vibe-actions .save-button:hover { background: #3a4b2d; }
 .vibe-actions .save-menu { right: 0; left: auto; }
 
+/* Any sentence, answered with the reviews closest in meaning. */
+.review-mentions { color: var(--muted); font-size: 12px; }
+.review-negative { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 10px; color: var(--amber); background: #302a21; font-size: 12px; }
+.vibe-notice p + p { margin-top: 8px; }
+.vibe-notice > a, .vibe-notice .small-button { color: var(--accent); }
+.review-elsewhere { grid-column: 1 / -1; margin: 14px 0 0; }
+.review-elsewhere .small-button, .review-search-link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.empty-state .review-search-link { margin: 12px 8px 0; }
+
 @media (max-width: 1100px) { .vibe-card { grid-template-columns: 130px minmax(0, 1fr) auto; gap: 14px; } }
 @media (max-width: 540px) {
   .search-panel--compact .search-toolbar { margin-top: 0; }

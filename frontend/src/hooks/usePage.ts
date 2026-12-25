@@ -22,10 +22,11 @@ const PAGES: Record<string, AppPage> = {
   "#developer": "developer",
 };
 
-/** The page an address opens, and the question it carries, as in #player/vibe?q=... */
-export function readPage(hash: string): { page: AppPage | null; question: string } {
+/** The page an address opens, and the question it carries, as in #player/vibe?q=...&in=reviews */
+export function readPage(hash: string): { page: AppPage | null; question: string; inReviews: boolean } {
   const [path, query = ""] = hash.split(/\?(.*)/s);
-  return { page: PAGES[path] ?? null, question: (new URLSearchParams(query).get("q") ?? "").trim() };
+  const parameters = new URLSearchParams(query);
+  return { page: PAGES[path] ?? null, question: (parameters.get("q") ?? "").trim(), inReviews: parameters.get("in") === "reviews" };
 }
 
 function subscribe(onChange: () => void) {

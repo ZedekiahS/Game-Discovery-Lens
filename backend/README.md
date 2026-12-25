@@ -53,6 +53,7 @@ PUT /api/me/preferences
 GET /api/patch-notes
 POST /api/patch-notes/ask
 POST /api/patch-notes/summary
+POST /api/review-search
 ```
 
 All collection and saved-game endpoints, including `/api/saved-games/insights`, require an active account's bearer token. Missing, invalid, expired, or inactive-account tokens return `401`. Ownership always comes from that token. Requests targeting another account's collection return `404`.
@@ -186,6 +187,18 @@ python -m app.scripts.export_patch_notes_demo     # refresh the stored answers o
 
 The import reads `api.steampowered.com` and `store.steampowered.com`, and downloads the embedding model from Hugging Face into `GDL_MODEL_DIR` (default `backend/.models`, a volume in Compose). If the download stalls, set `HF_HUB_DISABLE_XET=1`. Nothing is sent to a provider unless DeepSeek is enabled above; then the optional summary sends the question and the retrieved excerpts. See [method, evaluation and limits](../docs/patch-notes.md).
 
+### Review Search
+
+Searching player reviews with any sentence needs migration `0008`, which needs the pgvector extension, and an import:
+
+```powershell
+alembic upgrade head
+python -m app.scripts.sync_reviews --games 60   # a quick start with well-known games
+python -m app.scripts.sync_reviews              # all 500 games; continues where it stopped
+```
+
+The import reads `api.steampowered.com`, uses the same model folder as above and ends by building the index. See [method, measurements and limits](../docs/review-search.md).
+
 ### Local PostgreSQL + Python virtual environment
 
 The backend reads environment variables from the repository root `.env` file when it exists. The default local URL is:
@@ -205,7 +218,7 @@ pip install -r requirements.txt
 
 If Python 3.12 is unavailable, use Python 3.11 or newer.
 
-Create the local database once in PostgreSQL:
+Create the local database once in PostgreSQL. Migration `0008` needs [pgvector](https://github.com/pgvector/pgvector#installation) on that server; without it, stop at `alembic upgrade 0007_patch_notes`, and everything except review search works:
 
 ```powershell
 psql -U postgres -d postgres -c "CREATE ROLE gdl LOGIN PASSWORD 'gdl_dev_password';"
@@ -247,7 +260,7 @@ $env:GDL_TEST_DATABASE_URL="postgresql+psycopg://gdl:gdl_dev_password@localhost:
 python -m unittest discover -s backend/tests -t backend
 ```
 
-The integration suite accepts only a local PostgreSQL URL without query parameters. Collection tests create unique `gdl_test_<uuid>` schemas; the search suite creates an `gdl_search_test_<uuid>` schema. Tests use the real PostgreSQL models (including array fields), open a fresh database session per request, and drop only their own schemas during cleanup. The database user needs permission to create schemas. Existing application tables and data are not used.
+The database needs pgvector, as in the `pgvector/pgvector:pg16` image. The integration suite accepts only a local PostgreSQL URL without query parameters. Collection tests create unique `gdl_test_<uuid>` schemas; the search suite creates an `gdl_search_test_<uuid>` schema. Tests use the real PostgreSQL models (including array fields), open a fresh database session per request, and drop only their own schemas during cleanup. The database user needs permission to create schemas. Existing application tables and data are not used.
 
 Coverage includes login/save/reload, repeated-save idempotence, account isolation across read/write/delete/insights routes, forged owner inputs, and rejection of missing/expired/inactive sessions without data changes. Search coverage checks the shared title/filter examples and literal wildcard characters through HTTP against PostgreSQL. AI search fallback, intent parsing, and game/collection insight tests remain part of the same suite; these tests do not require a provider key.
 

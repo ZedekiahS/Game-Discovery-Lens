@@ -36,6 +36,8 @@ psql -U postgres -d postgres -c "CREATE ROLE gdl LOGIN PASSWORD 'gdl_dev_passwor
 createdb -U postgres --owner gdl gdl
 ```
 
+[pgvector](https://github.com/pgvector/pgvector#installation) has to be installed on this server for migration `0008`. Without it, use `alembic upgrade 0007_patch_notes` instead of `alembic upgrade head` below: everything except [review search](review-search.md) works.
+
 If the role or database already exists, keep the existing objects and make sure the password matches `GDL_DATABASE_URL`.
 
 ### Option B: Docker PostgreSQL
@@ -44,7 +46,7 @@ If the role or database already exists, keep the existing objects and make sure 
 docker compose --env-file .env up -d postgres
 ```
 
-The Docker path uses the `pgvector/pgvector:pg16` image. The app does not need its vector extension: patch-note vectors are in an ordinary table.
+The Docker path uses the `pgvector/pgvector:pg16` image. Migration `0008` enables its vector extension for [review search](review-search.md).
 
 ## 3. Install Backend Dependencies
 

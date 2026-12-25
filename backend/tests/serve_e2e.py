@@ -20,7 +20,8 @@ def main() -> None:
         connection.execute(CreateSchema(schema))
     os.environ.update({
         "GDL_DATABASE_URL": database_url,
-        "PGOPTIONS": f"-csearch_path={schema}",
+        # The vector type lives in public.
+        "PGOPTIONS": f"-csearch_path={schema},public",
         "GDL_AI_ENABLED": "false",
         "GDL_AI_PROVIDER": "rules",
         "GDL_AUTH_SECRET": secrets.token_urlsafe(32),
@@ -32,10 +33,15 @@ def main() -> None:
         from app.db.database import SessionLocal, engine
         from app.scripts.seed import seed_games
         from app.services.patch_notes.store import GAME, save_posts
-        from tests.patch_notes_fixture import ANNOUNCEMENTS
+        from tests.patch_notes_fixture import ANNOUNCEMENTS, HashEmbedder
+        from tests.review_fixture import save_reviews
+        import app.api.review_search
         with SessionLocal() as db:
             seed_games(db)
             save_posts(db, GAME.app_id, ANNOUNCEMENTS)
+            save_reviews(db)
+        # The real model is a large download, so the browser tests match words instead of meaning.
+        app.api.review_search.local_embedder = lambda model_dir: HashEmbedder()
         print(f"Isolated browser schema: {schema}", flush=True)
         # Optional local acceptance clock: exercise real token expiry without waiting 12 hours.
         control = os.getenv("GDL_E2E_CONTROL")
