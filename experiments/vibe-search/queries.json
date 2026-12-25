@@ -1,0 +1,21 @@
+{
+  "note": "Expected games were written from general knowledge of the pool on 2026-12-25, before any review was fetched. They are one person's opinion, not ground truth. Weights may be tuned on dev only.",
+  "dev": [
+    {"q": "像星露谷,但更阴暗一点", "expect": ["graveyard_keeper", "cult_of_the_lamb", "gleaner_heights", "dredge", "dont_starve"]},
+    {"q": "像杀戮尖塔,但更阴暗", "expect": ["inscryption", "darkest_dungeon", "loop_hero"]},
+    {"q": "像饥荒,但更温馨", "expect": ["stardew", "forager", "cozy_grove", "dinkum", "core_keeper"]},
+    {"q": "像星露谷,但更难", "expect": ["graveyard_keeper", "dont_starve", "rimworld", "core_keeper"]}
+  ],
+  "test": [
+    {"q": "像空洞骑士,但更温馨", "expect": ["ori_wisps", "tunic", "animal_well"]},
+    {"q": "像深海迷航,但更可爱", "expect": ["dave_the_diver", "slime_rancher", "dinkum"]},
+    {"q": "像泰拉瑞亚,但更阴暗", "expect": ["core_keeper", "dont_starve", "darkwood", "valheim"]},
+    {"q": "像哈迪斯,但更阴暗", "expect": ["darkest_dungeon", "dead_cells", "cult_of_the_lamb"]},
+    {"q": "像英灵神殿,但更恐怖", "expect": ["the_forest", "darkwood", "project_zomboid", "subnautica"]},
+    {"q": "像咩咩启示录,但更温馨", "expect": ["stardew", "sun_haven", "moonlighter", "spiritfarer"]},
+    {"q": "像传说之下,但更阴暗", "expect": ["slay_the_princess", "night_in_the_woods", "disco_elysium", "inscryption"]},
+    {"q": "像暗黑地牢,但更简单", "expect": ["loop_hero", "slay_the_spire", "moonlighter", "balatro"]},
+    {"q": "像冰汽时代,但更温馨", "expect": ["against_the_storm", "tiny_glade", "oxygen_not_included"]},
+    {"q": "像波西亚时光,但更阴暗", "expect": ["graveyard_keeper", "gleaner_heights", "cult_of_the_lamb", "kynseed"]}
+  ]
+}

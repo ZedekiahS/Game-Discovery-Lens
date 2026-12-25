@@ -1,0 +1,4 @@
+# Raw reviews belong to their authors: fetch them again instead of committing them.
+data/
+model/
+.venv/
