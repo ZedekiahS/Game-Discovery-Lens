@@ -45,7 +45,6 @@ test('the home page and the first game lead to the updates page', async ({ page 
   expect(await fitsWidth(page)).toBe(true);
 
   await page.getByRole('link', { name: 'Discover', exact: true }).click();
-  await page.getByRole('button', { name: 'Search games', exact: true }).click();
   const search = page.getByRole('textbox', { name: 'Search games', exact: true });
   await search.fill('Slay the Spire');
   await search.press('Enter');
