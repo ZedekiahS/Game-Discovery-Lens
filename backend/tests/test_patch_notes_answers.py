@@ -1,6 +1,7 @@
 """Questions about a four-post game whose correct answers can be read off the fixture."""
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 from types import SimpleNamespace
 import unittest
@@ -12,9 +13,9 @@ from app.services.patch_notes.index import PatchIndex, SourcePost, text_hash
 from tests.patch_notes_fixture import ANNOUNCEMENTS, MANUAL, HashEmbedder
 
 
-def build(*, vectors: bool = True) -> Answerer:
+def build(announcements=ANNOUNCEMENTS, *, vectors: bool = True) -> Answerer:
     index = PatchIndex(
-        [SourcePost(a.gid, a.title, a.title_zh, a.url, a.timestamp, a.content, a.content_zh) for a in ANNOUNCEMENTS],
+        [SourcePost(a.gid, a.title, a.title_zh, a.url, a.timestamp, a.content, a.content_zh) for a in announcements],
         MANUAL,
     )
     if vectors:
@@ -81,6 +82,25 @@ class PatchAnswerTests(unittest.TestCase):
         self.assertEqual(answer.headline.en, "Fan Dance has changed 2 times, most recently with the nerf in v0.103.0.")
         self.assertEqual(versions(answer.items), ["v0.101.0", "v0.103.0"])
         self.assertEqual([(i.version, i.repeats_beta) for i in answer.related], [("v0.102.0", True)])
+
+    def test_a_main_update_that_goes_further_than_the_beta_is_a_change_of_its_own(self):
+        def with_main(english: str, chinese: str) -> list[str]:
+            main = replace(
+                ANNOUNCEMENTS[2],
+                content=ANNOUNCEMENTS[2].content.replace("9(12) -> 12(15)", english),
+                content_zh=ANNOUNCEMENTS[2].content_zh.replace("9(12) 提高至 12(15)", chinese),
+            )
+            answer = build([*ANNOUNCEMENTS[:2], main, ANNOUNCEMENTS[3]]).answer("扇舞一共改过几次？")
+            return versions(item for item in answer.items if not item.repeats_beta)
+
+        self.assertEqual(with_main("12(15) -> 14(17)", "12(15) 提高至 14(17)"), ["v0.101.0", "v0.102.0", "v0.103.0"])
+        # A recap can sum up from an older value. It still ends where the beta did.
+        self.assertEqual(with_main("8(11) -> 12(15)", "8(11) 提高至 12(15)"), ["v0.101.0", "v0.103.0"])
+
+    def test_a_phrase_from_another_version_does_not_answer_for_the_one_asked_about(self):
+        self.assertEqual(cited(self.ask("新增纯键盘模式是什么时候")).version, "v0.101.0")
+        answer = self.ask("v0.103.0 里新增的纯键盘模式怎么用")
+        self.assertNotIn("v0.101.0", versions(answer.items))
 
     def test_current_value_differs_between_branches(self):
         answer = self.ask("扇舞现在伤害是多少？")

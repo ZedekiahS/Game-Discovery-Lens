@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from app.services.patch_notes.parse import plain
 
-_NUM = r"[+-]?\d[\d,]*(?:\.\d+)?(?:%|x\d+)?(?:\s?\([+-]?\d+%?\))?(?:x\d+)?"
+_NUM = r"[+-]?\d[\d,]*(?:\.\d+)?(?:%|x\d+)?(?:\s?\([+-]?\d+%?(?:x\d+)?\))?(?:x\d+)?"
 _VALUE = rf"(?:\d+-\d+\(\d+-\d+\)|{_NUM}(?:\s?-\s?{_NUM})?)"
 _RARITY = r"(?:Common|Uncommon|Rare|Basic|Ancient|Event)"
 _ARROW = r"\s*(?:→|->|=>|to)\s*"

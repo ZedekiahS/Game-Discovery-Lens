@@ -45,6 +45,7 @@ class PatchParsingTests(unittest.TestCase):
             ("Buffed Beam: damage increased from 26(34) -> 28(36)", "damage", "26(34)", "28(36)"),
             ("Guard card: rarity increased from Common -> Uncommon", "rarity", "Common", "Uncommon"),
             ("Boss HP decreased from 1,200 to 1,100", "hp", "1,200", "1,100"),
+            ("Beam card: damage changed from 14(18) -> 6x2(8x2)", "damage", "14(18)", "6x2(8x2)"),
             ("Ink card: enchantment damage decreased from +2 -> +1", "damage", "+2", "+1"),
         ):
             with self.subTest(text=text):

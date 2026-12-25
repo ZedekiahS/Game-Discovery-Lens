@@ -123,6 +123,11 @@ def _numbers(text: str) -> list[float]:
     return [float(n) for n in re.findall(r"\d+(?:\.\d+)?", text)]
 
 
+def _same_amount(one: str, other: str) -> bool:
+    """The same numbers, however they are written: "6(8)x2" and "6x2(8x2)"."""
+    return set(_numbers(one)) == set(_numbers(other)) if _numbers(one) else one == other
+
+
 def _shortened(text: str) -> str:
     return text if len(text) <= 180 else text[:178].rstrip() + "……"
 
@@ -137,6 +142,11 @@ class Answerer:
         self._by_post: dict[int, list[Record]] = defaultdict(list)
         for record in index.records:
             self._by_post[record.post.id].append(record)
+        # The beta changes that each main update shipped, in order.
+        self._shipped: dict[int, list[Record]] = defaultdict(list)
+        for record in sorted(index.records, key=self._order):
+            if record.post.shipped_in is not None and record.kind != "note":
+                self._shipped[record.post.shipped_in].append(record)
         newest = lambda branch: max(  # noqa: E731
             (p for p in versioned if p.branch == branch), key=lambda p: version_key(p.version), default=None
         )
@@ -261,19 +271,43 @@ class Answerer:
     # ---- version logic ------------------------------------------------------------------
 
     def _repeats(self, records: list[Record]) -> set[int]:
-        """Main-branch entries that restate a beta change shipping in the same update."""
-        beta = [r for r in records if r.post.branch == "beta" and r.kind != "note"]
-        return {
-            record.id
-            for record in records
-            if record.post.branch == "main" and record.kind != "note"
-            and any(
-                other.post.shipped_in == record.post.id
-                and other.section == record.section
-                and (other.subjects & record.subjects or not record.subjects)
-                for other in beta
-            )
-        }
+        """Main-branch entries that restate a beta change shipping in the same update, when both
+        are among `records`."""
+        among = {r.id for r in records}
+        repeats = set()
+        for record in records:
+            if record.post.branch != "main" or record.kind == "note":
+                continue
+            # All of them, since `records` may leave out the one that set the final value.
+            told = [
+                r for r in self._shipped[record.post.id]
+                if r.section == record.section and (r.subjects & record.subjects or not record.subjects)
+            ]
+            if any(r.id in among for r in told) and self._ends_the_same(record, told):
+                repeats.add(record.id)
+        return repeats
+
+    def _ends_the_same(self, record: Record, earlier: list[Record]) -> bool:
+        """False when the values differ from where the earlier changes left them, which makes it
+        a further change. A recap may sum several changes up, so only the end counts."""
+
+        def ends(changes: list[Record]) -> dict[str, str]:
+            found: dict[str, str] = {}
+            for change in changes:
+                found |= {self._label(v).en: v.new for v in change.values}
+                found |= {ATTRIBUTES[a].en: value for a, value in change.final.items()}
+            return found
+
+        # An entry about several cards does not say which value belongs to which.
+        now = ends([record] if len(record.subjects) == 1 else [])
+        before = ends([r for r in earlier if r.subjects == record.subjects])
+        if not now or not before:
+            return True
+        if shared := now.keys() & before.keys():
+            return all(_same_amount(now[label], before[label]) for label in shared)
+        # "Weak application" and "Weak" are worded differently, a cost and a rarity are different things.
+        about, about_before = ({attribute_of(label) for label in labels} - {None} for labels in (now, before))
+        return not about or not about_before or bool(about & about_before)
 
     @staticmethod
     def _order(record: Record) -> tuple[int, int]:
@@ -475,8 +509,8 @@ class Answerer:
         if len(wanted) > 1 and (origin := self._origin(chosen)) not in own:
             # The beta post may have left one of the names unmarked.
             chosen = origin
-            own = sorted([*own, origin], key=self._order)
-            own = [r for r in own if r.id not in self._repeats(own)]
+            known = self._repeats([*own, origin])
+            own = sorted((r for r in [*own, origin] if r.id not in known), key=self._order)
             timeline.append(self._item(origin))
 
         version, kind, what = self._named(chosen.post), KINDS[chosen.kind], asked.noun + asked.tail
@@ -866,7 +900,7 @@ class Answerer:
             Text(
                 f"{name.zh}的{asked.zh or '平衡改动'}出现在 {len(posts)} 个版本里，"
                 f"{'第一次' if first else '最近一次'}是 {version.zh}，共 {len(chosen)} 条。",
-                f"{counted(len(posts), 'version')} contain a {noun} for {name.en}. "
+                f"{counted(len(posts), 'version')} contain{'s' if len(posts) == 1 else ''} a {noun} for {name.en}. "
                 f"The {'first' if first else 'latest'} is {version.en}, with {counted(len(chosen), noun)}.",
             ),
             self._when(chosen[0]),
@@ -938,7 +972,10 @@ class Answerer:
                 for at in range(len(run) - size + 1):
                     phrase = run[at : at + size]
                     ids = {r.id for r in self.index.records if phrase in r.text_zh}
-                    if 0 < len(ids) <= RARE_PHRASE:
+                    rare = 0 < len(ids) <= RARE_PHRASE
+                    if query.versions:
+                        ids = {i for i in ids if self.index.records[i].post.version in query.versions}
+                    if rare and ids:
                         hits = self.index.search(query.core, self._extra(query), 30, allowed=ids)
                         return [h for h in hits if self._close(h, MIN_COSINE_NUMBER)]
         return []
