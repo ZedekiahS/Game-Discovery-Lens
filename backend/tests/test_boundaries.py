@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from unittest.mock import patch
+from uuid import uuid4
 
 from sqlalchemy import event, delete, select, func
 from app.db.models import Collection
@@ -87,3 +88,21 @@ class BoundaryTests(SavedGamesPostgresFixture):
         body = {"email": "race@example.test", "displayName": "Race", "password": "test-password"}
         responses = self.concurrent_posts('users', '/auth/register', [body] * 2)
         self.assertEqual(sorted(r.status_code for r in responses), [201, 409])
+        self.assertEqual(next(r for r in responses if r.status_code == 409).json()['detail'], 'Email is already registered')
+
+    def test_concurrent_registration_allows_names_without_a_unique_slug(self):
+        for names in (('小明', '小红'), ('Same Name', 'Same Name')):
+            with self.subTest(names=names):
+                bodies = [{"email": f"{uuid4().hex}@example.test", "displayName": name, "password": "test-password"} for name in names]
+                responses = self.concurrent_posts('users', '/auth/register', bodies)
+                self.assertEqual([r.status_code for r in responses], [201, 201])
+                self.assertEqual([r.json()['user']['displayName'] for r in responses], list(names))
+                self.assertEqual(len({r.json()['user']['id'] for r in responses}), 2)
+
+    def test_registration_retries_a_generated_id_collision(self):
+        taken = self.a['user']['id']
+        with patch('app.api.auth.create_player_user_id', side_effect=[taken, 'player-retry']):
+            response = self.client.post('/api/auth/register', json={"email": "retry@example.test", "displayName": "小刚", "password": "test-password"})
+        self.assertEqual((response.status_code, response.json()['user']['id']), (201, 'player-retry'))
+        headers = {'Authorization': f"Bearer {response.json()['accessToken']}"}
+        self.assertEqual([c['purpose'] for c in self.client.get('/api/collections', headers=headers).json()], ['player'])

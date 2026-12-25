@@ -5,7 +5,7 @@ const chineseErrors: Record<string, string> = {
   "A preferred type is excluded by an avoided type. Remove one of the conflicting choices.": "偏爱类型属于已排除的范围，请移除其中一个冲突选项。",
   "Your session has expired. Sign in again to continue. Unsaved drafts stay with their original account in this tab.": "登录已过期，请重新登录。未保存草稿会留在当前标签页，仅原账号可恢复。",
   "Your account changed. Check the current account before trying again.": "登录账号已变化，请确认当前账号后重新操作。",
-  "Email or account name is already registered. Sign in or choose another display name.": "邮箱或账号名称已被注册，请登录或更换昵称。",
+  "Registration is busy. Please try again.": "注册繁忙，请重试。",
 
   "The request timed out. Reload to check the latest state before trying again.": "等待响应超时，请重新加载以确认最新状态后再试。",
   "Your game records could not be loaded.": "游戏记录加载失败，请检查网络或浏览器存储后重试。",
