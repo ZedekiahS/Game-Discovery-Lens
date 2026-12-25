@@ -130,7 +130,7 @@ def short_chinese_names(titles: dict[int, set[str]]) -> dict[int, str]:
     return short
 
 
-def build(games: list[dict], rows: list[dict], vectors: np.ndarray, embedder: Embedder) -> dict:
+def build(games: list[dict], rows: list[dict], vectors: np.ndarray, embedder: Embedder, fetched_on: str) -> dict:
     corpus = Corpus(games, rows, vectors)
     index_of = {game["appId"]: position for position, game in enumerate(games)}
     axes = json.loads((HERE / "axes.json").read_text(encoding="utf-8"))
@@ -219,7 +219,7 @@ def build(games: list[dict], rows: list[dict], vectors: np.ndarray, embedder: Em
         })
     return {
         "source": {"provider": "Steam", "language": "en", "games": len(games), "reviews": int(corpus.reviews.sum()),
-                   "fetchedOn": (DATA / "fetched_on.txt").read_text().strip()},
+                   "fetchedOn": fetched_on},
         "axes": {axis: encode_vector(line) for axis, line in lines.items()},
         "concepts": {key: {"en": spec[0], "zh": spec[1]} for key, spec in concepts.items()},
         "games": records,
@@ -231,8 +231,9 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=CATALOG / "vibe-index.json")
     parser.add_argument("--references", type=Path, default=CATALOG / "vibe-references.json")
     args = parser.parse_args()
+    fetched_on = (DATA / "fetched_on.txt").read_text(encoding="utf-8").strip()
     games, rows, vectors = load_games(json.loads((HERE / "games.json").read_text(encoding="utf-8")))
-    index = build(games, rows, vectors, Embedder())
+    index = build(games, rows, vectors, Embedder(), fetched_on)
     header = {key: value for key, value in index.items() if key != "games"}
     # One game per line keeps a rebuilt file readable in a diff.
     lines = ",\n".join(json.dumps(game, ensure_ascii=False, separators=(",", ":")) for game in index["games"])

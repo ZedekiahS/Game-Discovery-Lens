@@ -48,7 +48,7 @@ class BuildTests(unittest.TestCase):
                 rows.append({"game": app - 1, "review": f"{app}-{position % REVIEWS}", "text": text})
                 vectors.append(vector)
         rows[-1]["text"] = "Bleaker than Farm Story, and I mean that kindly."
-        built = build_index.build(records, rows, np.array(vectors, dtype=np.float32), Embedder())
+        built = build_index.build(records, rows, np.array(vectors, dtype=np.float32), Embedder(), "2026-12-25")
         vocabulary = json.loads((build_index.CATALOG / "vibe-vocabulary.json").read_text(encoding="utf-8"))
         # Through JSON, because that is what the app reads.
         index = VibeIndex(json.loads(json.dumps(built)), vocabulary)

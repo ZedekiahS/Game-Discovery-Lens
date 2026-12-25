@@ -1,4 +1,4 @@
-"""Download English Steam reviews and store tags for the games in games.json.
+"""Download English Steam reviews for the games in games.json.
 
 Uses IUserReviewsService/GetAppReviews: Valve retired store.steampowered.com/appreviews
 in October 2026. No API key is needed. Finished games are skipped, so a stopped run resumes.
@@ -7,11 +7,12 @@ Reviewer identities are not stored.
 
 import argparse
 import json
-from concurrent.futures import ThreadPoolExecutor
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -77,10 +78,11 @@ def fetch_reviews(appid: int, pages: int, pause: float) -> list[dict]:
     return list(reviews.values())
 
 
-def fetch_game(game: dict, pages: int, pause: float) -> None:
+def fetch_game(game: dict, pages: int, pause: float) -> bool:
+    """Returns whether anything had to be downloaded."""
     target = DATA / "raw" / f"{game['appId']}.json"
     if target.exists():
-        return
+        return False
     started = time.perf_counter()
     reviews = fetch_reviews(game["appId"], pages, pause)
     # Write in one step, so that a stopped run never leaves half a file behind.
@@ -88,6 +90,7 @@ def fetch_game(game: dict, pages: int, pause: float) -> None:
     partial.write_text(json.dumps(reviews, ensure_ascii=False), encoding="utf-8")
     partial.rename(target)
     print(f"{game['name']}: {len(reviews)} reviews in {time.perf_counter() - started:.1f}s", flush=True)
+    return True
 
 
 def main() -> None:
@@ -103,10 +106,12 @@ def main() -> None:
     missing = [game["name"] for game in games if not items.get(game["appId"], {}).get("name")]
     if missing:
         raise SystemExit(f"Steam does not know these app ids any more: {missing}")
-    (DATA / "store_items.json").write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
     with ThreadPoolExecutor(args.workers) as pool:
-        for job in [pool.submit(fetch_game, game, args.pages, args.pause) for game in games]:
-            job.result()
+        jobs = [pool.submit(fetch_game, game, args.pages, args.pause) for game in games]
+        downloaded = [job.result() for job in jobs]
+    if any(downloaded):
+        # The app shows this date next to the reviews.
+        (DATA / "fetched_on.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d}\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
