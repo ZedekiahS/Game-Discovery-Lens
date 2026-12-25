@@ -253,10 +253,10 @@ python -m pip install -r backend/requirements-dev.txt
 python -m unittest discover -s backend/tests -t backend
 ```
 
-This runs the unit and HTTP route tests without connecting to a database or calling an AI provider. PostgreSQL integration tests are skipped unless explicitly enabled:
+This runs the unit and HTTP route tests without connecting to a database or calling an AI provider. To enable PostgreSQL integration tests, point them at a separate disposable database:
 
 ```powershell
-$env:GDL_TEST_DATABASE_URL="postgresql+psycopg://gdl:gdl_dev_password@localhost:5432/gdl"
+$env:GDL_TEST_DATABASE_URL="postgresql+psycopg://gdl_test:gdl_test@127.0.0.1:5432/gdl_test"
 python -m unittest discover -s backend/tests -t backend
 ```
 

@@ -35,7 +35,7 @@ def call(path: str, payload: dict, attempts: int = 6) -> dict:
 def fetch_reviews(app_id: int, pages: int = PAGES, pause: float = 0.6) -> list[dict]:
     """The most helpful English reviews of any age."""
     reviews, cursor = {}, "*"
-    for _ in range(pages):
+    for page_number in range(1, pages + 1):
         response = call("IUserReviewsService/GetAppReviews", {
             "appid": app_id,
             "filter": 0,  # helpful first
@@ -45,8 +45,14 @@ def fetch_reviews(app_id: int, pages: int = PAGES, pause: float = 0.6) -> list[d
             "num_per_page": PAGE_SIZE,
             "cursor": cursor,
         })
+        page = response.get("reviews")
+        # Steam omits the reviews field on an empty final page.
+        if page is None and response.get("query_summary", {}).get("num_reviews") == 0:
+            break
+        if not isinstance(page, list):
+            raise ValueError(f"Steam returned no review list for app {app_id} on page {page_number}.")
         before = len(reviews)
-        for review in response.get("reviews", []):
+        for review in page:
             reviews[review["recommendationid"]] = {key: review.get(key) for key in KEPT_FIELDS}
         time.sleep(pause)
         if len(reviews) == before or response.get("cursor") in (None, cursor):

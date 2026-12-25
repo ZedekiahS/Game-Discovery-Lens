@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import AsyncGenerator
+from functools import partial
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -25,6 +26,22 @@ async def get_db() -> AsyncGenerator[Session, None]:
     The others wait here, on the event loop. If they waited for a connection in their worker threads, they
     could take every thread, and the requests that hold the connections need one to finish and give them back.
     """
-    async with _turns:
-        with SessionLocal() as db:
-            yield db
+    db = SessionLocal()
+    loop = asyncio.get_running_loop()
+    await _turns.acquire()
+    db.info["release_turn"] = partial(loop.call_soon_threadsafe, _turns.release)
+    try:
+        yield db
+    finally:
+        if "release_turn" in db.info:
+            close_db(db)
+
+
+def close_db(db: Session) -> None:
+    """Return the connection and its turn together, even from a synchronous endpoint."""
+    release = db.info.pop("release_turn", None)
+    try:
+        db.close()
+    finally:
+        if release:
+            release()

@@ -12,14 +12,6 @@ export interface VibeAnswer {
   reviews?: ReviewSearchResponse;
 }
 
-async function ask(question: string, inReviews: boolean): Promise<VibeAnswer> {
-  if (inReviews) return { question, reviews: await searchReviews(question) };
-  const response = await searchByVibe(question);
-  if (response.reference) return { question, response };
-  const reviews = await searchReviews(question);
-  return isVibeSentence(question) ? { question, response, reviews } : { question, reviews };
-}
-
 /** The answer to the question in the address. The previous answer stays while the next one loads. */
 export function useVibeAnswer(question: string, inReviews: boolean) {
   const [answer, setAnswer] = useState<VibeAnswer | null>(null);
@@ -35,13 +27,33 @@ export function useVibeAnswer(question: string, inReviews: boolean) {
       setAnswer(null);
       return;
     }
-    ask(question, inReviews).then((next) => {
-      if (current) setAnswer(next);
-    }).catch((cause) => {
-      if (!current) return;
-      setAnswer(null);
-      setError(cause instanceof Error ? cause.message : "Unable to run search.");
-    }).finally(() => { if (current) setLoading(false); });
+    async function ask() {
+      let partial: VibeAnswer | null = null;
+      try {
+        if (!inReviews) {
+          const response = await searchByVibe(question);
+          if (!current) return;
+          if (response.reference) {
+            setAnswer({ question, response });
+            return;
+          }
+          // Spelling suggestions remain usable even if the review lookup is slow or fails.
+          if (isVibeSentence(question)) {
+            partial = { question, response };
+            setAnswer(partial);
+          }
+        }
+        const reviews = await searchReviews(question);
+        if (current) setAnswer({ ...partial, question, reviews });
+      } catch (cause) {
+        if (!current) return;
+        setAnswer(partial);
+        setError(cause instanceof Error ? cause.message : "Unable to run search.");
+      } finally {
+        if (current) setLoading(false);
+      }
+    }
+    void ask();
     return () => { current = false; };
   }, [question, inReviews, attempt]);
 

@@ -37,7 +37,12 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        # Tests can see public for pgvector. Their version history must stay in their own schema.
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            version_table_schema=connection.dialect.default_schema_name,
+        )
 
         with context.begin_transaction():
             context.run_migrations()

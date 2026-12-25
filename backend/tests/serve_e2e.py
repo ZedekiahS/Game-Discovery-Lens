@@ -6,7 +6,8 @@ import secrets
 import subprocess
 import sys
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
+from sqlalchemy.engine import make_url
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 
@@ -14,6 +15,9 @@ def main() -> None:
     database_url = os.environ.get("GDL_E2E_DATABASE_URL")
     if not database_url:
         raise SystemExit("Set GDL_E2E_DATABASE_URL to a local test PostgreSQL database.")
+    url = make_url(database_url)
+    if url.drivername != "postgresql+psycopg" or url.host not in {"localhost", "127.0.0.1", "::1"} or url.query:
+        raise SystemExit("Browser tests require a local postgresql+psycopg URL without query parameters.")
     schema = f"gdl_e2e_{uuid4().hex}"
     admin = create_engine(database_url)
     with admin.begin() as connection:
@@ -30,6 +34,9 @@ def main() -> None:
     try:
         subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"],
                        cwd=Path(__file__).resolve().parents[1], check=True)
+        tables = inspect(admin).get_table_names(schema=schema)
+        if not {"alembic_version", "games", "patch_posts", "review_sentences", "review_imports"}.issubset(tables):
+            raise RuntimeError("Refusing to seed outside the isolated browser test schema")
         from app.db.database import SessionLocal, engine
         from app.scripts.seed import seed_games
         from app.services.patch_notes.store import GAME, save_posts

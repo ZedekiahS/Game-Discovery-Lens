@@ -93,12 +93,12 @@ function WorkspaceSession({ view, page, question, inReviews }: { view: Workspace
   const browseSelectedId = !recommendationsLoading && browseSelection?.scope === sessionKey
     && (browseSelection.keepVisible || browseSelection.feed === recommendations || (browseSelection.records === library.records && browseSelection.preferences === library.preferences) || browseGames.some((game) => game.id === browseSelection.id))
     ? browseSelection.id : browseGames[0]?.id ?? null;
-  function runPlayerSearch(text = discovery.query) {
+  function runPlayerSearch(text = discovery.query, fromReviews = false) {
     const sentence = text.trim();
     // A link may ask for "Like This War of Mine", which only reads as a comparison because of the link.
     if (page === "vibe" && sentence === question) window.location.hash = vibeLink(sentence, inReviews);
     else if (isVibeSentence(sentence)) window.location.hash = vibeLink(sentence);
-    else if (page === "vibe" && inReviews) window.location.hash = vibeLink(sentence, true);
+    else if (fromReviews) window.location.hash = vibeLink(sentence, true);
     else if (page !== "vibe") return discovery.runSearch(text);
     else searchCatalog(text);
     return Promise.resolve();
@@ -186,7 +186,7 @@ function WorkspaceSession({ view, page, question, inReviews }: { view: Workspace
         {page === "library" ? <PlayerLibraryPage catalog={discovery.catalog} catalogLoading={discovery.catalogLoading} catalogError={discovery.catalogError} retryCatalog={discovery.retryCatalog} library={library} collections={collections} userId={sessionUserId} startGameId={recordGameId} onStartConsumed={() => setRecordGameId(null)} memory={libraryMemory.current.value} />
           : <PlayerProfilePage catalog={discovery.catalog} catalogLoading={discovery.catalogLoading} catalogError={discovery.catalogError} retryCatalog={discovery.retryCatalog} library={library} collections={collections} userId={sessionUserId} />}
       </div> : page === "vibe" ? <VibeWorkspace question={question} inReviews={inReviews} catalog={discovery.catalog} renderSaveMenu={renderSaveMenu} collectionPanel={collectionPanel}
-        onSearch={(text) => void runPlayerSearch(text)} onSearchCatalog={searchCatalog} onOpenGame={openGame}
+        onSearch={runPlayerSearch} onSearchCatalog={searchCatalog} onOpenGame={openGame}
         onReturn={() => { playerDiscovery.resetBrowse(); window.location.hash = "#player"; }} />
       : <GameWorkspace
         discovery={visibleDiscovery}

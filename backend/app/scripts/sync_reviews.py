@@ -25,9 +25,6 @@ from app.services.reviews.steam import fetch_reviews
 from app.services.reviews.titles import own_title_pattern
 from app.services.vibe_search import VibeGame, get_vibe_index
 
-# From this many games on, building the index again is faster than adding to it.
-REBUILD_FROM = 50
-
 embedder: LocalEmbedder
 
 
@@ -76,8 +73,6 @@ def main() -> None:
         stored = set() if args.refresh else store.imported_games(db)
         todo = [game for game in games if game.app_id not in stored]
         print(f"{len(games) - len(todo)} games are already stored, {len(todo)} to load.", flush=True)
-        if len(todo) >= REBUILD_FROM:
-            store.drop_index(engine)
         started, total = time.perf_counter(), 0
         # Spawned, because onnxruntime does not survive a fork.
         with ProcessPoolExecutor(args.workers, get_context("spawn"), start_worker, (model_dir,)) as pool:
@@ -89,7 +84,8 @@ def main() -> None:
                 elapsed = time.perf_counter() - started
                 print(f"[{done}/{len(todo)}] {game.name}: {len(rows)} sentences "
                       f"({total / elapsed:.0f} per second, {elapsed / 60:.1f} min)", flush=True)
-    print("Building the search index ...", flush=True)
+    # Keep an existing index usable throughout a refresh, even if a worker fails.
+    print("Building the search index if missing ...", flush=True)
     started = time.perf_counter()
     store.build_index(engine, args.workers)
     print(f"Done in {time.perf_counter() - started:.0f} seconds.")

@@ -19,7 +19,7 @@ import "./vibe.css";
 export function VibeWorkspace({ question, inReviews, onSearch, onSearchCatalog, onReturn, collectionPanel, ...results }: ResultProps & {
   question: string;
   inReviews: boolean;
-  onSearch: (text: string) => void;
+  onSearch: (text: string, fromReviews: boolean) => void;
   onSearchCatalog: (text: string) => void;
   onReturn: () => void;
   collectionPanel: ReactNode;
@@ -27,6 +27,7 @@ export function VibeWorkspace({ question, inReviews, onSearch, onSearchCatalog, 
   const { language, t } = useI18n();
   const { answer, error, loading, retry } = useVibeAnswer(question, inReviews);
   const { response = null, reviews = null } = answer ?? {};
+  const fromReviews = inReviews || (answer?.question === question && reviews?.ready === true);
   const [draft, setDraft] = useState(question);
   const [shown, setShown] = useState(question);
   // Not an effect: that can run after the answer is on screen, with the old question still in the box.
@@ -45,17 +46,15 @@ export function VibeWorkspace({ question, inReviews, onSearch, onSearchCatalog, 
     </header>
     <section className="search-panel" id="game-search-panel">
       <SearchForm view="player" value={draft} onChange={setDraft} loading={loading}
-        onSubmit={() => draft.trim() ? onSearch(draft) : onReturn()} />
+        onSubmit={() => draft.trim() ? onSearch(draft, fromReviews) : onReturn()} />
       {response?.reference && <Conditions reference={response.reference} direction={response.direction} onReturn={onReturn} />}
     </section>
     <section className="content-grid">
       <div className="catalog-panel" aria-busy={loading}>
+        {response && !response.reference && <UnknownGame response={response} searched={!!reviews?.ready} />}
         {error ? <ErrorNotice message={error} onRetry={retry} disabled={loading} />
-          : reviews ? <>
-            {response && <UnknownGame response={response} searched={reviews.ready} />}
-            {(!response || reviews.ready) && <ReviewResults response={reviews} question={answer!.question} onSearchCatalog={onSearchCatalog} {...results} />}
-          </>
-          : response ? <Results response={response} question={answer!.question} {...results} />
+          : reviews ? (!response || reviews.ready) && <ReviewResults response={reviews} question={answer!.question} onSearchCatalog={onSearchCatalog} {...results} />
+          : response?.reference ? <Results response={response} question={answer!.question} {...results} />
             : <p className="empty-state" role="status">{loading ? t("Reading what players wrote…", "正在翻玩家的评论…")
               : <>{t("Name a game you like and say what should change, or describe the game you want. For example, ", "写一款你喜欢的游戏，再说想要它更怎样；或者直接描述你想玩什么。例如")}
                 <a href={vibeLink(featuredVibe[language])}>{featuredVibe[language]}</a></>}</p>}

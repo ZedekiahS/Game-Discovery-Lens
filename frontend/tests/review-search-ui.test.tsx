@@ -102,6 +102,31 @@ it("answers a comparison with an unknown game from the reviews, and says so", as
   expect(notice).toContain("Below are games whose players wrote something close to your whole sentence.");
 });
 
+it("keeps the next sentence in reviews after an unknown comparison falls back to them", async () => {
+  open(vibeLink("like moss simulator but darker"));
+  await cards();
+  await type("a lonely lighthouse");
+  await waitFor(() => expect(search).toHaveBeenLastCalledWith("a lonely lighthouse"));
+  expect(window.location.hash).toBe(vibeLink("a lonely lighthouse", true));
+  expect(screen.queryByText(/We could not tell which game/)).toBeNull();
+});
+
+it("keeps spelling suggestions when the review fallback fails and retries the same sentence", async () => {
+  const question = "like stardw vally but darker";
+  const stardew = { appId: 413150, name: "Stardew Valley", nameZh: "星露谷物语", reviews: 400 };
+  compare.mockResolvedValue({ ...unknown, direction: { axis: "dark", sign: 1 }, suggestions: [stardew] });
+  search.mockRejectedValueOnce(new Error("Reviews unavailable."));
+  open(vibeLink(question));
+  await screen.findByText("Reviews unavailable.");
+  expect(screen.getByRole("link", { name: "Stardew Valley" }).getAttribute("href")).toBe(vibeLink("Like Stardew Valley, but darker"));
+  expect(screen.queryByText(/Below are games/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await cards();
+  expect(search.mock.calls).toEqual([[question], [question]]);
+  expect(screen.queryByText("Reviews unavailable.")).toBeNull();
+  expect(screen.getByText(/Below are games/)).toBeTruthy();
+});
+
 it("offers the whole sentence when part of a comparison was not understood", async () => {
   const stardew = { appId: 413150, name: "Stardew Valley", nameZh: "星露谷物语", reviews: 400 };
   compare.mockResolvedValue({ ...unknown, reference: stardew, unrecognized: "in space" });

@@ -64,6 +64,8 @@ def imported_games(db: Session) -> set[int]:
 
 def save_game(db: Session, app_id: int, fetched_on: date, rows: list[dict], vectors: np.ndarray) -> None:
     """Replace one game's sentences in a single transaction."""
+    if not rows:
+        raise ValueError(f"No usable review sentences for Steam app {app_id}. Its stored reviews were left unchanged.")
     db.execute(delete(ReviewImport).where(ReviewImport.app_id == app_id))
     reviews = len({row["review"] for row in rows})
     db.add(ReviewImport(app_id=app_id, reviews=reviews, sentences=len(rows), fetched_on=fetched_on))
@@ -77,11 +79,6 @@ def save_game(db: Session, app_id: int, fetched_on: date, rows: list[dict], vect
         for row, vector in zip(rows, vectors, strict=True):
             copy.write_row((int(row["review"]), app_id, row["positive"], row["text"], HalfVector(vector)))
     db.commit()
-
-
-def drop_index(engine: Engine) -> None:
-    with engine.begin() as connection:
-        connection.execute(text(f"DROP INDEX IF EXISTS {INDEX}"))
 
 
 def create_index(connection: Connection) -> None:

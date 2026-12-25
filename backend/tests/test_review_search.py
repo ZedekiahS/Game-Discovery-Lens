@@ -73,8 +73,8 @@ class ReviewSearchPostgresTests(unittest.TestCase):
         if not database_url:
             self.skipTest("Set GDL_TEST_DATABASE_URL to run PostgreSQL integration tests")
         url = make_url(database_url)
-        if url.host not in {"localhost", "127.0.0.1", "::1"}:
-            raise ValueError("Review search integration tests require a local database")
+        if url.drivername != "postgresql+psycopg" or url.host not in {"localhost", "127.0.0.1", "::1"} or url.query:
+            raise ValueError("Review search tests require a local postgresql+psycopg URL without query parameters")
         self.schema = f"gdl_reviews_test_{uuid4().hex}"
         admin = create_engine(url)
         self.addCleanup(admin.dispose)
@@ -90,6 +90,8 @@ class ReviewSearchPostgresTests(unittest.TestCase):
         self.engine = create_engine(self.url)
         self.addCleanup(self.engine.dispose)
         self.migrate("upgrade", "0008_review_sentences")
+        tables = inspect(self.engine).get_table_names(schema=self.schema)
+        self.assertTrue({"alembic_version", "review_imports", "review_sentences"}.issubset(tables))
         self.sessions = sessionmaker(bind=self.engine)
 
         def test_db():
@@ -104,11 +106,11 @@ class ReviewSearchPostgresTests(unittest.TestCase):
         self.addCleanup(model.stop)
         self.client = TestClient(app)
 
-    def migrate(self, direction: str, revision: str) -> None:
+    def migrate(self, direction: str, revision: str, url=None) -> None:
         config = Config()
         config.set_main_option("script_location", str(BACKEND / "alembic"))
         # Alembic reads the address through configparser, where a percent sign is special.
-        address = self.url.render_as_string(hide_password=False).replace("%", "%%")
+        address = (url or self.url).render_as_string(hide_password=False).replace("%", "%%")
         with patch("app.config.get_settings", return_value=SimpleNamespace(database_url=address)):
             getattr(command, direction)(config, revision)
 
@@ -116,6 +118,20 @@ class ReviewSearchPostgresTests(unittest.TestCase):
         response = self.client.post("/api/review-search", json={"query": query})
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()
+
+    def test_an_existing_version_table_later_in_the_path_is_not_reused(self) -> None:
+        other = f"gdl_isolation_{uuid4().hex}"
+        with self.engine.begin() as connection:
+            connection.execute(CreateSchema(other))
+        try:
+            url = self.url.update_query_dict({"options": f"-csearch_path={other},{self.schema},public"})
+            self.migrate("upgrade", "0008_review_sentences", url)
+            tables = inspect(self.engine).get_table_names(schema=other)
+            self.assertIn("alembic_version", tables)
+            self.assertIn("review_sentences", tables)
+        finally:
+            with self.engine.begin() as connection:
+                connection.execute(DropSchema(other, cascade=True))
 
     def test_games_come_with_the_sentences_that_match(self) -> None:
         with self.sessions() as db:
@@ -198,13 +214,17 @@ class ReviewSearchPostgresTests(unittest.TestCase):
         }
         migrated = columns()
         with self.engine.begin() as connection:
-            connection.execute(text("DROP TABLE review_sentences, review_imports"))
+            connection.execute(text(f"DROP TABLE {self.schema}.review_sentences, {self.schema}.review_imports"))
         ReviewImport.__table__.create(self.engine)
         ReviewSentence.__table__.create(self.engine)
         self.assertEqual(columns(), migrated)
         self.migrate("downgrade", "0007_patch_notes")
         self.assertNotIn("review_sentences", inspect(self.engine).get_table_names(schema=self.schema))
-        self.assertFalse(self.ask("fishing")["ready"])
+        # At 0007 these tables are intentionally missing. Do not fall through to public.
+        with self.sessions() as db:
+            db.execute(text(f"SET LOCAL search_path TO {self.schema}"))
+            app.dependency_overrides[get_db] = lambda: db
+            self.assertFalse(self.ask("fishing")["ready"])
 
 
 if __name__ == "__main__":
