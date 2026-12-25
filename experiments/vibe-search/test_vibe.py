@@ -29,7 +29,7 @@ def test_parse_query_needs_a_known_game():
 
 def test_every_evaluation_query_parses_and_expects_known_games():
     queries = vibe.load("queries.json")
-    for case in queries["dev"] + queries["test"]:
+    for case in queries["dev"] + queries["test"] + queries["holdout"]:
         query = vibe.parse_query(case["q"], GAMES, AXES)
         assert query.axis and query.reference not in case["expect"]
         assert set(case["expect"]) <= set(GAMES)

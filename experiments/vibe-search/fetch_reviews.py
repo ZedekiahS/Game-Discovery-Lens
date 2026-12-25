@@ -87,10 +87,11 @@ def main() -> None:
     (DATA / "raw").mkdir(parents=True, exist_ok=True)
 
     items = fetch_store_items([appid for appid, _, _ in games.values()])
-    wrong = {key: (appid, name, items.get(appid, {}).get("name")) for key, (appid, name, _) in games.items()
-             if (items.get(appid, {}).get("name") or "").casefold() != name.casefold()}
-    for key, (appid, expected, actual) in wrong.items():
-        print(f"name mismatch: {key} {appid} expected {expected!r}, Steam says {actual!r}")
+    for key, (appid, expected, _) in games.items():
+        actual = items.get(appid, {}).get("name") or ""
+        # Steam appends marks and edition names, as in "Darkest Dungeon®".
+        if not actual.casefold().startswith(expected.casefold()):
+            raise SystemExit(f"{key}: app {appid} should be {expected!r}, but Steam says {actual!r}")
     (DATA / "store_items.json").write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
 
     for key, (appid, name, _) in games.items():

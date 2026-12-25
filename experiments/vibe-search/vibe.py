@@ -18,6 +18,14 @@ import clean
 HERE = Path(__file__).parent
 DATA = HERE / "data"
 POLE_SHARE = 0.05  # the 5% of sentences closest to a pole count as "about" it
+GAMEPLAY_SHARE = 0.3  # the 30% of a game's sentences that sound most like a gameplay description
+GAMEPLAY = (
+    "In this game you explore, build, craft, fight and collect resources.",
+    "The core gameplay loop is about managing your time, upgrading and progressing.",
+    "You play as a character who must complete quests and unlock new areas.",
+    "It is a mix of genres, similar to other games of this type.",
+    "The mechanics include combat, puzzles, farming, cards, building or exploration.",
+)
 
 
 def load(name: str) -> dict:
@@ -100,9 +108,15 @@ class Index:
         self.vectors, self.rows, self.embedder = vectors, rows, embedder
         self.game = np.array([row["game"] for row in rows])
         self.sentences_of = [np.flatnonzero(self.game == index) for index in range(len(self.keys))]
-        self.centroids = np.stack([vectors[own].mean(axis=0) for own in self.sentences_of])
-        self.common = self.centroids.mean(axis=0)
-        self.poles, self.axis_z, self.shares = {}, {}, {}
+        self.reviews_of = [{rows[row]["review"] for row in own} for own in self.sentences_of]
+        # Reviews are full of personal stories, so a game's profile only uses gameplay sentences.
+        gameplay = vectors @ unit(embedder.encode(list(GAMEPLAY)).mean(axis=0))
+        self.gameplay_of = [
+            own[np.argsort(-gameplay[own])[: max(1, round(GAMEPLAY_SHARE * len(own)))]] for own in self.sentences_of
+        ]
+        centroids = np.stack([vectors[own].mean(axis=0) for own in self.gameplay_of])
+        self.profiles = centroids - centroids.mean(axis=0)
+        self.poles, self.shares, self.levels = {}, {}, {}
         for axis, spec in self.axes.items():
             self._score_axis(axis, spec)
 
@@ -114,29 +128,38 @@ class Index:
         return cls(np.load(DATA / "index.npz")["vectors"], rows, Embedder())
 
     def _score_axis(self, axis: str, spec: dict) -> None:
-        """Share of a game's reviews that talk about each pole, then a z-scored log ratio."""
+        """For each pole, the share of a game's reviews that talk about it, also as a z-scored log."""
         poles = [unit(self.embedder.encode(spec[side]).mean(axis=0)) for side in ("positive", "negative")]
         closeness = [self.vectors @ pole for pole in poles]
         shares = []
         for own, other in ((0, 1), (1, 0)):
             limit = np.quantile(closeness[own], 1 - POLE_SHARE)
             about = (closeness[own] >= limit) & (closeness[own] > closeness[other])
-            shares.append([
-                len({self.rows[row]["review"] for row in sentences[about[sentences]]})
-                / len({self.rows[row]["review"] for row in sentences})
-                for sentences in self.sentences_of
-            ])
-        more, less = np.array(shares)
-        ratio = np.log((more + 0.01) / (less + 0.01))
+            shares.append(self._review_share(about))
+        levels = [np.log(share + 0.01) for share in shares]
         self.poles[axis] = (poles, closeness)
-        self.shares[axis] = (more, less)
-        self.axis_z[axis] = (ratio - ratio.mean()) / ratio.std()
+        self.shares[axis] = shares
+        self.levels[axis] = [(level - level.mean()) / level.std() for level in levels]
 
-    def similarity(self, reference: int, without_axis: str | None = None) -> np.ndarray:
-        """Cosine to the reference once what all games share, and optionally the axis, is removed."""
-        profiles = self.centroids - self.common
-        if without_axis:
-            poles, _ = self.poles[without_axis]
+    def _review_share(self, marked: np.ndarray) -> np.ndarray:
+        """Share of each game's reviews with at least one marked sentence."""
+        return np.array([
+            len({self.rows[row]["review"] for row in own[marked[own]]}) / len(reviews)
+            for own, reviews in zip(self.sentences_of, self.reviews_of)
+        ])
+
+    def _mentions(self, key: str) -> np.ndarray:
+        """Which sentences name a game. Players compare games to each other all the time."""
+        _, title, aliases = self.games[key]
+        names = "|".join(re.escape(name) for name in (title, *aliases) if name.isascii())
+        pattern = re.compile(rf"\b(?:{names})\b", re.IGNORECASE)
+        return np.array([bool(pattern.search(row["text"])) for row in self.rows])
+
+    def similarity(self, reference: int, axis: str | None = None) -> np.ndarray:
+        """Cosine between gameplay profiles, with the direction of the axis removed when one is given."""
+        profiles = self.profiles
+        if axis:
+            poles, _ = self.poles[axis]
             line = unit(poles[0] - poles[1])
             profiles = profiles - np.outer(profiles @ line, line)
         profiles = profiles / np.linalg.norm(profiles, axis=1, keepdims=True)
@@ -157,17 +180,18 @@ class Index:
         scores = np.array([np.sort(closeness[own])[-top:].mean() for own in self.sentences_of])
         return self._ordered(scores, query)
 
-    def rank_directed(self, query: Query, weight: float = 0.5, cap: float = 1.5) -> list[tuple[str, float]]:
-        """C: similar apart from the axis, and further along it than the reference is."""
+    def rank_directed(self, query: Query, weight: float = 0.5, mention_weight: float = 0.5,
+                      margin: float = 0.25, cap: float = 1.0) -> list[tuple[str, float]]:
+        """C: similar gameplay, often compared to the reference, and further towards the wanted pole."""
         reference = self.keys.index(query.reference)
-        similar = self.similarity(reference, query.axis)
-        others = np.arange(len(self.keys)) != reference
-        scores = (similar - similar[others].mean()) / similar[others].std()
+        mentioned = np.sqrt(self._review_share(self._mentions(query.reference)))
+        scores = self.similarity(reference, query.axis) + mention_weight * mentioned
         if query.axis:
-            shift = query.direction * (self.axis_z[query.axis] - self.axis_z[query.axis][reference])
+            level = self.levels[query.axis][0 if query.direction > 0 else 1]
+            shift = level - level[reference]
             # "A bit darker" should not reward the darkest game most, so the gain is capped.
             scores = scores + weight * np.clip(shift, None, cap)
-            scores[shift <= 0] = -np.inf
+            scores[shift < margin] = -np.inf
         return self._ordered(scores, query)
 
     def _ordered(self, scores: np.ndarray, query: Query) -> list[tuple[str, float]]:
@@ -178,17 +202,20 @@ class Index:
     # --- reasons ------------------------------------------------------------
 
     def evidence(self, query: Query, key: str) -> dict:
-        """Review sentences that back a result: what it shares, and how it differs."""
-        reference, own = self.keys.index(query.reference), self.sentences_of[self.keys.index(key)]
-        shared_line = unit(self.centroids[reference] - self.common)
-        found = {"shared": self._quote(own, self.vectors[own] @ shared_line)}
+        """Review sentences that back a result: comparisons, shared gameplay, and the difference."""
+        reference, index = self.keys.index(query.reference), self.keys.index(key)
+        own, gameplay = self.sentences_of[index], self.gameplay_of[index]
+        compared = own[self._mentions(query.reference)[own]]
+        both = unit(self.profiles[reference]) + unit(self.profiles[index])
+        found = {"shared": self._quote(gameplay, self.vectors[gameplay] @ both)}
         if query.axis:
             _, closeness = self.poles[query.axis]
-            ahead, behind = closeness if query.direction > 0 else closeness[::-1]
-            found["shift"] = self._quote(own, (2 * ahead - behind)[own])
-            more, less = self.shares[query.axis]
-            index = self.keys.index(key)
-            found["share"] = [round(100 * float(side[i])) for side in (more, less) for i in (index, reference)]
+            wanted, opposite = closeness if query.direction > 0 else closeness[::-1]
+            tone = 2 * wanted - opposite
+            found["shift"] = self._quote(own, tone[own])
+            found["compared"] = self._quote(compared, tone[compared])
+            share = self.shares[query.axis][0 if query.direction > 0 else 1]
+            found["share"] = {"result": round(100 * share[index]), "reference": round(100 * share[reference])}
         return found
 
     def _quote(self, own: np.ndarray, scores: np.ndarray, count: int = 2) -> list[dict]:
@@ -226,8 +253,8 @@ def main() -> None:
         print(f"\n{name}: " + " > ".join(index.games[key][1] for key, _ in ranking[: args.top]))
     for key, score in index.rank_directed(query)[: args.top]:
         found = index.evidence(query, key)
-        print(f"\n{index.games[key][1]}  {score:.2f}  shares {found.get('share')}")
-        for kind in ("shared", "shift"):
+        print(f"\n{index.games[key][1]}  {score:.2f}  % of reviews: {found.get('share')}")
+        for kind in ("compared", "shared", "shift"):
             for quote in found.get(kind, []):
                 print(f"  {kind}: {quote['text']}")
 

@@ -1,5 +1,5 @@
 {
-  "note": "Expected games were written from general knowledge of the pool on 2026-12-25, before any review was fetched. They are one person's opinion, not ground truth. Weights may be tuned on dev only.",
+  "note": "Expected games are one person's opinion, not ground truth. 'dev' and 'test' were written on 2026-12-25 before any review was fetched. The first version did poorly on them, so both guided the second version. 'holdout' was written after that and before the second version ran on it.",
   "dev": [
     {"q": "像星露谷,但更阴暗一点", "expect": ["graveyard_keeper", "cult_of_the_lamb", "gleaner_heights", "dredge", "dont_starve"]},
     {"q": "像杀戮尖塔,但更阴暗", "expect": ["inscryption", "darkest_dungeon", "loop_hero"]},
@@ -17,5 +17,17 @@
     {"q": "像暗黑地牢,但更简单", "expect": ["loop_hero", "slay_the_spire", "moonlighter", "balatro"]},
     {"q": "像冰汽时代,但更温馨", "expect": ["against_the_storm", "tiny_glade", "oxygen_not_included"]},
     {"q": "像波西亚时光,但更阴暗", "expect": ["graveyard_keeper", "gleaner_heights", "cult_of_the_lamb", "kynseed"]}
+  ],
+  "holdout": [
+    {"q": "像夜勤人,但更阴暗", "expect": ["cult_of_the_lamb", "darkest_dungeon", "graveyard_keeper", "loop_hero", "dead_cells"]},
+    {"q": "像渔帆暗涌,但更温馨", "expect": ["dave_the_diver", "spiritfarer", "short_hike"]},
+    {"q": "像灵魂旅者,但更阴暗", "expect": ["sunless_sea", "graveyard_keeper", "dredge", "night_in_the_woods"]},
+    {"q": "像奥日,但更阴暗", "expect": ["hollow_knight", "little_nightmares", "animal_well"]},
+    {"q": "像史莱姆牧场,但更阴暗", "expect": ["subnautica", "graveyard_keeper", "dont_starve", "cult_of_the_lamb"]},
+    {"q": "像地心护核者,但更阴暗", "expect": ["dont_starve", "darkwood", "valheim", "the_forest", "graveyard_keeper"]},
+    {"q": "像森林,但更可爱", "expect": ["valheim", "subnautica", "core_keeper", "dinkum", "dont_starve"]},
+    {"q": "像邪恶冥刻,但更轻松", "expect": ["balatro", "slay_the_spire", "loop_hero"]},
+    {"q": "像药剂工艺,但更阴暗", "expect": ["strange_horticulture", "graveyard_keeper", "wytchwood"]},
+    {"q": "像艾尔登法环,但更可爱", "expect": ["tunic", "hollow_knight", "ori_wisps", "hades"]}
   ]
 }
