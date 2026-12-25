@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowUpRight, Gamepad2, Sparkles, Tags, X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { catalogTitleForApp } from "../data/gameArtwork";
 import { useVibeSearch } from "../hooks/useVibeSearch";
 import { useI18n } from "../i18n";
@@ -26,7 +26,12 @@ export function VibeWorkspace({ question, onSearch, onReturn, collectionPanel, .
   const { language, t } = useI18n();
   const { response, error, loading, retry } = useVibeSearch(question);
   const [draft, setDraft] = useState(question);
-  useEffect(() => setDraft(question), [question]);
+  const [shown, setShown] = useState(question);
+  // Not an effect: that can run after the answer is on screen, with the old question still in the box.
+  if (shown !== question) {
+    setShown(question);
+    setDraft(question);
+  }
   return <main className="workspace workspace--player">
     <header className="topbar">
       <div>
