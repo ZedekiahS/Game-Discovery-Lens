@@ -31,7 +31,7 @@ class PlayerLibraryPostgresTests(SavedGamesPostgresFixture):
         with self.admin_engine.begin() as connection:
             connection.execute(CreateSchema(schema))
         engine = create_engine(self.database_url, connect_args={"options": f"-csearch_path={schema}"})
-        env = {**os.environ, "GDL_DATABASE_URL": self.database_url.render_as_string(hide_password=False), "PGOPTIONS": f"-csearch_path={schema}"}
+        env = {**os.environ, "GDL_DATABASE_URL": self.database_url.render_as_string(hide_password=False), "PGOPTIONS": f"-csearch_path={schema},public"}
         try:
             for revision in ["0005_player_library", "head"]:
                 result = subprocess.run([sys.executable, "-m", "alembic", "upgrade", revision], cwd=Path(__file__).parents[1], env=env, capture_output=True, text=True)
@@ -183,7 +183,7 @@ class PlayerLibraryPostgresTests(SavedGamesPostgresFixture):
         with self.admin_engine.begin() as connection:
             connection.execute(CreateSchema(schema))
         engine = create_engine(self.database_url, connect_args={"options": f"-csearch_path={schema}"})
-        env = {**os.environ, "GDL_DATABASE_URL": self.database_url.render_as_string(hide_password=False), "PGOPTIONS": f"-csearch_path={schema}"}
+        env = {**os.environ, "GDL_DATABASE_URL": self.database_url.render_as_string(hide_password=False), "PGOPTIONS": f"-csearch_path={schema},public"}
         try:
             for revision in ["0004_create_users", "head"]:
                 result = subprocess.run([sys.executable, "-m", "alembic", "upgrade", revision], cwd=Path(__file__).parents[1], env=env, capture_output=True, text=True)

@@ -46,7 +46,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_DB: gdl_test
           POSTGRES_USER: gdl_test
@@ -123,7 +123,7 @@ jobs:
       GDL_E2E_DATABASE_URL: postgresql+psycopg://gdl_test:gdl_test@localhost:5432/gdl_test
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_DB: gdl_test
           POSTGRES_USER: gdl_test

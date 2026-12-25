@@ -7,7 +7,7 @@ import zlib
 
 import numpy as np
 
-from app.services.embeddings import normalise
+from app.services.embeddings import DIMENSIONS, normalise
 from app.services.patch_notes.glossary import Manual
 from app.services.patch_notes.steam import Announcement
 from app.services.patch_notes.tokens import tokens
@@ -19,10 +19,10 @@ class HashEmbedder:
     name = "hash"
 
     def encode(self, texts):
-        rows = np.zeros((len(texts), 256))
+        rows = np.zeros((len(texts), DIMENSIONS))
         for row, text in zip(rows, texts, strict=True):
             for token in tokens(text):
-                row[zlib.crc32(token.encode()) % 256] += 1
+                row[zlib.crc32(token.encode()) % DIMENSIONS] += 1
         return normalise(rows)
 
 

@@ -45,7 +45,9 @@ class SavedGamesPostgresFixture(unittest.TestCase):
             self.database_url, connect_args={"options": f"-csearch_path={self.schema_name}"}
         )
         self.addCleanup(self.engine.dispose)
-        Base.metadata.create_all(self.engine)
+        # The review tables need the pgvector extension, which nothing here uses.
+        Base.metadata.create_all(self.engine, tables=[
+            table for name, table in Base.metadata.tables.items() if not name.startswith("review_")])
         self.session_factory = sessionmaker(bind=self.engine)
         with self.session_factory.begin() as db:
             for game_id in (1, 2):

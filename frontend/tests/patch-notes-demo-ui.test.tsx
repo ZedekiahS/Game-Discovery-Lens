@@ -29,9 +29,9 @@ afterEach(() => {
 describe("patch notes address", () => {
   it("carries the question and keeps the other pages unchanged", () => {
     const question = "墨影 +2 & 100% 是 #1？";
-    expect(readPage(patchNotesAddress(question))).toEqual({ page: "patches", question });
-    expect(readPage("#player/patches")).toEqual({ page: "patches", question: "" });
-    expect(readPage("#player")).toEqual({ page: "player", question: "" });
+    expect(readPage(patchNotesAddress(question))).toEqual({ page: "patches", question, inReviews: false });
+    expect(readPage("#player/patches")).toEqual({ page: "patches", question: "", inReviews: false });
+    expect(readPage("#player")).toEqual({ page: "player", question: "", inReviews: false });
     expect(readPage("#player/unknown?q=x").page).toBeNull();
   });
 });

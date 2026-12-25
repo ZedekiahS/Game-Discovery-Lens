@@ -1,0 +1,672 @@
+{
+ "source": {
+  "provider": "Steam",
+  "language": "en",
+  "games": 500,
+  "reviews": 187792,
+  "fetchedOn": "2026-12-25",
+  "sentences": 973617
+ },
+ "answers": [
+  {
+   "sentence": "把脏东西一点点洗干净，特别解压",
+   "results": [
+    {
+     "appId": 1290000,
+     "name": "PowerWash Simulator",
+     "nameZh": "冲就完事模拟器",
+     "reviews": 374,
+     "mentions": 49,
+     "quotes": [
+      {
+       "text": "Simply clean a dirty environment with a pressure washer.",
+       "positive": true
+      },
+      {
+       "text": "There's something about sitting down and just cleaning various objects that are incredibly dirty.",
+       "positive": true
+      },
+      {
+       "text": "You know, like “Oh I’ll clean a van or something, maybe a shed.”",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 1040200,
+     "name": "Crime Scene Cleaner",
+     "nameZh": null,
+     "reviews": 386,
+     "mentions": 39,
+     "quotes": [
+      {
+       "text": "Maybe a bit more to clean?",
+       "positive": true
+      },
+      {
+       "text": "But I honestly just wanted to clean.",
+       "positive": true
+      },
+      {
+       "text": "LIKE MY APARTMENT IS DIRTY I WANNA CLEAN IT!!!!",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 4197610,
+     "name": "Librarian: Tidy Up the Arcane Library!",
+     "nameZh": "图书管理员：整理魔法图书馆吧！",
+     "reviews": 384,
+     "mentions": 4,
+     "quotes": [
+      {
+       "text": "Take a mess and clean it up.",
+       "positive": true
+      },
+      {
+       "text": "NOW, go clean it up!",
+       "positive": true
+      },
+      {
+       "text": "If you like cleaning stuff up, this is for you.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 613100,
+     "name": "House Flipper",
+     "nameZh": "房产达人",
+     "reviews": 373,
+     "mentions": 8,
+     "quotes": [
+      {
+       "text": "Clean will clean that too.",
+       "positive": true
+      },
+      {
+       "text": "At first, you are just cleaning up trash, scrubbing unidentifiable stains off floors, and patching up holes in the wall.",
+       "positive": true
+      },
+      {
+       "text": "The cleaning feels nice, it's quick and gives a feeling of satisfaction on seeing the grime disappear.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 5335510,
+     "name": "Moon Sweepers",
+     "nameZh": null,
+     "reviews": 388,
+     "mentions": 18,
+     "quotes": [
+      {
+       "text": "To \"spoil\" a bit about the game, you start off with a toothbrush, as you clean, you collect dust.",
+       "positive": false
+      },
+      {
+       "text": "You're basically just sweeping for the sake of sweeping.",
+       "positive": false
+      },
+      {
+       "text": "A game about cleaning that desperately needs to clean up its own mess.",
+       "positive": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sentence": "Cleaning the dirt off bit by bit is oddly satisfying",
+   "results": [
+    {
+     "appId": 1290000,
+     "name": "PowerWash Simulator",
+     "nameZh": "冲就完事模拟器",
+     "reviews": 374,
+     "mentions": 58,
+     "quotes": [
+      {
+       "text": "1) The cleaning itself is just satisfying, and you can use the dirt as a canvas to have a bit of fun.",
+       "positive": true
+      },
+      {
+       "text": "I've power washed irl the dirt usually drips down but here it comes right off which makes it more satisfying than actually power washing outside.",
+       "positive": true
+      },
+      {
+       "text": "Cleaning dirt away is relaxing and satisfying, helped by great sound design and smooth visual feedback.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 3812600,
+     "name": "ReStory: Chill Electronics Repairs",
+     "nameZh": "维修物语",
+     "reviews": 377,
+     "mentions": 9,
+     "quotes": [
+      {
+       "text": "There's something very zen and satisfying about cleaning things.",
+       "positive": true
+      },
+      {
+       "text": "Stripping down old gadgets, soldering boards, and cleaning up dusty components is very satisfying.",
+       "positive": true
+      },
+      {
+       "text": "It would be cool to make it more thorough for cleaning, like needing isopropyl alcohol to clean stubborn areas, needing to pick at little bits of gunk that's stuck in crevices, etc.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 1040200,
+     "name": "Crime Scene Cleaner",
+     "nameZh": null,
+     "reviews": 386,
+     "mentions": 42,
+     "quotes": [
+      {
+       "text": "it just gets more and more satisfying to clean each place and to see it non-bloody lol",
+       "positive": true
+      },
+      {
+       "text": "As for the cleaning self, it's a bit grim to say its enjoyable but its all very well thought out.",
+       "positive": true
+      },
+      {
+       "text": "This is technically \"just\" a cleaning game, where the cleaning process is complex enough without being frustratingly hard, and the results are satisfying - but with a morbid cool twist.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 613100,
+     "name": "House Flipper",
+     "nameZh": "房产达人",
+     "reviews": 373,
+     "mentions": 10,
+     "quotes": [
+      {
+       "text": "The actual cleaning of houses, it works nicely and after getting some perks you will see all the dirt is so it's quicker to clean.",
+       "positive": true
+      },
+      {
+       "text": "The cleaning feels nice, it's quick and gives a feeling of satisfaction on seeing the grime disappear.",
+       "positive": true
+      },
+      {
+       "text": "There's something about cleaning the windows that so satisfying when you start off on the edges as a square and then complete it haha",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 5335510,
+     "name": "Moon Sweepers",
+     "nameZh": null,
+     "reviews": 388,
+     "mentions": 22,
+     "quotes": [
+      {
+       "text": "For the first few hours you keep working your way up to better tools by repeatedly cleaning and selling dust.",
+       "positive": true
+      },
+      {
+       "text": "It has a neat artstyle, and a few hours of cathartic cleaning you can do by hand to start.",
+       "positive": false
+      },
+      {
+       "text": "Afterwards we just spent the time building stuff to just get rid of the dust.",
+       "positive": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sentence": "和朋友一起联机，被怪物吓得大叫",
+   "results": [
+    {
+     "appId": 739630,
+     "name": "Phasmophobia",
+     "nameZh": "恐鬼症",
+     "reviews": 368,
+     "mentions": 8,
+     "quotes": [
+      {
+       "text": "Scary, yet fun with friends.",
+       "positive": true
+      },
+      {
+       "text": "Not because it was super terrifying, but because it was chaotic, hilarious, and ridiculously fun with friends.",
+       "positive": true
+      },
+      {
+       "text": "You get a scary experience with your friends which is so much entertaining.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 274520,
+     "name": "Darkwood",
+     "nameZh": "阴暗森林",
+     "reviews": 380,
+     "mentions": 8,
+     "quotes": [
+      {
+       "text": "From wispers in the dark to screech of a monster approching.",
+       "positive": true
+      },
+      {
+       "text": "Horror is a big scary monsters popping in your face and screaming for a cheap scare.",
+       "positive": true
+      },
+      {
+       "text": "i could hear the abominations climbing in, roaming the halls, smashing my doors off their frames, and hunting for my flesh while they screamed out in anger.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 242760,
+     "name": "The Forest",
+     "nameZh": "森林",
+     "reviews": 363,
+     "mentions": 8,
+     "quotes": [
+      {
+       "text": "Very fun and scary at times with friends.",
+       "positive": true
+      },
+      {
+       "text": "They came in the night, a man and a woman, screaming outside of my walls.",
+       "positive": true
+      },
+      {
+       "text": "Oh dear its a horror game.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 1966720,
+     "name": "Lethal Company",
+     "nameZh": "致命公司",
+     "reviews": 355,
+     "mentions": 7,
+     "quotes": [
+      {
+       "text": "With that being said, monsters in this game is terrifying.",
+       "positive": true
+      },
+      {
+       "text": "Listening to your friends scream while being chased by alien beings will cause hysterical laughter.",
+       "positive": true
+      },
+      {
+       "text": "A friend's face was attacked by some caterpillar looking thing and he fell into a ditch because he couldn't see while the other friend panicked and yelled as something crawled on the ground.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 2881650,
+     "name": "Content Warning",
+     "nameZh": "前方高能",
+     "reviews": 361,
+     "mentions": 6,
+     "quotes": [
+      {
+       "text": "Meaning you'll either be panickily shouting at your friends about a monster close and them say \"WHERE?",
+       "positive": false
+      },
+      {
+       "text": "In this game, you can see your friends shouting and running towards you, and you can also see a lot of different ability of the monster, all in all it's a funny and relaxing horror game to play with your friends!",
+       "positive": true
+      },
+      {
+       "text": "It's the crazy, scary, and funny moments you can have with friends.",
+       "positive": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sentence": "Playing with friends and screaming together when the monster shows up",
+   "results": [
+    {
+     "appId": 2881650,
+     "name": "Content Warning",
+     "nameZh": "前方高能",
+     "reviews": 361,
+     "mentions": 13,
+     "quotes": [
+      {
+       "text": "In this game, you can see your friends shouting and running towards you, and you can also see a lot of different ability of the monster, all in all it's a funny and relaxing horror game to play with your friends!",
+       "positive": true
+      },
+      {
+       "text": "A really fun and scary game to play with friends.",
+       "positive": true
+      },
+      {
+       "text": "Silly, chaotic fun with friends.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 242760,
+     "name": "The Forest",
+     "nameZh": "森林",
+     "reviews": 363,
+     "mentions": 10,
+     "quotes": [
+      {
+       "text": "When you play this game with 3 friends (you're 4th), this game becomes a comedia with aborigines, here you can smash the cannibal's face using a rock, run and scream with friends, make 1 vs 1 with friends.",
+       "positive": true
+      },
+      {
+       "text": "Very fun and scary at times with friends.",
+       "positive": true
+      },
+      {
+       "text": "Very fun and scarry at times with friends.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 1304930,
+     "name": "The Outlast Trials",
+     "nameZh": null,
+     "reviews": 372,
+     "mentions": 6,
+     "quotes": [
+      {
+       "text": "Fun co-op horror game to play with friends.",
+       "positive": true
+      },
+      {
+       "text": "Horror becomes fun if played with friends",
+       "positive": true
+      },
+      {
+       "text": "Somehow makes Outlast genuinely hilarious and terrifying at the same time when you play with friends.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 3241660,
+     "name": "R.E.P.O.",
+     "nameZh": null,
+     "reviews": 359,
+     "mentions": 12,
+     "quotes": [
+      {
+       "text": "Funny and scary game to play with friends.",
+       "positive": true
+      },
+      {
+       "text": "Run around trying not laugh to your friends getting randomly killed by monsters as lil bean guys.",
+       "positive": true
+      },
+      {
+       "text": "It's a Horror game, yet it's funny & fun with friends or other nice people!",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 1966720,
+     "name": "Lethal Company",
+     "nameZh": "致命公司",
+     "reviews": 355,
+     "mentions": 14,
+     "quotes": [
+      {
+       "text": "The best horror game to enjoy with friends!",
+       "positive": true
+      },
+      {
+       "text": "Listening to your friends scream while being chased by alien beings will cause hysterical laughter.",
+       "positive": true
+      },
+      {
+       "text": "cool and fun horror game thats filled with laughs while you watch your friends die in the most stupid ways",
+       "positive": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sentence": "笑死我了，台词特别搞笑",
+   "results": [
+    {
+     "appId": 1088850,
+     "name": "Marvel's Guardians of the Galaxy",
+     "nameZh": "银河护卫队",
+     "reviews": 378,
+     "mentions": 6,
+     "quotes": [
+      {
+       "text": "The humor is sooooo goood.",
+       "positive": true
+      },
+      {
+       "text": "At at times laugh-out-loud hilarious!",
+       "positive": true
+      },
+      {
+       "text": "Jokes that can make you occasionally chuckle.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 686060,
+     "name": "Mewgenics",
+     "nameZh": "喵喵的结合",
+     "reviews": 385,
+     "mentions": 3,
+     "quotes": [
+      {
+       "text": "I wouldn't call it laugh-out-loud funny, but the humor occasionally amused me",
+       "positive": false
+      },
+      {
+       "text": "If you don’t mind this type of humor you will too.",
+       "positive": true
+      },
+      {
+       "text": "It's not that the humor is *stale*.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 1089980,
+     "name": "The Henry Stickmin Collection",
+     "nameZh": null,
+     "reviews": 365,
+     "mentions": 5,
+     "quotes": [
+      {
+       "text": "Hilarious from start to finish.",
+       "positive": true
+      },
+      {
+       "text": "Good few hours of laughs if you like stupid humour and references.",
+       "positive": true
+      },
+      {
+       "text": "There are a couple inappropriate words in it, but other than that, it's SUPER fun!",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 599140,
+     "name": "Graveyard Keeper",
+     "nameZh": "守墓人",
+     "reviews": 393,
+     "mentions": 5,
+     "quotes": [
+      {
+       "text": "A few jokes made me laugh out loud.",
+       "positive": true
+      },
+      {
+       "text": "Doesn't try to be silly, but has some funny lines.",
+       "positive": false
+      },
+      {
+       "text": "I just like the humour in this.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 632470,
+     "name": "Disco Elysium",
+     "nameZh": "极乐迪斯科",
+     "reviews": 389,
+     "mentions": 3,
+     "quotes": [
+      {
+       "text": "1 Seriously, it's so stupidly funny",
+       "positive": true
+      },
+      {
+       "text": "Pretty awesome sense of humor.",
+       "positive": true
+      },
+      {
+       "text": "At one moment you will be laughing at great jokes, idiotic situations, main character, somebody else.",
+       "positive": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "sentence": "The dialogue is hilarious, I could not stop laughing",
+   "results": [
+    {
+     "appId": 221910,
+     "name": "The Stanley Parable",
+     "nameZh": "史丹利的寓言",
+     "reviews": 367,
+     "mentions": 9,
+     "quotes": [
+      {
+       "text": "Some of the dialogue is very funny",
+       "positive": true
+      },
+      {
+       "text": "The narrator's voice acting is great, I think it's pretty funny.",
+       "positive": true
+      },
+      {
+       "text": "The narrator is very funny and the story is well done.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 1088850,
+     "name": "Marvel's Guardians of the Galaxy",
+     "nameZh": "银河护卫队",
+     "reviews": 378,
+     "mentions": 16,
+     "quotes": [
+      {
+       "text": "Absolutely hilarious every time he took part in a conversation",
+       "positive": true
+      },
+      {
+       "text": "comedy moments make u laugh",
+       "positive": true
+      },
+      {
+       "text": "At at times laugh-out-loud hilarious!",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 1240210,
+     "name": "There Is No Game: Wrong Dimension",
+     "nameZh": "根本没有游戏",
+     "reviews": 364,
+     "mentions": 10,
+     "quotes": [
+      {
+       "text": "I laughed so much with this one.",
+       "positive": true
+      },
+      {
+       "text": "The jokes were funny, the story is amazing, and the dialogue I loved.",
+       "positive": true
+      },
+      {
+       "text": "Plenty of moments had me laughing",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 2415010,
+     "name": "A Date with Death",
+     "nameZh": null,
+     "reviews": 384,
+     "mentions": 7,
+     "quotes": [
+      {
+       "text": "The dialogue made me laugh more times than I can count.",
+       "positive": true
+      },
+      {
+       "text": "The dialogue is written so well, and I found myself laughing waaay too many times from how charming and genuinely funny some of the responses are.",
+       "positive": true
+      },
+      {
+       "text": "I was laughing several times.",
+       "positive": true
+      }
+     ]
+    },
+    {
+     "appId": 599140,
+     "name": "Graveyard Keeper",
+     "nameZh": "守墓人",
+     "reviews": 393,
+     "mentions": 5,
+     "quotes": [
+      {
+       "text": "Some of the things the characters say are hilarious.",
+       "positive": true
+      },
+      {
+       "text": "Story is entertaining and humorous.",
+       "positive": true
+      },
+      {
+       "text": "A few jokes made me laugh out loud.",
+       "positive": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

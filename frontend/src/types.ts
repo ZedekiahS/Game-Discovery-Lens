@@ -146,5 +146,26 @@ export interface VibeSearchResponse {
   direction: VibeDirection | null;
   unrecognized: string | null;
   results: VibeResult[];
-  source: { provider: string; language: string; games: number; reviews: number; fetchedOn: string };
+  source: ReviewSource;
+}
+
+export interface ReviewSource {
+  provider: string;
+  language: string;
+  games: number;
+  reviews: number;
+  fetchedOn: string;
+}
+
+export interface ReviewResult extends VibeGame {
+  /** Reviews among the closest matches. */
+  mentions: number;
+  quotes: { text: string; positive: boolean }[];
+}
+
+export interface ReviewSearchResponse {
+  /** False until the reviews have been imported on the server. */
+  ready: boolean;
+  results: ReviewResult[];
+  source: (ReviewSource & { sentences: number }) | null;
 }

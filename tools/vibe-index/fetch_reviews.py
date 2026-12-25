@@ -7,33 +7,18 @@ Reviewer identities are not stored.
 
 import argparse
 import json
+import sys
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE.parents[1] / "backend"))
+
+from app.services.reviews.steam import PAGES, call, fetch_reviews  # noqa: E402
+
 DATA = HERE / "data"
-API = "https://api.steampowered.com"
-KEPT_FIELDS = ("recommendationid", "review", "voted_up", "votes_up", "votes_funny", "timestamp_created")
-
-
-def call(path: str, payload: dict, attempts: int = 6) -> dict:
-    url = f"{API}/{path}/v1/?" + urllib.parse.urlencode({"input_json": json.dumps(payload)})
-    for attempt in range(attempts):
-        try:
-            with urllib.request.urlopen(url, timeout=30) as response:
-                return json.load(response)["response"]
-        except urllib.error.HTTPError as error:
-            if error.code != 429 and error.code < 500:
-                raise
-            time.sleep(2 ** (attempt + 1))
-        except (urllib.error.URLError, TimeoutError):
-            time.sleep(2 ** (attempt + 1))
-    raise RuntimeError(f"gave up on {path} after {attempts} attempts")
 
 
 def fetch_store_items(appids: list[int]) -> dict[int, dict]:
@@ -50,32 +35,6 @@ def fetch_store_items(appids: list[int]) -> dict[int, dict]:
         for item in response["store_items"]:
             items[item.get("appid") or item["id"]] = {"name": item.get("name"), "tags": item.get("tags", [])}
     return items
-
-
-def fetch_reviews(appid: int, pages: int, pause: float) -> list[dict]:
-    reviews, cursor = {}, "*"
-    for _ in range(pages):
-        response = call(
-            "IUserReviewsService/GetAppReviews",
-            {
-                "appid": appid,
-                "filter": 0,  # helpful first
-                "day_range": 0,  # any age
-                "languages": ["english"],
-                "purchase_type": 1,  # Steam and non-Steam copies
-                "num_per_page": 100,
-                "cursor": cursor,
-            },
-        )
-        page = response.get("reviews", [])
-        before = len(reviews)
-        for review in page:
-            reviews[review["recommendationid"]] = {key: review.get(key) for key in KEPT_FIELDS}
-        time.sleep(pause)
-        if len(reviews) == before or response.get("cursor") in (None, cursor):
-            break
-        cursor = response["cursor"]
-    return list(reviews.values())
 
 
 def fetch_game(game: dict, pages: int, pause: float) -> bool:
@@ -95,7 +54,7 @@ def fetch_game(game: dict, pages: int, pause: float) -> bool:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pages", type=int, default=4, help="pages of 100 reviews per game")
+    parser.add_argument("--pages", type=int, default=PAGES, help="pages of 100 reviews per game")
     parser.add_argument("--pause", type=float, default=0.6, help="seconds between requests of one worker")
     parser.add_argument("--workers", type=int, default=2)
     args = parser.parse_args()

@@ -29,7 +29,7 @@ export default function App() {
 
 function GameDiscoveryApp() {
   const { language, setLanguage, t } = useI18n();
-  const { page, question } = usePage();
+  const { page, question, inReviews } = usePage();
   const pageContent = useRef<HTMLDivElement>(null);
   const previousPage = useRef(page);
   // Before the page's own effects, so that a page can still choose a better place to start.
@@ -58,13 +58,13 @@ function GameDiscoveryApp() {
         </div>
       </header>
       <div ref={pageContent}>
-        {page ? <WorkspaceSession key={page === "developer" ? "developer" : "player"} view={page === "developer" ? "developer" : "player"} page={page} question={question} /> : <HomePage />}
+        {page ? <WorkspaceSession key={page === "developer" ? "developer" : "player"} view={page === "developer" ? "developer" : "player"} page={page} question={question} inReviews={inReviews} /> : <HomePage />}
       </div>
     </div>
   );
 }
 
-function WorkspaceSession({ view, page, question }: { view: WorkspaceView; page: AppPage; question: string }) {
+function WorkspaceSession({ view, page, question, inReviews }: { view: WorkspaceView; page: AppPage; question: string; inReviews: boolean }) {
   const { t } = useI18n();
   const account = useAccount();
   const discovery = useDiscovery(view);
@@ -93,17 +93,20 @@ function WorkspaceSession({ view, page, question }: { view: WorkspaceView; page:
   const browseSelectedId = !recommendationsLoading && browseSelection?.scope === sessionKey
     && (browseSelection.keepVisible || browseSelection.feed === recommendations || (browseSelection.records === library.records && browseSelection.preferences === library.preferences) || browseGames.some((game) => game.id === browseSelection.id))
     ? browseSelection.id : browseGames[0]?.id ?? null;
-  function runPlayerSearch(text = discovery.query) {
+  function runPlayerSearch(text = discovery.query, fromReviews = false) {
     const sentence = text.trim();
     // A link may ask for "Like This War of Mine", which only reads as a comparison because of the link.
-    if (isVibeSentence(sentence) || page === "vibe" && sentence === question) window.location.hash = vibeLink(sentence);
+    if (page === "vibe" && sentence === question) window.location.hash = vibeLink(sentence, inReviews);
+    else if (isVibeSentence(sentence)) window.location.hash = vibeLink(sentence);
+    else if (fromReviews) window.location.hash = vibeLink(sentence, true);
     else if (page !== "vibe") return discovery.runSearch(text);
-    else {
-      // Leaving the page restores the search in the address, so the new one has to start after that.
-      window.addEventListener("hashchange", () => { discovery.setQuery(text); void discovery.runSearch(text); }, { once: true });
-      window.location.hash = "#player";
-    }
+    else searchCatalog(text);
     return Promise.resolve();
+  }
+  function searchCatalog(text: string) {
+    // Leaving the page restores the search in the address, so the new one has to start after that.
+    window.addEventListener("hashchange", () => { discovery.setQuery(text); void discovery.runSearch(text); }, { once: true });
+    window.location.hash = "#player";
   }
   const playerDiscovery = {
     ...discovery, runSearch: runPlayerSearch, resetBrowse: () => { setBrowseSelection(null); discovery.resetBrowse(); },
@@ -182,8 +185,8 @@ function WorkspaceSession({ view, page, question }: { view: WorkspaceView; page:
         {DATA_MODE === "api" && <div className="player-account">{accountPanel}</div>}
         {page === "library" ? <PlayerLibraryPage catalog={discovery.catalog} catalogLoading={discovery.catalogLoading} catalogError={discovery.catalogError} retryCatalog={discovery.retryCatalog} library={library} collections={collections} userId={sessionUserId} startGameId={recordGameId} onStartConsumed={() => setRecordGameId(null)} memory={libraryMemory.current.value} />
           : <PlayerProfilePage catalog={discovery.catalog} catalogLoading={discovery.catalogLoading} catalogError={discovery.catalogError} retryCatalog={discovery.retryCatalog} library={library} collections={collections} userId={sessionUserId} />}
-      </div> : page === "vibe" ? <VibeWorkspace question={question} catalog={discovery.catalog} renderSaveMenu={renderSaveMenu} collectionPanel={collectionPanel}
-        onSearch={(text) => void runPlayerSearch(text)} onOpenGame={openGame}
+      </div> : page === "vibe" ? <VibeWorkspace question={question} inReviews={inReviews} catalog={discovery.catalog} renderSaveMenu={renderSaveMenu} collectionPanel={collectionPanel}
+        onSearch={runPlayerSearch} onSearchCatalog={searchCatalog} onOpenGame={openGame}
         onReturn={() => { playerDiscovery.resetBrowse(); window.location.hash = "#player"; }} />
       : <GameWorkspace
         discovery={visibleDiscovery}

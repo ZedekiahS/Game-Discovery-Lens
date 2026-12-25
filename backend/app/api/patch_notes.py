@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.db.database import get_db
+from app.db.database import close_db, get_db
 from app.schemas import (
     BilingualText, PatchAnswerOut, PatchNotesStatusOut, PatchQuestion, PatchSummaryOut, PatchVersionOut,
 )
@@ -46,7 +46,7 @@ def summarize(request: PatchQuestion, db: Session = Depends(get_db)) -> PatchSum
     """A written summary, separate from the answer so that the page never waits for a provider."""
     settings = get_settings()
     answer = imported(db).answer(request.question)
-    db.close()  # the provider can take seconds; do not hold a connection meanwhile
+    close_db(db)  # The provider can take seconds. Let another request use the connection now.
     written = writer.write(answer, request.language, settings)
     return PatchSummaryOut(text=written.text, sources=written.sources) if written else PatchSummaryOut()
 

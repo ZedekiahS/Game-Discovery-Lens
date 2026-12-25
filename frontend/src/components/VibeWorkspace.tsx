@@ -1,30 +1,33 @@
-import { ArrowLeft, ArrowUpRight, Gamepad2, Sparkles, Tags, X } from "lucide-react";
+import { ArrowLeft, Gamepad2, Sparkles, Tags, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { catalogTitleForApp } from "../data/gameArtwork";
-import { useVibeSearch } from "../hooks/useVibeSearch";
+import { useVibeAnswer } from "../hooks/useVibeAnswer";
 import { useI18n } from "../i18n";
 import { comparative, featuredVibe, vibeDirections, vibeLink, vibeSentence } from "../lib/vibeSentence";
-import type { Game, VibeDirection, VibeGame, VibeResult, VibeSearchResponse } from "../types";
+import type { VibeDirection, VibeGame, VibeResult, VibeSearchResponse } from "../types";
 import { GameArtwork } from "./GameArtwork";
+import { ReviewMethod, ReviewResults } from "./ReviewResults";
 import { SearchForm } from "./SearchControls";
 import { ErrorNotice } from "./ui";
+import { VibeCard, type ResultProps } from "./VibeCard";
 import "./vibe.css";
 
-interface ResultProps {
-  catalog: Game[];
-  renderSaveMenu: (game: Game) => ReactNode;
-  onOpenGame: (id: number) => void;
-}
-
-/** Discover, while it answers "like this game, but darker" instead of filtering the catalog. */
-export function VibeWorkspace({ question, onSearch, onReturn, collectionPanel, ...results }: ResultProps & {
+/**
+ * Discover, while it answers from player reviews instead of filtering the catalog: either "like this
+ * game, but darker", or any other sentence by its meaning.
+ */
+export function VibeWorkspace({ question, inReviews, onSearch, onSearchCatalog, onReturn, collectionPanel, ...results }: ResultProps & {
   question: string;
-  onSearch: (text: string) => void;
+  inReviews: boolean;
+  onSearch: (text: string, fromReviews: boolean) => void;
+  onSearchCatalog: (text: string) => void;
   onReturn: () => void;
   collectionPanel: ReactNode;
 }) {
   const { language, t } = useI18n();
-  const { response, error, loading, retry } = useVibeSearch(question);
+  const { answer, error, loading, retry } = useVibeAnswer(question, inReviews);
+  const { response = null, reviews = null } = answer ?? {};
+  const fromReviews = inReviews || (answer?.question === question && reviews?.ready === true);
   const [draft, setDraft] = useState(question);
   const [shown, setShown] = useState(question);
   // Not an effect: that can run after the answer is on screen, with the old question still in the box.
@@ -43,19 +46,22 @@ export function VibeWorkspace({ question, onSearch, onReturn, collectionPanel, .
     </header>
     <section className="search-panel" id="game-search-panel">
       <SearchForm view="player" value={draft} onChange={setDraft} loading={loading}
-        onSubmit={() => draft.trim() ? onSearch(draft) : onReturn()} />
+        onSubmit={() => draft.trim() ? onSearch(draft, fromReviews) : onReturn()} />
       {response?.reference && <Conditions reference={response.reference} direction={response.direction} onReturn={onReturn} />}
     </section>
     <section className="content-grid">
       <div className="catalog-panel" aria-busy={loading}>
+        {response && !response.reference && <UnknownGame response={response} searched={!!reviews?.ready} />}
         {error ? <ErrorNotice message={error} onRetry={retry} disabled={loading} />
-          : response ? <Results response={response} {...results} />
+          : reviews ? (!response || reviews.ready) && <ReviewResults response={reviews} question={answer!.question} onSearchCatalog={onSearchCatalog} {...results} />
+          : response?.reference ? <Results response={response} question={answer!.question} {...results} />
             : <p className="empty-state" role="status">{loading ? t("Reading what players wrote…", "正在翻玩家的评论…")
-              : <>{t("Name a game you like and say what should change. For example, ", "写一款你喜欢的游戏，再说想要它更怎样。例如")}
+              : <>{t("Name a game you like and say what should change, or describe the game you want. For example, ", "写一款你喜欢的游戏，再说想要它更怎样；或者直接描述你想玩什么。例如")}
                 <a href={vibeLink(featuredVibe[language])}>{featuredVibe[language]}</a></>}</p>}
       </div>
       <div className="insight-stack">
         {response?.reference && <Method response={response} reference={response.reference} />}
+        {reviews?.source && <ReviewMethod source={reviews.source} />}
         {collectionPanel}
       </div>
     </section>
@@ -79,15 +85,23 @@ function Conditions({ reference, direction, onReturn }: { reference: VibeGame; d
   </div>;
 }
 
-function Results({ response, ...props }: ResultProps & { response: VibeSearchResponse }) {
+/** Above the reviews when the sentence compares with a game that is not covered. */
+function UnknownGame({ response, searched }: { response: VibeSearchResponse; searched: boolean }) {
   const { language, t } = useI18n();
-  const { reference, direction, unrecognized, results, suggestions, source } = response;
-  if (!reference) return <div className="empty-state" role="alert">
-    <p>{t("We could not tell which game you mean. Try another name, in English or Chinese.", "没认出你说的是哪款游戏。换个名字试试，中文英文都可以。")}</p>
+  const { direction, suggestions, source } = response;
+  return <div className="vibe-notice" role="alert">
+    <p>{t(`We could not tell which game you mean. Reviews of ${source.games} games are included so far. Try another name, in English or Chinese.`,
+      `没认出你说的是哪款游戏。目前收录了 ${source.games} 款游戏的评论，换个名字试试，中文英文都可以。`)}</p>
+    {searched && <p>{t("Below are games whose players wrote something close to your whole sentence.", "下面是按整句话的意思，在玩家评论里找到的游戏。")}</p>}
     {suggestions.length > 0 && <p className="vibe-suggestions"><span>{t("Did you mean", "是不是")}</span>{suggestions.map((game) =>
       <a key={game.appId} className="small-button" href={vibeLink(vibeSentence(game, direction, language))}>{language === "zh" && game.nameZh ? game.nameZh : game.name}</a>)}</p>}
-    <p>{t(`Reviews of ${source.games} games are included so far.`, `目前收录了 ${source.games} 款游戏的评论。`)}</p>
   </div>;
+}
+
+function Results({ response, question, ...props }: ResultProps & { response: VibeSearchResponse; question: string }) {
+  const { language, t } = useI18n();
+  const { reference, direction, unrecognized, results } = response;
+  if (!reference) return null;
   const change = direction && comparative(direction, language);
   // Both bars of every card share one scale, so the cards can be compared with each other.
   const scale = Math.max(10, ...results.flatMap(({ share }) => share ? [share.game, share.reference] : []));
@@ -100,7 +114,8 @@ function Results({ response, ...props }: ResultProps & { response: VibeSearchRes
     {unrecognized && <p className="vibe-notice">{direction
       ? t(`“${unrecognized}” was not understood, so these results do not take it into account.`, `没看懂“${unrecognized}”，下面的结果没有考虑这部分。`)
       : t(`“${unrecognized}” was not understood, so these are simply similar games. You can ask for darker, cozier, harder or easier.`,
-        `还听不懂“${unrecognized}”，先按相似来找。目前能选的方向是更阴暗、更温馨、更难、更简单。`)}</p>}
+        `还听不懂“${unrecognized}”，先按相似来找。目前能选的方向是更阴暗、更温馨、更难、更简单。`)}{" "}
+      <a href={vibeLink(question, true)}>{t("Search player reviews for the whole sentence", "改用整句话搜玩家评论")}</a></p>}
     {results.length > 0 ? <ol className="vibe-list">{results.map((result) => <Card key={result.appId} result={result} reference={reference}
       direction={direction} scale={scale} {...props} />)}</ol>
       : <p className="empty-state">{t(`No game here is clearly ${change} than ${reference.name}. Pick another direction above, or look for similar games.`,
@@ -108,31 +123,15 @@ function Results({ response, ...props }: ResultProps & { response: VibeSearchRes
   </>;
 }
 
-function Card({ result, reference, direction, scale, catalog, renderSaveMenu, onOpenGame }: ResultProps & {
+function Card({ result, reference, direction, scale, ...props }: ResultProps & {
   result: VibeResult; reference: VibeGame; direction: VibeDirection | null; scale: number;
 }) {
   const { language, t } = useI18n();
-  const title = catalogTitleForApp(result.appId);
-  const game = title && catalog.find((entry) => entry.name.toLowerCase() === title.toLowerCase());
-  return <li className="vibe-card">
-    <GameArtwork name={game ? game.name : result.name} className="vibe-artwork" />
-    <div className="vibe-card-copy">
-      <div className="vibe-card-title">
-        <h3>{result.name}</h3>
-        {language === "zh" && result.nameZh && <span>{result.nameZh}</span>}
-        {result.shared.length > 0 && <div className="tag-row" aria-label={t("In common", "共同点")} role="group">{result.shared.map((concept) => <span key={concept.key}>{concept[language]}</span>)}</div>}
-      </div>
-      {result.share && direction && <Meter share={result.share} axis={direction.axis} name={result.name} reference={reference.name} scale={scale} />}
-      {result.quotes.map((quote) => <blockquote key={quote} lang="en">{quote}</blockquote>)}
-    </div>
-    <div className="vibe-actions">
-      {game ? <>{renderSaveMenu(game)}
-        <button type="button" className="ghost-button" onClick={() => onOpenGame(game.id)} aria-label={t(`Details: ${game.name}`, `看详情：${game.name}`)}>{t("Details", "看详情")}</button></>
-        : <><a className="ghost-button" href={`https://store.steampowered.com/app/${result.appId}/`} target="_blank" rel="noreferrer"
-          aria-label={t(`View on Steam: ${result.name} (new tab)`, `去 Steam 看：${result.name}（新标签页）`)}>{t("View on Steam", "去 Steam 看")}<ArrowUpRight size={14} aria-hidden="true" /></a>
-          <small>{t("Not in our catalog", "不在本站目录")}</small></>}
-    </div>
-  </li>;
+  return <VibeCard result={result} {...props}
+    details={result.shared.length > 0 && <div className="tag-row" aria-label={t("In common", "共同点")} role="group">{result.shared.map((concept) => <span key={concept.key}>{concept[language]}</span>)}</div>}>
+    {result.share && direction && <Meter share={result.share} axis={direction.axis} name={result.name} reference={reference.name} scale={scale} />}
+    {result.quotes.map((quote) => <blockquote key={quote} lang="en">{quote}</blockquote>)}
+  </VibeCard>;
 }
 
 function Meter({ share, axis, name, reference, scale }: {

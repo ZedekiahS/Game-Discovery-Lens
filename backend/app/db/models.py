@@ -1,12 +1,14 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, func
+from pgvector.sqlalchemy import HALFVEC
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
+from app.services.embeddings import DIMENSIONS
 
 
 class Game(Base):
@@ -133,3 +135,31 @@ class PatchVector(Base):
     text_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     model: Mapped[str] = mapped_column(String(120), nullable=False)
     vector: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+
+
+class ReviewImport(Base):
+    """One game whose reviews are stored, written together with its sentences."""
+
+    __tablename__ = "review_imports"
+
+    app_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    reviews: Mapped[int] = mapped_column(Integer, nullable=False)
+    sentences: Mapped[int] = mapped_column(Integer, nullable=False)
+    fetched_on: Mapped[date] = mapped_column(Date, nullable=False)
+
+
+class ReviewSentence(Base):
+    """A sentence from a Steam review with its embedding.
+
+    `app.services.reviews.store` builds the vector index after loading, because filling an existing
+    index is several times slower.
+    """
+
+    __tablename__ = "review_sentences"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    review_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    app_id: Mapped[int] = mapped_column(ForeignKey("review_imports.app_id", ondelete="CASCADE"), nullable=False, index=True)
+    positive: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding: Mapped[list[float]] = mapped_column(HALFVEC(DIMENSIONS), nullable=False)

@@ -2,6 +2,10 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     container_name: game-discovery-lens-postgres
+    # Keeps the review index in memory. The default of 128 MB halves how many searches fit in a second.
+    command: ["postgres", "-c", "shared_buffers=${GDL_POSTGRES_SHARED_BUFFERS:-1GB}"]
+    # Building that index in parallel needs more shared memory than Docker's default of 64 MB.
+    shm_size: 2gb
     environment:
       POSTGRES_DB: ${GDL_POSTGRES_DB:-gdl}
       POSTGRES_USER: ${GDL_POSTGRES_USER:-gdl}
@@ -39,6 +43,8 @@ services:
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       GDL_MODEL_DIR: /models
+      # API processes, about 600 MB each once reviews are searched.
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
     ports:
       - "8000:8000"
     volumes:

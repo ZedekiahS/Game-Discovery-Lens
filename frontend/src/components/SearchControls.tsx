@@ -1,8 +1,9 @@
-import { SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { MessageSquareQuote, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { exampleQueries, type useDiscovery } from "../hooks/useDiscovery";
 import { useI18n } from "../i18n";
 import { localizeExampleQuery } from "../i18n/examples";
 import { featuredVibe, vibeLink } from "../lib/vibeSentence";
+import { reviewExamples } from "../services/reviewSearch";
 import type { SearchIntent } from "../types";
 import { ErrorNotice } from "./ui";
 import "./vibe.css";
@@ -30,7 +31,7 @@ export function SearchForm({ view, value, onChange, onSubmit, loading, disabled 
     <div className="search-label-row">
       <label htmlFor="game-search">{label}</label>
       <p id="search-hint">{isDeveloper ? t("Find comparable games by genre, rating, or price.", "按类型、评分或价格寻找同类游戏。")
-        : t("A title, a genre, or a budget. Or say “like this game, but darker”.", "输入游戏名、类型或美元预算，也可以说“像某款游戏，但更怎样”。")}</p>
+        : t("A title, a genre, or a budget. Or say “like this game, but darker”, or describe a feeling.", "输入游戏名、类型或美元预算，也可以说“像某款游戏，但更怎样”，或描述想要的感觉。")}</p>
     </div>
     <textarea
       id="game-search"
@@ -109,6 +110,7 @@ export function SearchControls({ discovery, onReturnToBrowse }: { discovery: Ret
     <div className="search-examples">
       <span>{t("Try:", "试试：")}</span>
       {!isDeveloper && <a className="scenario-button scenario-vibe" href={vibeLink(featuredVibe[language])}><Sparkles size={13} aria-hidden="true" />{featuredVibe[language]}</a>}
+      {!isDeveloper && <a className="scenario-button scenario-vibe" href={vibeLink(reviewExamples[0][language], true)}><MessageSquareQuote size={13} aria-hidden="true" />{reviewExamples[0][language]}</a>}
       {primaryExamples.flatMap((label) => exampleQueries.filter((example) => exampleLabel(example) === label)).map(exampleButton)}
       <details>
         <summary>{t("More examples", "更多示例")}</summary>

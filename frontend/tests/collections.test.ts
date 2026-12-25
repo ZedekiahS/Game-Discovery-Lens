@@ -97,7 +97,7 @@ describe("collection persistence and request ownership", () => {
     await act(async () => { saved = await result.current.save(games[0], collectionA); });
     expect(saved).toBe(false);
     act(() => result.current.retry());
-    await waitFor(() => expect(result.current.error).toBe(""));
+    await waitFor(() => expect([result.current.error, result.current.loading]).toEqual(["", false]));
     await act(async () => { saved = await result.current.save(games[0], collectionA); });
     expect(saved).toBe(true);
     expect(result.current.savedGamesByCollection[collectionA.id]).toEqual([savedA]);

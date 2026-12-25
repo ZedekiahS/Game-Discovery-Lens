@@ -20,8 +20,9 @@ export function vibeSentence(game: Pick<VibeGame, "name" | "nameZh">, direction:
   return `Like ${game.name}${direction ? `, but ${comparative(direction, language)}` : ""}`;
 }
 
-export function vibeLink(sentence: string): string {
-  return `#player/vibe?q=${encodeURIComponent(sentence)}`;
+/** With `inReviews`, the sentence is searched as it is, even when it compares with a known game. */
+export function vibeLink(sentence: string, inReviews = false): string {
+  return `#player/vibe?q=${encodeURIComponent(sentence)}${inReviews ? "&in=reviews" : ""}`;
 }
 
 // 像 also ends words such as 图像 and starts 像素; "I would like a …" asks for something else.

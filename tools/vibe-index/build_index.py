@@ -15,9 +15,11 @@ from pathlib import Path
 
 import numpy as np
 
-import clean
 from embedder import Embedder
-from names import EVERYDAY, TitleIndex, plain_title, title_forms
+from names import EVERYDAY, TitleIndex, title_forms
+
+from app.services.reviews import clean
+from app.services.reviews.titles import plain_title
 
 HERE = Path(__file__).parent
 DATA = HERE / "data"

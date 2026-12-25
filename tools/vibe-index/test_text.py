@@ -2,8 +2,10 @@
 
 import unittest
 
-import clean
-from names import TitleIndex, own_title_pattern, title_forms
+from names import TitleIndex, title_forms
+
+from app.services.reviews import clean
+from app.services.reviews.titles import own_title_pattern
 
 
 class CleaningTests(unittest.TestCase):

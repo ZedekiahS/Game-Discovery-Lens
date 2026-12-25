@@ -40,6 +40,9 @@ flowchart TD
     Users --> FastAPI
     FastAPI --> Database[PostgreSQL]
     FastAPI --> Vibe[Search by feel: catalog/vibe-index.json]
+    FastAPI --> Reviews[Review search: local embeddings, pgvector]
+    Reviews --> Database
+    SyncReviews[sync_reviews: Steam reviews] --> Database
     FastAPI --> AI[Search intent: rules or optional DeepSeek]
     Workspace --> Updates[PatchNotesPage / usePatchNotes]
     Updates --> FastAPI
@@ -64,6 +67,7 @@ The homepage has no catalog, account, collection, or insight effects. Entering a
 | `hooks/useDiscovery.ts` | Load/retry the catalog, coordinate search/filter results and selection, and accept only the latest search response. |
 | `components/VibeWorkspace.tsx`, `lib/vibeSentence.ts` | Answer "like this game, but darker" inside Discover. Decide which sentences are such a comparison, and write the sentence behind every shortcut. |
 | `services/vibeSearch.ts`, `lib/vibeSearch.ts` | Ask the API, or rank in the browser from the same published index in demo mode. |
+| `hooks/useVibeAnswer.ts`, `components/ReviewResults.tsx`, `services/reviewSearch.ts` | Answer any other sentence with the reviews closest in meaning. Demo mode has stored answers for the example sentences. |
 | `lib/recommendations.ts` | Return up to six games and their structured recommendation reasons from explicit preferences and deduplicated profile evidence. Retain stable rating/review/title/ID ordering for cold start. |
 | `lib/researchOverview.ts`, `components/ResearchOverview.tsx` | Aggregate the full loaded catalog, provide stable research references, and expose tag drilldowns. Keep overview statistics separate from selected-game and AI insight requests. |
 | `components/PatchNotesPage.tsx`, `hooks/usePatchNotes.ts`, `services/patchNotes.ts` | Answer the question in the address (`#player/patches?q=...`) from the API, or from stored answers in demo mode, and never show an earlier answer under a new question. |
@@ -162,6 +166,10 @@ The modern backend retains route/service boundaries while its search contract in
 3. **Per request**: `services/vibe_search.py` finds the reference title and the direction, then ranks every game by profile similarity with the asked direction projected out, plus the concepts they share, plus how often its own reviewers mention the reference, plus a capped gain for moving in the asked direction. A game is only "darker" when the difference in review shares exceeds sampling error, and games that are not alike enough are left out. Reasons are counts and quotes from the record; no text is generated.
 
 `lib/vibeSearch.ts` repeats step 3 in the browser for demo mode. `tests/fixtures/vibe-search.json` holds both to the same answers. `POST /api/vibe-search` is public and stores nothing. The method, its evaluation and its known failures are in [tools/vibe-index](../tools/vibe-index/README.md).
+
+## Review search
+
+`POST /api/review-search` takes any sentence and returns the games whose players wrote something close to it, with those sentences. Migration `0008_review_sentences` enables pgvector and adds `review_imports` (one row per game) and `review_sentences` (a sentence, its review and a 384-dimension `halfvec`). `python -m app.scripts.sync_reviews` fills them and then builds the HNSW index, which is why the index is not part of the migration. Per request, `services/reviews/search.py` embeds the sentence on the CPU, takes the closest sentences from the index and groups them by game. Until the import has run the endpoint answers `ready: false` and the page says what to do. Search by feel uses the endpoint too when it does not know the game in a comparison. Measurements, tuning and limits are in [review search](review-search.md).
 
 ## Patch notes
 

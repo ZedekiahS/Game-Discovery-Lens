@@ -215,6 +215,28 @@ class VibeSearchOut(BaseModel):
     source: VibeSourceOut
 
 
+class ReviewQuoteOut(BaseModel):
+    text: str
+    # Whether the reviewer recommends the game.
+    positive: bool
+
+
+class ReviewResultOut(VibeGameOut):
+    mentions: int
+    quotes: list[ReviewQuoteOut]
+
+
+class ReviewSourceOut(VibeSourceOut):
+    sentences: int
+
+
+class ReviewSearchOut(BaseModel):
+    # False until app.scripts.sync_reviews has run.
+    ready: bool
+    results: list[ReviewResultOut] = []
+    source: ReviewSourceOut | None = None
+
+
 class BilingualText(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
