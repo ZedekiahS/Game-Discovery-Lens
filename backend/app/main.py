@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
 from app.api.games import router as games_router
+from app.api.patch_notes import router as patch_notes_router
 from app.api.saved_games import router as saved_games_router
 from app.api.users import router as users_router
 from app.api.player_library import router as player_library_router
@@ -39,3 +40,4 @@ app.include_router(users_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(player_library_router, prefix="/api")
 app.include_router(vibe_search_router, prefix="/api")
+app.include_router(patch_notes_router, prefix="/api")

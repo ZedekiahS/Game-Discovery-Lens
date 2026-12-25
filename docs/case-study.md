@@ -1,6 +1,6 @@
 # Game Discovery Lens: Making a Game-Discovery Application Reliable
 
-**Portfolio version frozen on 2026-11-16 / 作品集功能版本于 2026-11-16 冻结。** The [bilingual root README](../README.md) is the project entry point; this case study retains the engineering evidence rather than a future product roadmap.
+**Core completed on 2026-11-16 / 核心功能于 2026-11-16 完成。** The later patch-note answers have [their own record](patch-notes.md). The [bilingual root README](../README.md) is the project entry point; this case study retains the engineering evidence rather than a future product roadmap.
 
 <details>
 <summary><strong>中文工程回顾：原项目、个人后续重构与 AI 辅助范围</strong></summary>

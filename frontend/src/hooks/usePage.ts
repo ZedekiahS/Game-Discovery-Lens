@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 export type WorkspaceView = "player" | "developer";
-export type AppPage = WorkspaceView | "library" | "profile" | "vibe";
+export type AppPage = WorkspaceView | "library" | "profile" | "patches" | "vibe";
 
 const navigationGuards = new Set<() => boolean>();
 export function registerNavigationGuard(guard: () => boolean) {
@@ -13,14 +13,19 @@ export function confirmPageExit() {
   return [...navigationGuards].every((guard) => guard());
 }
 
-const pages: Record<string, AppPage> = {
-  "#player": "player", "#developer": "developer", "#player/library": "library", "#player/profile": "profile", "#player/vibe": "vibe",
+const PAGES: Record<string, AppPage> = {
+  "#player": "player",
+  "#player/vibe": "vibe",
+  "#player/patches": "patches",
+  "#player/library": "library",
+  "#player/profile": "profile",
+  "#developer": "developer",
 };
 
-// A page can carry a question, as in #player/vibe?q=…, so links, refresh and Back lead to its answer.
-function readPage(hash: string) {
-  const [path, parameters] = hash.split("?", 2);
-  return { page: pages[path] ?? null, question: new URLSearchParams(parameters).get("q")?.trim() ?? "" };
+/** The page an address opens, and the question it carries, as in #player/vibe?q=... */
+export function readPage(hash: string): { page: AppPage | null; question: string } {
+  const [path, query = ""] = hash.split(/\?(.*)/s);
+  return { page: PAGES[path] ?? null, question: (new URLSearchParams(query).get("q") ?? "").trim() };
 }
 
 function subscribe(onChange: () => void) {

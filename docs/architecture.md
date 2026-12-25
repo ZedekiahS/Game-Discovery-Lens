@@ -1,6 +1,6 @@
 # Game Discovery Lens Architecture
 
-**Portfolio scope frozen on 2026-11-16 / 作品集功能范围于 2026-11-16 冻结。** This describes the implemented system, not a further-development plan. Start with the [same-page bilingual README](../README.md) for the original/modern comparison, authorship, repository layout and setup. Earlier dated verification records retain their historical scope.
+**Core scope completed on 2026-11-16; patch-note answers added in December 2026 / 核心功能于 2026-11-16 完成，2026 年 12 月新增版本情报。** This describes the implemented system, not a further-development plan. Start with the [same-page bilingual README](../README.md) for the original/modern comparison, authorship, repository layout and setup. Earlier dated verification records retain their historical scope.
 
 Game Discovery Lens is a portfolio application demonstrating reliable search, account collections, personal game records, evidence-based profiles, and explicit AI integration. The current React/FastAPI/PostgreSQL application evolved from group coursework using Java Swing and SQL Server. The original implementation remains as project history.
 
@@ -41,6 +41,11 @@ flowchart TD
     FastAPI --> Database[PostgreSQL]
     FastAPI --> Vibe[Search by feel: catalog/vibe-index.json]
     FastAPI --> AI[Search intent: rules or optional DeepSeek]
+    Workspace --> Updates[PatchNotesPage / usePatchNotes]
+    Updates --> FastAPI
+    FastAPI --> PatchIndex[Patch notes index: BM25 and local embeddings]
+    PatchIndex --> Database
+    Sync[sync_patch_notes: Steam announcements] --> Database
 ```
 
 The data mode is selected at page load by `?mode=demo` / `?mode=api`, or the frontend environment when no URL override is present. Switching modes reloads the page. An API failure stays an error and never switches the adapter or writes to demo storage. The frontend demo adapter and backend seed both load `catalog/demo-catalog.json`, preventing their sample records from drifting independently.
@@ -61,6 +66,7 @@ The homepage has no catalog, account, collection, or insight effects. Entering a
 | `services/vibeSearch.ts`, `lib/vibeSearch.ts` | Ask the API, or rank in the browser from the same published index in demo mode. |
 | `lib/recommendations.ts` | Return up to six games and their structured recommendation reasons from explicit preferences and deduplicated profile evidence. Retain stable rating/review/title/ID ordering for cold start. |
 | `lib/researchOverview.ts`, `components/ResearchOverview.tsx` | Aggregate the full loaded catalog, provide stable research references, and expose tag drilldowns. Keep overview statistics separate from selected-game and AI insight requests. |
+| `components/PatchNotesPage.tsx`, `hooks/usePatchNotes.ts`, `services/patchNotes.ts` | Answer the question in the address (`#player/patches?q=...`) from the API, or from stored answers in demo mode, and never show an earlier answer under a new question. |
 | `hooks/useGameDetails.ts` | Load/retry one selected game's details and intelligence; ignore results for an earlier selection. |
 | `hooks/useCollections.ts` | Own collection loading, mutations, saved games, and collection intelligence within an account/revision scope. |
 | `hooks/usePlayerLibrary.ts` | Load play records/preferences, serialize mutations, confirm saves before displaying success, and discard old-account responses. |
@@ -127,7 +133,7 @@ Game and collection insight endpoints remain separate from search parsing. Curre
 
 The [first live provider evaluation](verification/ai-evaluation-2026-09-15.md) exposed missing product thresholds and the title guard's handling of `free`; its reports remain unchanged. The [subsequent contract fixes and live rerun](verification/search-fixes-2026-09-16.md) record 31/31 passing nonblank integration cases against the original 24/31 baseline. An eight-query independent formulation set extends the boundary catalog; its original 7/8 report is retained alongside a separately explained correction of one authored expectation and an offline 8/8 rescore. Neither set establishes general held-out model accuracy.
 
-The evaluation CLI uses the production resolver and SQL builder with isolated PostgreSQL schemas, separates fallbacks from provider successes, and caps explicit paid attempts. Search requests cap output at 1,024 tokens and disable thinking. The reports capture normalized, constrained intents and ordered SQL results, not raw response-quality metrics. Traceable review evidence and broader held-out evaluation are outside the frozen portfolio scope.
+The evaluation CLI uses the production resolver and SQL builder with isolated PostgreSQL schemas, separates fallbacks from provider successes, and caps explicit paid attempts. Search requests cap output at 1,024 tokens and disable thinking. The reports capture normalized, constrained intents and ordered SQL results, not raw response-quality metrics. Traceable review evidence and broader held-out evaluation are outside the portfolio scope.
 
 ## Backend and Persistence
 
@@ -156,6 +162,10 @@ The modern backend retains route/service boundaries while its search contract in
 3. **Per request**: `services/vibe_search.py` finds the reference title and the direction, then ranks every game by profile similarity with the asked direction projected out, plus the concepts they share, plus how often its own reviewers mention the reference, plus a capped gain for moving in the asked direction. A game is only "darker" when the difference in review shares exceeds sampling error, and games that are not alike enough are left out. Reasons are counts and quotes from the record; no text is generated.
 
 `lib/vibeSearch.ts` repeats step 3 in the browser for demo mode. `tests/fixtures/vibe-search.json` holds both to the same answers. `POST /api/vibe-search` is public and stores nothing. The method, its evaluation and its known failures are in [tools/vibe-index](../tools/vibe-index/README.md).
+
+## Patch notes
+
+`GET /api/patch-notes` reports what is covered, `POST /api/patch-notes/ask` answers a question in both languages, and `POST /api/patch-notes/summary` optionally has DeepSeek phrase that answer. All three are public and store nothing about the asker. Migration `0007_patch_notes` adds `patch_posts` (announcements as published, with earlier wordings) and `patch_vectors`; it does not touch other tables. The index is derived from those posts in memory and rebuilt when they change, so parsing rules can change without a migration. The method, evaluation and limits are in [patch notes](patch-notes.md).
 
 ## Verification Seams
 

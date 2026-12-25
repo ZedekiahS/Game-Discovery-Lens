@@ -1,21 +1,15 @@
 from __future__ import annotations
 
-import http.client
 import json
-import urllib.error
-import urllib.request
 from dataclasses import dataclass
 
 from app.config import Settings
+from app.services.deepseek import AIProviderError, request_json
 from app.services.tag_semantics import available_tag_choices, conflicts_with_exclusions
 from app.services.search_intent import (
     BUDGET_PRICE, HIGH_RATING, SearchIntent, apply_product_constraints, canonical_title, extract_title,
     has_conditions, normalize_search_intent, parse_search_intent, extract_excluded_tags,
 )
-
-
-class AIProviderError(RuntimeError):
-    pass
 
 
 @dataclass(frozen=True)
@@ -69,53 +63,7 @@ def parse_with_rules(
 def parse_with_deepseek(
     query: str, available_tags: list[str], settings: Settings, available_titles: list[str] | None = None,
 ) -> SearchIntent:
-    if not settings.deepseek_api_key:
-        raise AIProviderError("DeepSeek API key is not configured.")
-
-    payload = {
-        "model": settings.deepseek_model,
-        "messages": [
-            {
-                "role": "system",
-                "content": build_intent_system_prompt(available_tags, available_titles),
-            },
-            {
-                "role": "user",
-                "content": query,
-            },
-        ],
-        "response_format": {"type": "json_object"},
-        # Search returns one small JSON object; bound output and avoid reasoning latency.
-        "max_tokens": 1024,
-        "thinking": {"type": "disabled"},
-        "temperature": 0,
-    }
-    request = urllib.request.Request(
-        url=f"{settings.deepseek_base_url.rstrip('/')}/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {settings.deepseek_api_key}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-
-    try:
-        with urllib.request.urlopen(request, timeout=settings.ai_timeout_seconds) as response:
-            body = json.loads(response.read().decode("utf-8"))
-    # Dropped connections and truncated bodies raise outside urllib's URLError.
-    except (OSError, http.client.HTTPException, ValueError) as exc:
-        raise AIProviderError("DeepSeek request failed.") from exc
-
-    try:
-        content = body["choices"][0]["message"]["content"]
-        raw_intent = json.loads(content)
-    except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
-        raise AIProviderError("DeepSeek returned an invalid intent payload.") from exc
-
-    if not isinstance(raw_intent, dict):
-        raise AIProviderError("DeepSeek intent payload was not a JSON object.")
-
+    raw_intent = request_json(build_intent_system_prompt(available_tags, available_titles), query, settings)
     return normalize_search_intent(raw_intent, available_tags)
 
 

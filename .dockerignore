@@ -14,6 +14,8 @@ catalog/*
 !catalog/tag-families.json
 !catalog/vibe-index.json
 !catalog/vibe-vocabulary.json
+!catalog/patch-notes/
+!catalog/patch-notes/**
 **/.env
 **/.env.*
 **/__pycache__/**

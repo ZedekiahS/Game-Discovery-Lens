@@ -213,3 +213,100 @@ class VibeSearchOut(BaseModel):
     unrecognized: str | None
     results: list[VibeResultOut]
     source: VibeSourceOut
+
+
+class BilingualText(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    zh: str
+    en: str
+
+
+class PatchVersionOut(BaseModel):
+    version: str
+    date: str
+
+
+class PatchNotesStatusOut(BaseModel):
+    game: BilingualText
+    patches: int
+    changes: int
+    first: PatchVersionOut | None = None
+    main: PatchVersionOut | None = None
+    beta: PatchVersionOut | None = None
+    searchMode: Literal["hybrid", "keyword"] | None = None
+    summaries: bool = False
+
+
+class PatchQuestion(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    question: str = Field(min_length=1, max_length=200)
+    language: Literal["zh", "en"] = "zh"
+
+
+class PatchValueChangeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    label: BilingualText
+    old: BilingualText
+    new: BilingualText
+
+
+class PatchChangeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+    id: int
+    version: str | None
+    branch: Literal["main", "beta"]
+    date: str
+    url: str
+    kind: str
+    section: str
+    text: str
+    text_zh: str = Field(alias="textZh")
+    text_zh_from: str | None = Field(alias="textZhFrom")
+    shipped_version: str | None = Field(alias="shippedVersion")
+    shipped_date: str | None = Field(alias="shippedDate")
+    values: list[PatchValueChangeOut]
+    repeats_beta: bool = Field(alias="repeatsBeta")
+
+
+class PatchValueOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    label: BilingualText
+    value: BilingualText
+    since: str | None
+
+
+class PatchBranchStateOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    branch: Literal["main", "beta"]
+    version: str
+    values: list[PatchValueOut]
+
+
+class PatchAnswerOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+    question: str
+    status: Literal["answered", "not_found"]
+    route: Literal["entity", "version", "pool", "free", "unknown_name"]
+    explained: bool
+    headline: BilingualText
+    when: BilingualText
+    detail: BilingualText
+    items: list[PatchChangeOut]
+    answer_id: int | None = Field(alias="answerId")
+    current: list[PatchBranchStateOut]
+    notes: list[PatchChangeOut]
+    related: list[PatchChangeOut]
+
+
+class PatchSummaryOut(BaseModel):
+    """`text` is null when no verified summary could be written."""
+
+    text: str | None = None
+    sources: list[int] = []

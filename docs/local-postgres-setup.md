@@ -5,7 +5,7 @@ This guide runs the modern Game Discovery Lens backend with PostgreSQL. This is 
 ## Prerequisites
 
 - PostgreSQL 16 or newer installed locally, or Docker Desktop if you prefer a containerized database
-- Python 3.10 or newer; Python 3.12 is recommended
+- Python 3.11 or newer; Python 3.12 is recommended
 - Node.js for the frontend
 
 ## 1. Configure Environment
@@ -44,7 +44,7 @@ If the role or database already exists, keep the existing objects and make sure 
 docker compose --env-file .env up -d postgres
 ```
 
-The Docker path uses the `pgvector/pgvector:pg16` image so the local database is ready for future vector search work.
+The Docker path uses the `pgvector/pgvector:pg16` image. The app does not need its vector extension: patch-note vectors are in an ordinary table.
 
 ## 3. Install Backend Dependencies
 

@@ -6,9 +6,9 @@
 
 React · TypeScript · FastAPI · PostgreSQL · optional DeepSeek / 可选 DeepSeek
 
-**Portfolio version — feature development frozen on 2026-11-16.**
+**Portfolio version — the core was completed on 2026-11-16; search by feel and answers about patch notes were added in December 2026.**
 
-**作品集版本——自 2026-11-16 起冻结功能开发。** 本项目用于展示重构、验证与问题处理能力，不继续扩展为正式商业产品。
+**作品集版本——核心功能于 2026-11-16 完成，2026 年 12 月新增“按感觉找游戏”和“版本情报”。** 本项目用于展示重构、验证与问题处理能力，不继续扩展为正式商业产品。
 
 [CI / 自动检查](https://github.com/ZedekiahS/Game-Discovery-Lens/actions) · [Case study / 工程案例](docs/case-study.md) · [Architecture / 架构](docs/architecture.md) · [Final verification / 收尾验证](docs/verification/portfolio-freeze-2026-11-16.md)
 
@@ -66,9 +66,9 @@ Click a language heading below to expand or collapse it **on this page**. Englis
 | --- | --- |
 | `frontend/` | 当前 React/TypeScript 应用、UI、领域 hooks、API/demo 适配器及浏览器测试 |
 | `backend/` | 当前 FastAPI、认证与业务接口、SQLAlchemy 模型、测试；**`backend/alembic/` 是现代数据库迁移** |
-| `catalog/` | 前后端共用的 80 款样例目录、标签族约定，以及“按感觉找游戏”的评论索引 |
+| `catalog/` | 前后端共用的 80 款样例目录、标签族约定、“按感觉找游戏”的评论索引，以及版本情报的译名表 |
 | `tools/vibe-index/` | 生成评论索引的离线脚本和评测；应用运行时不需要 |
-| `tests/fixtures/` | 跨语言搜索合同与推荐诊断场景；不是实际玩家行为数据 |
+| `tests/fixtures/` | 跨语言搜索合同、推荐诊断场景和版本情报题库；不是实际玩家行为数据 |
 | `scripts/`、`.github/workflows/` | 启动与交付验证脚本、四项 CI 检查 |
 | `docs/` | 架构、工程案例、运行指南、验证记录和截图 |
 | `UI/`、根目录 `migrations/`、`Views/` | **旧 Java Swing / SQL Server 历史实现**；不是现代应用运行依赖 |
@@ -76,7 +76,20 @@ Click a language heading below to expand or collapse it **on this page**. Englis
 | `demo/` | 较早的静态原型；当前体验入口是 `frontend/` 的 `?mode=demo` |
 | `ER.vsdx` | 旧数据库设计资料，不代表现代 PostgreSQL 的完整模型 |
 
-现代 API 路径：浏览器页面 → hooks/服务适配器 → FastAPI → PostgreSQL。画像／推荐是基于已确认数据的纯函数；应用没有微服务、任务队列或向量检索。Compose 的 PostgreSQL 镜像名称包含 pgvector，不代表实现了向量搜索。详见 [架构说明](docs/architecture.md)。
+现代 API 路径：浏览器页面 → hooks/服务适配器 → FastAPI → PostgreSQL。画像／推荐是基于已确认数据的纯函数；应用没有微服务或任务队列。“按感觉找游戏”比较离线算好的游戏向量，版本情报的向量存在普通数据表里；两者都在内存中比较，没有使用 Compose 镜像自带的 pgvector。详见 [架构说明](docs/architecture.md)。
+
+## 版本情报：某个改动是哪次更新做的
+
+玩家页面里的“版本情报”回答《杀戮尖塔 2》的版本改动，例如“超能光束一共改过几次”。做法是检索增强问答（RAG）：把 Steam 官方公告拆成一条条改动，中英文对齐，用关键词加本地多语言向量模型一起检索，再用查到的原文组成回答。每个回答都写明版本、日期并附公告链接，公告没写就直接说查不到。默认不调用大模型。
+
+体验模式可以直接看示例问题的回答。要自由提问，先按下面的步骤启动后端，再导入公告（需要联网，首次会下载约 240 MB 的向量模型，不需要密钥）：
+
+```powershell
+docker compose exec backend alembic upgrade head
+docker compose exec backend python -m app.scripts.sync_patch_notes
+```
+
+游戏出新补丁后再运行一次第二条命令即可。首次盲测成绩：公告措辞的问题 37/50 和 23/25，玩家口语问法 10/20 和 15/24，英文问题 22/25。口语问法是目前的弱项。做法、评测和限制见 [版本情报说明](docs/patch-notes.md)。
 
 ## 怎样运行
 
@@ -102,11 +115,11 @@ docker compose exec backend python -m app.scripts.seed
 
 已有安装更新时先备份需要保留的数据，执行迁移并刷新旧页面；迁移 `0006` 保留偏好。不要为了升级重新导入 seed：seed 是样例目录初始化／更新工具，不是迁移用户数据的方法。原生 Python 启动和配置细节见 [后端指南](backend/README.md)；前端生产构建、API 地址与语言规则见 [前端指南](frontend/README.md)。后端配置放根目录 `.env`，前端配置放 `frontend/.env.local`；AI 密钥只能放后端，不能放 `VITE_*`。
 
-## 可靠性证据与停止边界
+## 可靠性证据与范围
 
 账号所有权、版本冲突、跨标签切换、慢响应、断网和已提交但丢失响应都有对应验证。测试使用隔离 schema 或一次性数据库，不清空主库；CI 包括后端、前端测试与构建、真实 API 浏览器流程，以及实际 Docker 镜像＋前端产物流程。完整命令在本页末尾 [Verification](#verification)。最终结果见 [收尾记录](docs/verification/portfolio-freeze-2026-11-16.md)；前一轮的 [123/310/38 项及构建产物证据](docs/verification/delivery-preferences-search-2026-11-15.md)保留原时间，不冒充本轮新跑的数量。
 
-本版本冻结功能开发，不再执行推荐质量、公开评论、支付、SSO、市场数据采集或生产运营路线图。保留这些限制：80 款样例目录；有限语言解析；评论原文只用于“按感觉找游戏”，目录简介和洞察不使用；推荐评测是固定编写的诊断场景，不是真实用户准确率；私人草稿仅在当前标签页内存中恢复，关闭／重载页面后不会持久保留；移动验证使用浏览器窄视口，不等于实体手机覆盖。旧版本的未来工作段落是历史背景，不是当前待办。
+“按感觉找游戏”和版本情报之外，核心功能保持 2026-11-16 的范围，没有计划做推荐质量、公开评论、支付、SSO、市场数据采集或生产运营。保留这些限制：80 款样例目录；有限语言解析；评论原文只用于“按感觉找游戏”，目录简介和洞察不使用；推荐评测是固定编写的诊断场景，不是真实用户准确率；私人草稿仅在当前标签页内存中恢复，关闭／重载页面后不会持久保留；移动验证使用浏览器窄视口，不等于实体手机覆盖。旧版本的未来工作段落是历史背景，不是当前待办。
 
 </details>
 
@@ -156,9 +169,9 @@ The original coursework is a **group effort**, with credit remaining with the or
 | --- | --- |
 | `frontend/` | Current React/TypeScript application, UI, domain hooks, API/demo adapters and browser tests |
 | `backend/` | Current FastAPI, authentication/business routes, SQLAlchemy and tests; **`backend/alembic/` contains modern migrations** |
-| `catalog/` | Shared 80-game sample catalog, tag-family contract and the review index behind search by feel |
+| `catalog/` | Shared 80-game sample catalog, tag-family contract, the review index behind search by feel and the glossary for patch notes |
 | `tools/vibe-index/` | Offline scripts that build and evaluate the review index; not needed at runtime |
-| `tests/fixtures/` | Cross-language search contracts and authored recommendation diagnostics, not real player activity |
+| `tests/fixtures/` | Cross-language search contracts, authored recommendation diagnostics and patch-note questions, not real player activity |
 | `scripts/`, `.github/workflows/` | Setup/artifact checks and four CI jobs |
 | `docs/` | Architecture, case study, setup, verification records and screenshots |
 | `UI/`, root `migrations/`, `Views/` | **Legacy Java Swing / SQL Server history**, not modern runtime dependencies |
@@ -166,7 +179,20 @@ The original coursework is a **group effort**, with credit remaining with the or
 | `demo/` | Earlier static prototype; the current demo runs from `frontend/` with `?mode=demo` |
 | `ER.vsdx` | Historical database design, not the complete modern PostgreSQL model |
 
-Modern API flow: pages → hooks/service adapters → FastAPI → PostgreSQL. Profiles/recommendations are pure functions of confirmed data. There are no microservices, task queues or vector-search implementation. The pgvector image name in Compose is not evidence of vector search. See [architecture](docs/architecture.md).
+Modern API flow: pages → hooks/service adapters → FastAPI → PostgreSQL. Profiles/recommendations are pure functions of confirmed data. There are no microservices or task queues. Search by feel compares game vectors computed offline, and the Updates page keeps its vectors in an ordinary table. Both are compared in memory, without the pgvector extension that the Compose image includes. See [architecture](docs/architecture.md).
+
+## Updates: which patch changed this?
+
+The **Updates** page in the player view answers questions about changes in Slay the Spire 2, such as "How many times has Hyperbeam changed?". It is retrieval-augmented question answering (RAG): official Steam announcements are split into single changes, paired between English and Chinese, and searched by keywords together with a local multilingual embedding model. Answers are assembled from the text found, name the version and date, and link the announcement. If the notes do not say, the page says so. No language model is called by default.
+
+Demo mode shows answers to the example questions. To ask anything else, start the backend as described below and import the notes (needs internet access, downloads an embedding model of about 240 MB the first time, no key required):
+
+```powershell
+docker compose exec backend alembic upgrade head
+docker compose exec backend python -m app.scripts.sync_patch_notes
+```
+
+Run the second command again after a new patch. First-run scores, before any mistakes were looked at: 37/50 and 23/25 for questions in the wording of the notes, 10/20 and 15/24 for the way players talk, 22/25 in English. Loosely worded questions are the weak spot. See [how it works, evaluation and limits](docs/patch-notes.md).
 
 ## Run the demo
 
@@ -194,11 +220,11 @@ These initialize a new local environment. Open [API mode](http://127.0.0.1:5173/
 
 For an existing installation, back up data you need, run migrations and reload older browser clients. Migration `0006` preserves preferences. Do not rerun seed just to upgrade: seed initializes/updates sample catalog data; it is not a user-data migration. See the [backend guide](backend/README.md) for native Python setup and configuration, and the [frontend guide](frontend/README.md) for production builds, API URLs and language behavior. Root `.env` configures the backend; `frontend/.env.local` configures the frontend. Provider keys belong only on the backend, never in `VITE_*`.
 
-## Reliability and frozen scope
+## Reliability and scope
 
 Ownership, version conflicts, cross-tab sessions, delayed responses, offline saves and lost responses have corresponding checks. Tests use isolated schemas/disposable databases, not application-table cleanup. CI runs backend tests, frontend tests/build, real-API browser journeys and a packaged Docker/built-frontend journey. Commands appear under [Verification](#verification). The [final record](docs/verification/portfolio-freeze-2026-11-16.md) reports this revision's results; the previous [123/310/38 checks and artifact evidence](docs/verification/delivery-preferences-search-2026-11-15.md) retain their original date.
 
-Feature development is frozen. There is no active roadmap for recommendation expansion, public comments, payments, SSO, market-data collection or production operations. Accepted limits include the fixed catalog, bounded language parsing, player reviews that only feed search by feel, authored recommendation diagnostics rather than user accuracy, and tab-memory-only unsaved drafts that do not survive page close/reload. Mobile checks use browser viewports, not physical devices. Older documents' future-work passages are historical context, not current commitments.
+Apart from search by feel and the Updates page, the core keeps its scope of 2026-11-16. There is no active roadmap for recommendation expansion, public comments, payments, SSO, market-data collection or production operations. Accepted limits include the fixed catalog, bounded language parsing, player reviews that only feed search by feel, authored recommendation diagnostics rather than user accuracy, and tab-memory-only unsaved drafts that do not survive page close/reload. Mobile checks use browser viewports, not physical devices. Older documents' future-work passages are historical context, not current commitments.
 
 </details>
 
@@ -220,7 +246,7 @@ npm run build
 npm audit --audit-level=low
 ```
 
-**Backend / 后端** — install dependencies and run from the root with Python 3.10+ / 从根目录使用 Python 3.10+：
+**Backend / 后端** — install dependencies and run from the root with Python 3.11+ / 从根目录使用 Python 3.11+：
 
 ```powershell
 python -m pip install -r backend/requirements-dev.txt
@@ -245,4 +271,5 @@ Creates/removes its own database/network/image and uses ports 8013/4193. No proj
 - [Session, input and source boundaries / 会话、输入与数据来源边界](docs/verification/boundaries-trust-2026-10-24.md)
 - [Recommendations and evidence / 推荐与依据](docs/verification/personalized-recommendations-2026-10-15.md)
 - [Historical AI evaluation and corrected rerun / 历史 AI 评测及修正复测](docs/verification/search-fixes-2026-09-16.md)
+- [Patch notes: method, evaluation and limits / 版本情报：做法、评测与限制](docs/patch-notes.md)
 - [Architecture / 架构](docs/architecture.md) · [Engineering case study / 工程案例](docs/case-study.md) · [Migration status / 迁移状态](docs/migration-plan.md)

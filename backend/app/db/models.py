@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
@@ -105,3 +105,31 @@ class PlayerPreference(Base):
     preferred_tags: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=False, default=list)
     avoided_tags: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=False, default=list)
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
+
+
+class PatchPost(Base):
+    """An official announcement, stored as published so that answers can quote it."""
+
+    __tablename__ = "patch_posts"
+
+    gid: Mapped[str] = mapped_column(String(40), primary_key=True)
+    app_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    title_zh: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    url: Mapped[str] = mapped_column(String(500), nullable=False)
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    content_zh: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revisions: Mapped[list[dict]] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
+
+
+class PatchVector(Base):
+    """The embedding of one passage, as little-endian 32-bit floats."""
+
+    __tablename__ = "patch_vectors"
+
+    text_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    model: Mapped[str] = mapped_column(String(120), nullable=False)
+    vector: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)

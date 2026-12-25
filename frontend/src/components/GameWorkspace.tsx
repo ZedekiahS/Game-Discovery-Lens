@@ -1,4 +1,5 @@
 import { GameProvenance } from "./GameProvenance";
+import { SequelUpdatesLink } from "./SequelUpdatesLink";
 import { ArrowLeft, ArrowUpRight, BarChart3, CircleDollarSign, Gamepad2, MessageSquare, Search, Sparkles, Star, Tags, Users } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Game } from "../types";
@@ -121,6 +122,7 @@ export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, c
             </div>
             {renderQuickActions?.(selectedGame)}
             {!isDeveloper && <VibeShortcuts name={selectedGame.name} />}
+            {!isDeveloper && selectedGame.name === "Slay the Spire" && <SequelUpdatesLink />}
             <GameProvenance game={selectedGame} />
           </div>
         </section>
