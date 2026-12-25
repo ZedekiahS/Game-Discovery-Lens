@@ -26,6 +26,8 @@ class Settings:
         self.deepseek_api_key = os.getenv("DEEPSEEK_API_KEY", "")
         self.deepseek_base_url = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
         self.deepseek_model = os.getenv("DEEPSEEK_MODEL", "deepseek-flash")
+        # Downloaded by app.scripts.sync_patch_notes; about 240 MB, so it is not in the image.
+        self.model_dir = os.getenv("GDL_MODEL_DIR", str(Path(__file__).resolve().parents[1] / ".models"))
         self.admin_user_id = os.getenv("GDL_ADMIN_USER_ID", "local-admin").strip()
         self.admin_email = os.getenv("GDL_ADMIN_EMAIL", "admin@game-discovery-lens.local").strip()
         self.admin_display_name = os.getenv("GDL_ADMIN_DISPLAY_NAME", "Local Admin").strip()

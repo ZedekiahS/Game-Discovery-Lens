@@ -12,6 +12,8 @@ catalog/*
 !catalog/demo-catalog.json
 !catalog/search-vocabulary.json
 !catalog/tag-families.json
+!catalog/patch-notes/
+!catalog/patch-notes/**
 **/.env
 **/.env.*
 **/__pycache__/**

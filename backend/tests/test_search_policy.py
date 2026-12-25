@@ -42,7 +42,7 @@ class SearchPolicyTests(unittest.TestCase):
         settings = SimpleNamespace(ai_enabled=True, ai_provider="deepseek", ai_fallback_to_rules=False,
                                    deepseek_api_key="test-only", deepseek_model="test", deepseek_base_url="https://example.invalid", ai_timeout_seconds=1)
         body = json.dumps({"choices": [{"message": {"content": json.dumps(raw)}}]}).encode()
-        with patch("app.services.ai_search.urllib.request.urlopen", return_value=io.BytesIO(body)):
+        with patch("app.services.deepseek.urllib.request.urlopen", return_value=io.BytesIO(body)):
             return resolve_search_intent(query, ["FPS", "Story Rich"], settings, titles)
 
     def test_free_provider_interpretation_does_not_regain_a_spurious_title(self):

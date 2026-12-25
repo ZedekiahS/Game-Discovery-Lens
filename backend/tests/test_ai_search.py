@@ -15,20 +15,20 @@ AVAILABLE_TAGS = ["Exploration", "Multiplayer", "Story Rich", "Survival"]
 
 class AISearchTests(unittest.TestCase):
     def test_provider_cannot_bypass_an_excluded_parent_with_a_child_tag(self):
-        with patch('app.services.ai_search.urllib.request.urlopen', return_value=self.provider_response({'tags': ['Co-op'], 'excludedTags': []})):
+        with patch('app.services.deepseek.urllib.request.urlopen', return_value=self.provider_response({'tags': ['Co-op'], 'excludedTags': []})):
             result = resolve_search_intent('without multiplayer', ['Multiplayer', 'Co-op'], self.ai_settings())
         self.assertEqual(result.intent['excluded_tags'], ['Multiplayer'])
         self.assertEqual(result.intent['tags'], [])
 
     def test_provider_cannot_invert_an_explicit_exclusion(self):
-        with patch('app.services.ai_search.urllib.request.urlopen', return_value=self.provider_response({'tags': ['Multiplayer'], 'excludedTags': []})):
+        with patch('app.services.deepseek.urllib.request.urlopen', return_value=self.provider_response({'tags': ['Multiplayer'], 'excludedTags': []})):
             result = resolve_search_intent('without multiplayer', AVAILABLE_TAGS, self.ai_settings())
         self.assertEqual(result.source, 'deepseek')
         self.assertEqual(result.intent['excluded_tags'], ['Multiplayer'])
         self.assertEqual(result.intent['tags'], [])
 
     def test_unsupported_negation_never_calls_a_paid_provider(self):
-        with patch('app.services.ai_search.urllib.request.urlopen') as provider:
+        with patch('app.services.deepseek.urllib.request.urlopen') as provider:
             with self.assertRaisesRegex(ValueError, 'Only game-type exclusions'):
                 resolve_search_intent('not free', AVAILABLE_TAGS, self.ai_settings())
             provider.assert_not_called()
@@ -79,7 +79,7 @@ class AISearchTests(unittest.TestCase):
         self.assertEqual(intent["max_price"], 20.99)
 
     def test_deepseek_success_keeps_title_filters_and_actual_source(self) -> None:
-        with patch("app.services.ai_search.urllib.request.urlopen", return_value=self.provider_response({
+        with patch("app.services.deepseek.urllib.request.urlopen", return_value=self.provider_response({
             "titleQuery": "Celeste", "maxPrice": 20.99, "tags": ["Story Rich"],
         })) as provider:
             result = resolve_search_intent("Celeste Story Rich under $20.99", AVAILABLE_TAGS, self.ai_settings(), ["Celeste"])
@@ -96,7 +96,7 @@ class AISearchTests(unittest.TestCase):
         for raw in ({}, {"titleQuery": None}, {"titleQuery": "  "}):
             for query, titles in (("DefinitelyNotARealGame", []), ("Find Space Haven", ["Space Haven"])):
                 with self.subTest(raw=raw, query=query), patch(
-                    "app.services.ai_search.urllib.request.urlopen", return_value=self.provider_response(raw),
+                    "app.services.deepseek.urllib.request.urlopen", return_value=self.provider_response(raw),
                 ):
                     result = resolve_search_intent(query, ["Space"], self.ai_settings(), titles)
                     self.assertEqual(result.intent["title_query"], "space haven" if titles else query.lower())
@@ -110,7 +110,7 @@ class AISearchTests(unittest.TestCase):
         ]
         for query, raw, tags in cases:
             with self.subTest(query=query), patch(
-                "app.services.ai_search.urllib.request.urlopen", return_value=self.provider_response(raw),
+                "app.services.deepseek.urllib.request.urlopen", return_value=self.provider_response(raw),
             ):
                 result = resolve_search_intent(query, ["Co-op", "Exploration"], self.ai_settings(), ["Celeste"])
                 self.assertIsNone(result.intent["title_query"])
@@ -125,7 +125,7 @@ class AISearchTests(unittest.TestCase):
         ]
         for query, raw, title in cases:
             with self.subTest(query=query, raw=raw), patch(
-                "app.services.ai_search.urllib.request.urlopen", return_value=self.provider_response(raw),
+                "app.services.deepseek.urllib.request.urlopen", return_value=self.provider_response(raw),
             ):
                 result = resolve_search_intent(query, ["Platformer"], self.ai_settings(), ["Celeste", "Hollow Knight"])
                 self.assertEqual(result.intent["title_query"], title)
@@ -138,7 +138,7 @@ class AISearchTests(unittest.TestCase):
             {"side_effect": ConnectionResetError("reset by peer")},
             {"return_value": truncated},
         ):
-            with self.subTest(options=options), patch("app.services.ai_search.urllib.request.urlopen", **options):
+            with self.subTest(options=options), patch("app.services.deepseek.urllib.request.urlopen", **options):
                 result = resolve_search_intent("Find survival games", AVAILABLE_TAGS, self.ai_settings())
                 self.assertEqual(result.source, "rules")
                 self.assertEqual(result.intent["tags"], ["Survival"])
@@ -150,7 +150,7 @@ class AISearchTests(unittest.TestCase):
                     options = {"side_effect": TimeoutError("simulated timeout")} if failure == "timeout" else {
                         "return_value": io.BytesIO(b"not json" if failure == "invalid-json" else b'{"choices": []}'),
                     }
-                    with patch("app.services.ai_search.urllib.request.urlopen", **options):
+                    with patch("app.services.deepseek.urllib.request.urlopen", **options):
                         if fallback:
                             result = resolve_search_intent("Find Space Haven under $25.50", ["Space"], self.ai_settings(), ["Space Haven"])
                             self.assertEqual(result.source, "rules")
@@ -162,7 +162,7 @@ class AISearchTests(unittest.TestCase):
                                 resolve_search_intent("Celeste", [], self.ai_settings(fallback=False))
 
     def test_empty_query_uses_unfiltered_rules_without_calling_provider(self) -> None:
-        with patch("app.services.ai_search.urllib.request.urlopen") as provider:
+        with patch("app.services.deepseek.urllib.request.urlopen") as provider:
             result = resolve_search_intent("  ", AVAILABLE_TAGS, self.ai_settings())
         provider.assert_not_called()
         self.assertIsNone(result.intent["title_query"])

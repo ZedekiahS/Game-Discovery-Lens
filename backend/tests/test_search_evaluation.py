@@ -16,7 +16,7 @@ class SearchEvaluationTests(unittest.TestCase):
     def setUp(self) -> None:
         # These tests must remain safe to run with a configured real provider key.
         network = patch(
-            "app.services.ai_search.urllib.request.urlopen",
+            "app.services.deepseek.urllib.request.urlopen",
             side_effect=AssertionError("Evaluation unit tests must not call the network"),
         )
         self.network = network.start()
