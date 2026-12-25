@@ -18,6 +18,7 @@ import clean
 HERE = Path(__file__).parent
 DATA = HERE / "data"
 POLE_SHARE = 0.05  # the 5% of sentences closest to a pole count as "about" it
+SIGNIFICANT = 1.64  # z-score a difference in review shares must reach (95%, one-sided)
 GAMEPLAY_SHARE = 0.3  # the 30% of a game's sentences that sound most like a gameplay description
 GAMEPLAY = (
     "In this game you explore, build, craft, fight and collect resources.",
@@ -108,7 +109,10 @@ class Index:
         self.vectors, self.rows, self.embedder = vectors, rows, embedder
         self.game = np.array([row["game"] for row in rows])
         self.sentences_of = [np.flatnonzero(self.game == index) for index in range(len(self.keys))]
-        self.reviews_of = [{rows[row]["review"] for row in own} for own in self.sentences_of]
+        # Reviews are numbered so that shares can be counted without Python loops.
+        _, first, self.review = np.unique([row["review"] for row in rows], return_index=True, return_inverse=True)
+        self.review_game = self.game[first]
+        self.mention_cache: dict[str, np.ndarray] = {}
         # Reviews are full of personal stories, so a game's profile only uses gameplay sentences.
         gameplay = vectors @ unit(embedder.encode(list(GAMEPLAY)).mean(axis=0))
         self.gameplay_of = [
@@ -116,7 +120,8 @@ class Index:
         ]
         centroids = np.stack([vectors[own].mean(axis=0) for own in self.gameplay_of])
         self.profiles = centroids - centroids.mean(axis=0)
-        self.poles, self.shares, self.levels = {}, {}, {}
+        self.plain = np.array([not clean.negated(row["text"]) for row in rows])
+        self.poles, self.shares = {}, {}
         for axis, spec in self.axes.items():
             self._score_axis(axis, spec)
 
@@ -128,32 +133,32 @@ class Index:
         return cls(np.load(DATA / "index.npz")["vectors"], rows, Embedder())
 
     def _score_axis(self, axis: str, spec: dict) -> None:
-        """For each pole, the share of a game's reviews that talk about it, also as a z-scored log."""
+        """For each pole, the share of a game's reviews that talk about it."""
         poles = [unit(self.embedder.encode(spec[side]).mean(axis=0)) for side in ("positive", "negative")]
         closeness = [self.vectors @ pole for pole in poles]
         shares = []
         for own, other in ((0, 1), (1, 0)):
             limit = np.quantile(closeness[own], 1 - POLE_SHARE)
-            about = (closeness[own] >= limit) & (closeness[own] > closeness[other])
+            about = (closeness[own] >= limit) & (closeness[own] > closeness[other]) & self.plain
             shares.append(self._review_share(about))
-        levels = [np.log(share + 0.01) for share in shares]
         self.poles[axis] = (poles, closeness)
         self.shares[axis] = shares
-        self.levels[axis] = [(level - level.mean()) / level.std() for level in levels]
 
     def _review_share(self, marked: np.ndarray) -> np.ndarray:
         """Share of each game's reviews with at least one marked sentence."""
-        return np.array([
-            len({self.rows[row]["review"] for row in own[marked[own]]}) / len(reviews)
-            for own, reviews in zip(self.sentences_of, self.reviews_of)
-        ])
+        count = len(self.keys)
+        with_mark = np.bincount(self.review_game[np.unique(self.review[marked])], minlength=count)
+        return with_mark / np.bincount(self.review_game, minlength=count)
 
     def _mentions(self, key: str) -> np.ndarray:
         """Which sentences name a game. Players compare games to each other all the time."""
+        if key in self.mention_cache:
+            return self.mention_cache[key]
         _, title, aliases = self.games[key]
         names = "|".join(re.escape(name) for name in (title, *aliases) if name.isascii())
         pattern = re.compile(rf"\b(?:{names})\b", re.IGNORECASE)
-        return np.array([bool(pattern.search(row["text"])) for row in self.rows])
+        self.mention_cache[key] = np.array([bool(pattern.search(row["text"])) for row in self.rows])
+        return self.mention_cache[key]
 
     def similarity(self, reference: int, axis: str | None = None) -> np.ndarray:
         """Cosine between gameplay profiles, with the direction of the axis removed when one is given."""
@@ -180,18 +185,35 @@ class Index:
         scores = np.array([np.sort(closeness[own])[-top:].mean() for own in self.sentences_of])
         return self._ordered(scores, query)
 
-    def rank_directed(self, query: Query, weight: float = 0.5, mention_weight: float = 0.5,
-                      margin: float = 0.25, cap: float = 1.0) -> list[tuple[str, float]]:
-        """C: similar gameplay, often compared to the reference, and further towards the wanted pole."""
+    def shift(self, query: Query) -> np.ndarray:
+        """How much further each game is in the wanted direction than the reference (log scale).
+
+        "Darker" needs more reviews that call the game dark: losing cozy ones is not enough.
+        "Cozier" is also met by losing darkness, so both poles count. A gap that sampling noise
+        could explain, such as 5% against 3% of 400 reviews, is not a gap: those games get -inf.
+        """
+        reference = self.keys.index(query.reference)
+        size = np.bincount(self.review_game, minlength=len(self.keys))
+        gaps, real = [], []
+        for share in self.shares[query.axis]:
+            error = np.sqrt((share * (1 - share) / size) + (share * (1 - share) / size)[reference])
+            gaps.append(np.log(share + 0.03) - np.log(share[reference] + 0.03))
+            real.append((share - share[reference]) / np.maximum(error, 1e-9))
+        if query.direction > 0:
+            return np.where(real[0] > SIGNIFICANT, gaps[0], -np.inf)
+        moved = (real[1] > SIGNIFICANT) | (real[0] < -SIGNIFICANT)
+        gap = (gaps[1] - gaps[0]) / 2
+        return np.where(moved & (gap > 0), gap, -np.inf)
+
+    def rank_directed(self, query: Query, weight: float = 0.25, mention_weight: float = 0.5,
+                      cap: float = 1.0) -> list[tuple[str, float]]:
+        """C: similar gameplay, often compared to the reference, and further in the wanted direction."""
         reference = self.keys.index(query.reference)
         mentioned = np.sqrt(self._review_share(self._mentions(query.reference)))
         scores = self.similarity(reference, query.axis) + mention_weight * mentioned
         if query.axis:
-            level = self.levels[query.axis][0 if query.direction > 0 else 1]
-            shift = level - level[reference]
             # "A bit darker" should not reward the darkest game most, so the gain is capped.
-            scores = scores + weight * np.clip(shift, None, cap)
-            scores[shift < margin] = -np.inf
+            scores = scores + weight * np.clip(self.shift(query), None, cap)
         return self._ordered(scores, query)
 
     def _ordered(self, scores: np.ndarray, query: Query) -> list[tuple[str, float]]:
@@ -212,8 +234,9 @@ class Index:
             _, closeness = self.poles[query.axis]
             wanted, opposite = closeness if query.direction > 0 else closeness[::-1]
             tone = 2 * wanted - opposite
-            found["shift"] = self._quote(own, tone[own])
-            found["compared"] = self._quote(compared, tone[compared])
+            for kind, pool in (("shift", own), ("compared", compared)):
+                pool = pool[self.plain[pool]]
+                found[kind] = self._quote(pool, tone[pool])
             share = self.shares[query.axis][0 if query.direction > 0 else 1]
             found["share"] = {"result": round(100 * share[index]), "reference": round(100 * share[reference])}
         return found
@@ -221,7 +244,7 @@ class Index:
     def _quote(self, own: np.ndarray, scores: np.ndarray, count: int = 2) -> list[dict]:
         quotes, reviews = [], set()
         for row in own[np.argsort(-scores)]:
-            if self.rows[row]["review"] not in reviews:
+            if self.rows[row]["review"] not in reviews and clean.quotable(self.rows[row]["text"]):
                 reviews.add(self.rows[row]["review"])
                 quotes.append(self.rows[row])
             if len(quotes) == count:

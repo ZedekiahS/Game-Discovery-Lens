@@ -13,6 +13,23 @@ CHECKBOX = re.compile(r"[☐☑☒✅✔❌⬜🔲🔳]|---\s*\{")
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
 WORD = re.compile(r"[A-Za-z][A-Za-z'’-]*")
 
+# Steam masks some words with hearts. The rest is what should not be shown as a reason.
+UNQUOTABLE = re.compile(
+    r"♥|\b(?:fuck\w*|shit\w*|cunt\w*|bitch\w*|retard\w*|fag\w*|nigg\w*|rape\w*|rapist|pedo\w*|slut\w*|whore\w*"
+    r"|porn\w*|dick|cock|penis|suicid\w*|kill (?:myself|yourself))\b", re.IGNORECASE)
+MAX_QUOTE_CHARS = 240
+
+
+def quotable(sentence: str) -> bool:
+    return len(sentence) <= MAX_QUOTE_CHARS and not UNQUOTABLE.search(sentence)
+
+NEGATION = re.compile(r"\b(?:not|no|never|nothing|none|without|cannot|less|isnt|dont|wasnt|\w+n['’]t)\b", re.IGNORECASE)
+
+
+def negated(sentence: str) -> bool:
+    """Embeddings put "not scary" next to "scary", so such sentences say nothing safe about a game."""
+    return bool(NEGATION.search(sentence))
+
 
 def plain(text: str) -> str:
     return re.sub(r"[ \t]+", " ", URL.sub(" ", BBCODE.sub(" ", text))).strip()

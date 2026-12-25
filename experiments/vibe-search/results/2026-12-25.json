@@ -1,0 +1,835 @@
+{
+ "chosen": [
+  0.25,
+  0.5
+ ],
+ "tag_queries": {
+  "tune": 41,
+  "final": 51
+ },
+ "chance": 0.098,
+ "rankers": {
+  "A similar only": {
+   "hand": [
+    0.478,
+    0.661
+   ],
+   "tags_tune": 0.283,
+   "tags_final": 0.329,
+   "c_minus_this_95": [
+    0.059,
+    0.177
+   ]
+  },
+  "B plain vector search": {
+   "hand": [
+    0.416,
+    0.62
+   ],
+   "tags_tune": 0.234,
+   "tags_final": 0.231,
+   "c_minus_this_95": [
+    0.145,
+    0.29
+   ]
+  },
+  "C similar + direction": {
+   "hand": [
+    0.626,
+    0.83
+   ],
+   "tags_tune": 0.463,
+   "tags_final": 0.447
+  }
+ },
+ "queries": [
+  {
+   "part": "dev",
+   "q": "像星露谷,但更阴暗一点",
+   "expect": [
+    "graveyard_keeper",
+    "cult_of_the_lamb",
+    "gleaner_heights",
+    "dredge",
+    "dont_starve"
+   ],
+   "top5": {
+    "A similar only": [
+     "seasons_fomt",
+     "roots_of_pacha",
+     "slime_rancher",
+     "gleaner_heights",
+     "portia"
+    ],
+    "B plain vector search": [
+     "graveyard_keeper",
+     "portia",
+     "gleaner_heights",
+     "littlewood",
+     "sun_haven"
+    ],
+    "C similar + direction": [
+     "gleaner_heights",
+     "portia",
+     "kynseed",
+     "graveyard_keeper",
+     "cozy_grove"
+    ]
+   }
+  },
+  {
+   "part": "dev",
+   "q": "像杀戮尖塔,但更阴暗",
+   "expect": [
+    "inscryption",
+    "darkest_dungeon",
+    "loop_hero"
+   ],
+   "top5": {
+    "A similar only": [
+     "balatro",
+     "inscryption",
+     "loop_hero",
+     "dead_cells",
+     "darkest_dungeon"
+    ],
+    "B plain vector search": [
+     "inscryption",
+     "balatro",
+     "against_the_storm",
+     "loop_hero",
+     "darkest_dungeon"
+    ],
+    "C similar + direction": [
+     "inscryption",
+     "loop_hero",
+     "darkest_dungeon",
+     "dead_cells",
+     "hades"
+    ]
+   }
+  },
+  {
+   "part": "dev",
+   "q": "像饥荒,但更温馨",
+   "expect": [
+    "stardew",
+    "forager",
+    "cozy_grove",
+    "dinkum",
+    "core_keeper"
+   ],
+   "top5": {
+    "A similar only": [
+     "subnautica",
+     "valheim",
+     "the_forest",
+     "project_zomboid",
+     "this_war_of_mine"
+    ],
+    "B plain vector search": [
+     "oxygen_not_included",
+     "cozy_grove",
+     "darkwood",
+     "core_keeper",
+     "ooblets"
+    ],
+    "C similar + direction": [
+     "valheim",
+     "terraria",
+     "cozy_grove",
+     "slime_rancher",
+     "short_hike"
+    ]
+   }
+  },
+  {
+   "part": "dev",
+   "q": "像星露谷,但更难",
+   "expect": [
+    "graveyard_keeper",
+    "dont_starve",
+    "rimworld",
+    "core_keeper"
+   ],
+   "top5": {
+    "A similar only": [
+     "seasons_fomt",
+     "roots_of_pacha",
+     "slime_rancher",
+     "gleaner_heights",
+     "portia"
+    ],
+    "B plain vector search": [
+     "littlewood",
+     "portia",
+     "fields_of_mistria",
+     "gleaner_heights",
+     "sun_haven"
+    ],
+    "C similar + direction": [
+     "kynseed",
+     "graveyard_keeper",
+     "core_keeper",
+     "dont_starve",
+     "spiritfarer"
+    ]
+   }
+  },
+  {
+   "part": "test",
+   "q": "像空洞骑士,但更温馨",
+   "expect": [
+    "ori_wisps",
+    "tunic",
+    "animal_well"
+   ],
+   "top5": {
+    "A similar only": [
+     "ori_wisps",
+     "elden_ring",
+     "little_nightmares",
+     "signalis",
+     "celeste"
+    ],
+    "B plain vector search": [
+     "ori_wisps",
+     "dead_cells",
+     "celeste",
+     "animal_well",
+     "spiritfarer"
+    ],
+    "C similar + direction": [
+     "ori_wisps",
+     "celeste",
+     "short_hike",
+     "animal_well",
+     "tunic"
+    ]
+   }
+  },
+  {
+   "part": "test",
+   "q": "像深海迷航,但更可爱",
+   "expect": [
+    "dave_the_diver",
+    "slime_rancher",
+    "dinkum"
+   ],
+   "top5": {
+    "A similar only": [
+     "the_forest",
+     "dont_starve",
+     "valheim",
+     "darkwood",
+     "outer_wilds"
+    ],
+    "B plain vector search": [
+     "ooblets",
+     "outer_wilds",
+     "portia",
+     "the_forest",
+     "slime_rancher"
+    ],
+    "C similar + direction": [
+     "valheim",
+     "dont_starve",
+     "short_hike",
+     "outer_wilds",
+     "slime_rancher"
+    ]
+   }
+  },
+  {
+   "part": "test",
+   "q": "像泰拉瑞亚,但更阴暗",
+   "expect": [
+    "core_keeper",
+    "dont_starve",
+    "darkwood",
+    "valheim"
+   ],
+   "top5": {
+    "A similar only": [
+     "core_keeper",
+     "valheim",
+     "forager",
+     "dont_starve",
+     "dead_cells"
+    ],
+    "B plain vector search": [
+     "core_keeper",
+     "forager",
+     "valheim",
+     "graveyard_keeper",
+     "hollow_knight"
+    ],
+    "C similar + direction": [
+     "valheim",
+     "dont_starve",
+     "project_zomboid",
+     "elden_ring",
+     "darkest_dungeon"
+    ]
+   }
+  },
+  {
+   "part": "test",
+   "q": "像哈迪斯,但更阴暗",
+   "expect": [
+    "darkest_dungeon",
+    "dead_cells",
+    "cult_of_the_lamb"
+   ],
+   "top5": {
+    "A similar only": [
+     "dead_cells",
+     "ori_wisps",
+     "cult_of_the_lamb",
+     "undertale",
+     "hollow_knight"
+    ],
+    "B plain vector search": [
+     "dead_cells",
+     "cult_of_the_lamb",
+     "little_nightmares",
+     "hollow_knight",
+     "darkest_dungeon"
+    ],
+    "C similar + direction": [
+     "world_of_horror",
+     "signalis",
+     "slay_the_princess",
+     "hollow_knight",
+     "night_in_the_woods"
+    ]
+   }
+  },
+  {
+   "part": "test",
+   "q": "像英灵神殿,但更恐怖",
+   "expect": [
+    "the_forest",
+    "darkwood",
+    "project_zomboid",
+    "subnautica"
+   ],
+   "top5": {
+    "A similar only": [
+     "the_forest",
+     "dont_starve",
+     "subnautica",
+     "core_keeper",
+     "terraria"
+    ],
+    "B plain vector search": [
+     "darkest_dungeon",
+     "graveyard_keeper",
+     "elden_ring",
+     "core_keeper",
+     "dead_cells"
+    ],
+    "C similar + direction": [
+     "the_forest",
+     "subnautica",
+     "dont_starve",
+     "project_zomboid",
+     "darkwood"
+    ]
+   }
+  },
+  {
+   "part": "test",
+   "q": "像咩咩启示录,但更温馨",
+   "expect": [
+    "stardew",
+    "sun_haven",
+    "moonlighter",
+    "spiritfarer"
+   ],
+   "top5": {
+    "A similar only": [
+     "dead_cells",
+     "moonlighter",
+     "hades",
+     "loop_hero",
+     "darkest_dungeon"
+    ],
+    "B plain vector search": [
+     "wytchwood",
+     "ooblets",
+     "moonlighter",
+     "tiny_glade",
+     "sunless_sea"
+    ],
+    "C similar + direction": [
+     "moonlighter",
+     "loop_hero",
+     "slay_the_spire",
+     "core_keeper",
+     "rune_factory_4"
+    ]
+   }
+  },
+  {
+   "part": "test",
+   "q": "像传说之下,但更阴暗",
+   "expect": [
+    "slay_the_princess",
+    "night_in_the_woods",
+    "disco_elysium",
+    "inscryption"
+   ],
+   "top5": {
+    "A similar only": [
+     "disco_elysium",
+     "night_in_the_woods",
+     "slay_the_princess",
+     "signalis",
+     "spiritfarer"
+    ],
+    "B plain vector search": [
+     "disco_elysium",
+     "inscryption",
+     "night_in_the_woods",
+     "hollow_knight",
+     "little_nightmares"
+    ],
+    "C similar + direction": [
+     "night_in_the_woods",
+     "disco_elysium",
+     "slay_the_princess",
+     "signalis",
+     "little_nightmares"
+    ]
+   }
+  },
+  {
+   "part": "test",
+   "q": "像暗黑地牢,但更简单",
+   "expect": [
+    "loop_hero",
+    "slay_the_spire",
+    "moonlighter",
+    "balatro"
+   ],
+   "top5": {
+    "A similar only": [
+     "dead_cells",
+     "cult_of_the_lamb",
+     "moonlighter",
+     "slay_the_spire",
+     "this_war_of_mine"
+    ],
+    "B plain vector search": [
+     "slay_the_spire",
+     "loop_hero",
+     "cult_of_the_lamb",
+     "moonlighter",
+     "forager"
+    ],
+    "C similar + direction": [
+     "cult_of_the_lamb",
+     "moonlighter",
+     "loop_hero",
+     "elden_ring",
+     "celeste"
+    ]
+   }
+  },
+  {
+   "part": "test",
+   "q": "像冰汽时代,但更温馨",
+   "expect": [
+    "against_the_storm",
+    "tiny_glade",
+    "oxygen_not_included"
+   ],
+   "top5": {
+    "A similar only": [
+     "against_the_storm",
+     "this_war_of_mine",
+     "oxygen_not_included",
+     "rimworld",
+     "project_zomboid"
+    ],
+    "B plain vector search": [
+     "against_the_storm",
+     "this_war_of_mine",
+     "ooblets",
+     "tiny_glade",
+     "wytchwood"
+    ],
+    "C similar + direction": [
+     "against_the_storm",
+     "oxygen_not_included",
+     "factorio",
+     "tiny_glade",
+     "bear_breakfast"
+    ]
+   }
+  },
+  {
+   "part": "test",
+   "q": "像波西亚时光,但更阴暗",
+   "expect": [
+    "graveyard_keeper",
+    "gleaner_heights",
+    "cult_of_the_lamb",
+    "kynseed"
+   ],
+   "top5": {
+    "A similar only": [
+     "littlewood",
+     "sun_haven",
+     "roots_of_pacha",
+     "rune_factory_4",
+     "gleaner_heights"
+    ],
+    "B plain vector search": [
+     "littlewood",
+     "dinkum",
+     "seasons_fomt",
+     "kynseed",
+     "graveyard_keeper"
+    ],
+    "C similar + direction": [
+     "gleaner_heights",
+     "graveyard_keeper",
+     "kynseed",
+     "wytchwood",
+     "cozy_grove"
+    ]
+   }
+  },
+  {
+   "part": "holdout",
+   "q": "像夜勤人,但更阴暗",
+   "expect": [
+    "cult_of_the_lamb",
+    "darkest_dungeon",
+    "graveyard_keeper",
+    "loop_hero",
+    "dead_cells"
+   ],
+   "top5": {
+    "A similar only": [
+     "cult_of_the_lamb",
+     "darkest_dungeon",
+     "dead_cells",
+     "loop_hero",
+     "rune_factory_4"
+    ],
+    "B plain vector search": [
+     "gleaner_heights",
+     "little_nightmares",
+     "darkwood",
+     "hollow_knight",
+     "graveyard_keeper"
+    ],
+    "C similar + direction": [
+     "cult_of_the_lamb",
+     "darkest_dungeon",
+     "wytchwood",
+     "graveyard_keeper",
+     "loop_hero"
+    ]
+   }
+  },
+  {
+   "part": "holdout",
+   "q": "像渔帆暗涌,但更温馨",
+   "expect": [
+    "dave_the_diver",
+    "spiritfarer",
+    "short_hike"
+   ],
+   "top5": {
+    "A similar only": [
+     "dave_the_diver",
+     "short_hike",
+     "sunless_sea",
+     "subnautica",
+     "wytchwood"
+    ],
+    "B plain vector search": [
+     "dave_the_diver",
+     "ooblets",
+     "this_war_of_mine",
+     "frostpunk",
+     "dinkum"
+    ],
+    "C similar + direction": [
+     "dave_the_diver",
+     "short_hike",
+     "wytchwood",
+     "cozy_grove",
+     "ooblets"
+    ]
+   }
+  },
+  {
+   "part": "holdout",
+   "q": "像灵魂旅者,但更阴暗",
+   "expect": [
+    "sunless_sea",
+    "graveyard_keeper",
+    "dredge",
+    "night_in_the_woods"
+   ],
+   "top5": {
+    "A similar only": [
+     "night_in_the_woods",
+     "slay_the_princess",
+     "undertale",
+     "signalis",
+     "disco_elysium"
+    ],
+    "B plain vector search": [
+     "cozy_grove",
+     "hollow_knight",
+     "little_nightmares",
+     "wytchwood",
+     "tunic"
+    ],
+    "C similar + direction": [
+     "night_in_the_woods",
+     "signalis",
+     "slay_the_princess",
+     "darkwood",
+     "little_nightmares"
+    ]
+   }
+  },
+  {
+   "part": "holdout",
+   "q": "像奥日,但更阴暗",
+   "expect": [
+    "hollow_knight",
+    "little_nightmares",
+    "animal_well"
+   ],
+   "top5": {
+    "A similar only": [
+     "hollow_knight",
+     "hades",
+     "celeste",
+     "little_nightmares",
+     "signalis"
+    ],
+    "B plain vector search": [
+     "hollow_knight",
+     "oxygen_not_included",
+     "graveyard_keeper",
+     "slay_the_princess",
+     "spiritfarer"
+    ],
+    "C similar + direction": [
+     "hollow_knight",
+     "little_nightmares",
+     "signalis",
+     "slay_the_princess",
+     "night_in_the_woods"
+    ]
+   }
+  },
+  {
+   "part": "holdout",
+   "q": "像史莱姆牧场,但更阴暗",
+   "expect": [
+    "subnautica",
+    "graveyard_keeper",
+    "dont_starve",
+    "cult_of_the_lamb"
+   ],
+   "top5": {
+    "A similar only": [
+     "stardew",
+     "ooblets",
+     "dinkum",
+     "powerwash",
+     "littlewood"
+    ],
+    "B plain vector search": [
+     "ooblets",
+     "gleaner_heights",
+     "core_keeper",
+     "graveyard_keeper",
+     "portia"
+    ],
+    "C similar + direction": [
+     "cozy_grove",
+     "gleaner_heights",
+     "the_forest",
+     "dont_starve",
+     "subnautica"
+    ]
+   }
+  },
+  {
+   "part": "holdout",
+   "q": "像地心护核者,但更阴暗",
+   "expect": [
+    "dont_starve",
+    "darkwood",
+    "valheim",
+    "the_forest",
+    "graveyard_keeper"
+   ],
+   "top5": {
+    "A similar only": [
+     "terraria",
+     "forager",
+     "valheim",
+     "portia",
+     "rune_factory_4"
+    ],
+    "B plain vector search": [
+     "darkwood",
+     "dont_starve",
+     "little_nightmares",
+     "littlewood",
+     "hollow_knight"
+    ],
+    "C similar + direction": [
+     "valheim",
+     "gleaner_heights",
+     "graveyard_keeper",
+     "cult_of_the_lamb",
+     "kynseed"
+    ]
+   }
+  },
+  {
+   "part": "holdout",
+   "q": "像森林,但更可爱",
+   "expect": [
+    "valheim",
+    "subnautica",
+    "core_keeper",
+    "dinkum",
+    "dont_starve"
+   ],
+   "top5": {
+    "A similar only": [
+     "subnautica",
+     "valheim",
+     "darkwood",
+     "dont_starve",
+     "project_zomboid"
+    ],
+    "B plain vector search": [
+     "ori_wisps",
+     "darkwood",
+     "ooblets",
+     "bear_breakfast",
+     "against_the_storm"
+    ],
+    "C similar + direction": [
+     "valheim",
+     "subnautica",
+     "dont_starve",
+     "dinkum",
+     "short_hike"
+    ]
+   }
+  },
+  {
+   "part": "holdout",
+   "q": "像邪恶冥刻,但更轻松",
+   "expect": [
+    "balatro",
+    "slay_the_spire",
+    "loop_hero"
+   ],
+   "top5": {
+    "A similar only": [
+     "slay_the_spire",
+     "balatro",
+     "loop_hero",
+     "world_of_horror",
+     "hades"
+    ],
+    "B plain vector search": [
+     "world_of_horror",
+     "tunic",
+     "animal_well",
+     "sunless_sea",
+     "portal_2"
+    ],
+    "C similar + direction": [
+     "slay_the_spire",
+     "balatro",
+     "loop_hero",
+     "hades",
+     "undertale"
+    ]
+   }
+  },
+  {
+   "part": "holdout",
+   "q": "像药剂工艺,但更阴暗",
+   "expect": [
+    "strange_horticulture",
+    "graveyard_keeper",
+    "wytchwood"
+   ],
+   "top5": {
+    "A similar only": [
+     "forager",
+     "graveyard_keeper",
+     "wytchwood",
+     "powerwash",
+     "bear_breakfast"
+    ],
+    "B plain vector search": [
+     "strange_horticulture",
+     "wytchwood",
+     "graveyard_keeper",
+     "terraria",
+     "moonlighter"
+    ],
+    "C similar + direction": [
+     "graveyard_keeper",
+     "wytchwood",
+     "strange_horticulture",
+     "loop_hero",
+     "animal_well"
+    ]
+   }
+  },
+  {
+   "part": "holdout",
+   "q": "像艾尔登法环,但更可爱",
+   "expect": [
+    "tunic",
+    "hollow_knight",
+    "ori_wisps",
+    "hades"
+   ],
+   "top5": {
+    "A similar only": [
+     "hollow_knight",
+     "darkest_dungeon",
+     "ori_wisps",
+     "dead_cells",
+     "tunic"
+    ],
+    "B plain vector search": [
+     "signalis",
+     "tunic",
+     "dave_the_diver",
+     "ooblets",
+     "valheim"
+    ],
+    "C similar + direction": [
+     "hollow_knight",
+     "ori_wisps",
+     "valheim",
+     "short_hike",
+     "celeste"
+    ]
+   }
+  }
+ ]
+}

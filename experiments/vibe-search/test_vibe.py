@@ -50,6 +50,27 @@ def test_sentences_drop_fragments_and_markup():
     assert clean.sentences(text) == ["The farming loop kept me up all night."]
 
 
+def test_quotes_skip_slurs_and_long_sentences():
+    assert clean.quotable("Grim and dark version of the farming game.")
+    assert not clean.quotable("Its some pretty dark shit TBH.")
+    assert not clean.quotable("dark " * 60)
+
+
+def test_negated_sentences_are_recognised():
+    assert clean.negated("Not a horror though.") and clean.negated("It isn’t scary at all.")
+    assert not clean.negated("Grim and dark version of the farming game.")
+
+
+def test_small_differences_are_not_a_direction(monkeypatch):
+    """5% against 3% of 400 reviews could be chance; 12% against 3% could not."""
+    index = object.__new__(vibe.Index)
+    index.keys = ["cozy", "noise", "darker"]
+    index.review_game = np.repeat([0, 1, 2], 400)
+    index.shares = {"dark": [np.array([.03, .05, .12]), np.array([.25, .25, .10])]}
+    shift = index.shift(vibe.Query("cozy", "dark", 1))
+    assert np.isinf(shift[1]) and shift[2] > 0
+
+
 class AxisEmbedder:
     """Dark prototypes point one way, cozy ones the other; both stay clear of the gameplay dimensions."""
 
@@ -69,6 +90,7 @@ def test_directed_ranking_wants_similar_and_darker(monkeypatch):
                         [0, .8, .6, 0], [0, .1, 1, 0], [.8, 0, 0, .6], [.1, 0, 0, 1]], dtype=float)
     rows = [{"game": i // 2, "review": str(i), "positive": True, "text": str(i)} for i in range(8)]
     index = vibe.Index(vectors, rows, AxisEmbedder())
+    monkeypatch.setattr(vibe, "SIGNIFICANT", 0.5)  # two reviews per game cannot be significant
     ranked = [key for key, _ in index.rank_directed(vibe.Query("farm", "dark", 1))]
     assert ranked[0] == "dark_farm" and "cozy_farm" not in ranked
     assert index.evidence(vibe.Query("farm", "dark", 1), "dark_farm")["shift"][0]["text"] == "2"
