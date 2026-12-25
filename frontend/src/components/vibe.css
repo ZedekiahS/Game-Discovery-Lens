@@ -62,7 +62,7 @@
 .vibe-notice > a, .vibe-notice .small-button { color: var(--accent); }
 .review-elsewhere { grid-column: 1 / -1; margin: 14px 0 0; }
 .review-elsewhere .small-button, .review-search-link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
-.empty-state .review-search-link { margin: 12px 8px 0; }
+.empty-state .review-search-link { margin: 12px 8px 0 0; }
 
 @media (max-width: 1100px) { .vibe-card { grid-template-columns: 130px minmax(0, 1fr) auto; gap: 14px; } }
 @media (max-width: 540px) {

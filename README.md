@@ -54,6 +54,15 @@ Click a language heading below to expand or collapse it **on this page**. Englis
 
 数据是离线算好的：`tools/vibe-index/` 从 Steam 官方接口取 500 款游戏的 187,792 条英文评论，用本地模型转成向量，再压缩成随代码发布的 `catalog/vibe-index.json`。查询时不联网，也不调用大模型。做法、评测成绩和已知问题见 [说明](tools/vibe-index/README.md)。
 
+**任意一句话也能搜。** 例如“和朋友一起联机，被怪物吓得大叫”：按意思和 973,617 句玩家评论比较，列出最接近的 5 款游戏和玩家原话，中文可以直接搜英文评论。句子存在 PostgreSQL 里，用 pgvector 的 HNSW 索引查找，一次约 5 到 11 毫秒，逐句比较要约 500 毫秒。在一台 4 核机器上压测，优化前每秒 60 次请求就会让接口彻底卡死，优化后每秒 200 次仍有 95% 在 0.25 秒内答完。没参与调参的 24 句里，前 5 款符合要求的比例是英文 73%、中文 65%（随便挑是 6%）。体验模式只存了几句示例；要用自己的话搜，先启动后端，再导入评论（需要联网，不需要密钥，全部导入约占 2 GB 磁盘）：
+
+```powershell
+docker compose exec backend alembic upgrade head
+docker compose exec backend python -m app.scripts.sync_reviews --games 60
+```
+
+去掉 `--games 60` 就是全部 500 款，可以随时中断再继续。做法、索引对比、压测过程和已知问题见 [整句搜评论](docs/review-search.md)。
+
 ## 作者范围与 AI 的作用
 
 原课程部分是**小组成果**，归属原项目团队。作品集展示重点是维护者在其后的个人重构阶段主导需求、范围取舍、技术方案与验收，使用 Codex 等 AI 编码工具辅助分析、实现、测试、排错和文档，并通过可重复检查与交互复核核对结果。维护者对工程决策、变更复核、验证及最终交付负责；现代实现包含 AI 辅助编写的代码与测试。
@@ -157,6 +166,15 @@ The modern version carries forward the game domain and selected business concept
 Type “Like Terraria, but darker” in the player search box to get up to five games. Each one shows what it shares with the reference, how many of its reviews call it dark, and what players wrote. Darker, cozier, harder and easier work in English and Chinese, in the browser-only mode too.
 
 The data is prepared offline. `tools/vibe-index/` reads 187,792 English reviews of 500 games from Steam's official API, embeds them with a local model, and reduces them to `catalog/vibe-index.json`, which ships with the code. A query needs no network and no language model. The method, its evaluation and its known failures are in [tools/vibe-index](tools/vibe-index/README.md).
+
+**Any other sentence works too**, such as "Cleaning the dirt off bit by bit is oddly satisfying". It is compared by meaning with 973,617 sentences from player reviews, and the five closest games come with the players' own words. A Chinese sentence finds English reviews. The sentences live in PostgreSQL behind a pgvector HNSW index: a median of 5 to 11 ms, against about 500 ms for comparing every one. In a load test on one 4-core machine, 60 requests a second first stopped the API for good; now 200 a second are answered with 95% inside 0.25 seconds. On 24 sentences that no setting was chosen on, 73% of the first five games fit in English and 65% in Chinese (6% for a random game). Demo mode has a few stored examples. To search with your own words, start the backend and import the reviews (needs internet access, no key, and about 2 GB of disk for all of them):
+
+```powershell
+docker compose exec backend alembic upgrade head
+docker compose exec backend python -m app.scripts.sync_reviews --games 60
+```
+
+Leave out `--games 60` for all 500 games; the import can be stopped and continued. See [method, index comparison, load test and known failures](docs/review-search.md).
 
 ## Authorship and AI assistance
 
