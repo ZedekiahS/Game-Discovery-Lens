@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Game } from "../types";
 import type { useDiscovery } from "../hooks/useDiscovery";
 import { useGameDetails } from "../hooks/useGameDetails";
-import { getSignal } from "../lib/search";
+import { filterGames, getSignal, hasConditions } from "../lib/search";
 import { useI18n } from "../i18n";
 import { hasOriginalInsightContent, localizeGameInsights, localizeGameSummary } from "../i18n/content";
 import { ErrorNotice } from "./ui";
@@ -26,7 +26,7 @@ export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, c
 }) {
   const { language, t, money, number, tag } = useI18n();
   const { catalog, selectedId, selectedPreview, view, filteredGames,
-    catalogLoading, catalogError, retryCatalog, selectGame, isBrowsing, resetBrowse } = discovery;
+    catalogLoading, catalogError, retryCatalog, selectGame, isBrowsing, resetBrowse, intent, updateIntent } = discovery;
   const [searchExpanded, setSearchExpanded] = useState(false);
   const workspaceHeading = useRef<HTMLHeadingElement>(null);
   const featuredGame = useRef<HTMLElement>(null);
@@ -56,6 +56,9 @@ export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, c
   const reasonsById = new Map(recommendations.items.map((item) => [item.game.id, item.reasons]));
   const selectedIsRecommended = personalized && selectedId !== null && reasonsById.has(selectedId);
   const searchVisible = !isBrowsing || searchExpanded;
+  // Unread words stay a literal title, so offer the matches for the conditions that were understood.
+  const unmatchedTitle = !isBrowsing && filteredGames.length === 0 && hasConditions({ ...intent, mode: "player" }) ? intent.titleQuery : null;
+  const matchesWithoutTitle = unmatchedTitle ? filterGames(catalog, { ...intent, titleQuery: null }).length : 0;
   function returnToBrowse() {
     focusSelectedGame.current = false;
     resetBrowse();
@@ -184,6 +187,10 @@ export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, c
                 {!isBrowsing && <p>{isDeveloper
                   ? t("Try another query or return to the overview to explore a genre.", "试试其他条件，或返回概览，从游戏类型开始研究。")
                   : t("Try another title or return to recommendations to keep exploring.", "试试其他游戏名，或返回推荐继续探索。")}</p>}
+                {matchesWithoutTitle > 0 && <button type="button" className="small-button" onClick={() => updateIntent({ titleQuery: null })}>
+                  {t(`Ignore “${unmatchedTitle}” and show ${matchesWithoutTitle} matching ${matchesWithoutTitle === 1 ? "game" : "games"}`,
+                    `忽略“${unmatchedTitle}”，查看 ${matchesWithoutTitle} 款符合其他条件的游戏`)}
+                </button>}
               </div>
             )}
           </div>

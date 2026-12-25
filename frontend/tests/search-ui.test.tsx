@@ -163,6 +163,26 @@ describe("search results and selection", () => {
     expect(screen.queryByText("Evidence for Celeste")).toBeNull();
   });
 
+  it("offers the matches for understood conditions when unread words find nothing", async () => {
+    const intent = { ...result(null).intent, titleQuery: "short", tags: ["FPS"] };
+    vi.mocked(catalog.searchCatalog).mockResolvedValue({ intent, games: [], source: "mock" });
+    await openApp();
+    search("short FPS games");
+    fireEvent.click(await screen.findByRole("button", { name: "Ignore “short” and show 3 matching games" }));
+    expect(screen.queryByText("No games match these filters.")).toBeNull();
+    expect(screen.getByText("3 results")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remove Title: short" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove Include: FPS" })).toBeTruthy();
+  });
+
+  it("does not suggest ignoring an unknown title when nothing else was understood", async () => {
+    vi.mocked(catalog.searchCatalog).mockResolvedValue(result(null));
+    await openApp();
+    search("nonexistent");
+    await screen.findByText("No games match these filters.");
+    expect(screen.queryByRole("button", { name: /^Ignore/ })).toBeNull();
+  });
+
   it("shows empty results without stale details or a stale AI insight", async () => {
     const lateInsight = deferred<GameInsights>();
     vi.mocked(catalog.getGameInsights).mockImplementation((game) => game.id === celeste.id ? lateInsight.promise : Promise.resolve(insights(game)));

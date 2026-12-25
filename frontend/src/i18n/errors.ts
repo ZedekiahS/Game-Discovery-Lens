@@ -5,6 +5,7 @@ const chineseErrors: Record<string, string> = {
   "A preferred type is excluded by an avoided type. Remove one of the conflicting choices.": "偏爱类型属于已排除的范围，请移除其中一个冲突选项。",
   "Your session has expired. Sign in again to continue. Unsaved drafts stay with their original account in this tab.": "登录已过期，请重新登录。未保存草稿会留在当前标签页，仅原账号可恢复。",
   "Your account changed. Check the current account before trying again.": "登录账号已变化，请确认当前账号后重新操作。",
+  "Prices are in US dollars. Enter a US dollar budget, such as under $20.": "目录价格以美元计。请输入美元预算，例如“20美元以下”。",
   "Registration is busy. Please try again.": "注册繁忙，请重试。",
 
   "The request timed out. Reload to check the latest state before trying again.": "等待响应超时，请重新加载以确认最新状态后再试。",

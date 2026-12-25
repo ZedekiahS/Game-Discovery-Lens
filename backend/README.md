@@ -129,12 +129,16 @@ Recognized conditions outside a known or quoted title follow these product conve
 | --- | --- |
 | `free`, `free-to-play`, `free to play`, `免费` | `maxPrice: 0`, including when an explicit budget is also present. |
 | `cheap`, `deal`, `便宜` | Default `maxPrice: 35` and price-ascending order; an explicit budget replaces 35 without removing that ordering. |
-| `highly rated`, `top rated`, `高评分` | `minRating: 4.4`, `hasReviews: true`, and rating-descending order. |
+| `highly rated`, `top rated`, `高评分`, `高分` | `minRating: 4.4`, `hasReviews: true`, and rating-descending order. |
 | Review conditions such as `good reviews`, `most reviews`, `有评价` | A positive review count is required; the phrase alone does not imply a minimum rating. |
+| `评分最高`, `评价最好` / `评价最多` / `最新` | The same ordering as `highest rated` / `most reviews` / `newest`. |
+| Yuan amounts such as `100元以下` | `422`: catalog prices are in US dollars, so the amount is never read as dollars. |
 
-Price ceilings are inclusive. Cheapest/most-expensive ranking does not imply a budget. The provider prompt includes these conventions and catalog titles. After provider normalization, code applies recognized price/rating/review constraints to the query with known/quoted titles removed, then preserves the rules title guard. Thus the final `deepseek` intent includes application enforcement rather than being a raw model output.
+Price ceilings are inclusive. Cheapest/most-expensive ranking does not imply a budget. The provider prompt includes these conventions and catalog titles. After provider normalization, code applies recognized price/rating/review constraints to the query with known/quoted titles removed, then restores a title the provider omitted when the query quotes or names a known game, or when the provider returned no condition at all. Other words that only the rules left unread do not override a provider answer. Thus the final `deepseek` intent includes application enforcement rather than being a raw model output.
 
-Known full titles are protected before parsing tag or ranking words. Quote ambiguous titles, such as `"First"` or `"100% Fun"`; `%` and `_` are literal title characters rather than SQL wildcards. Unrecognized residual words remain part of the title, so `Celeste bananas` cannot silently become a Celeste-only search. The frontend accepts results only from the latest submitted search or manual filter change, preventing late responses from restoring old results or selection.
+Known full titles are protected before parsing tag or ranking words. Quote ambiguous titles, such as `"First"` or `"100% Fun"`; `%` and `_` are literal title characters rather than SQL wildcards. Unrecognized residual words remain part of the title, so `Celeste bananas` cannot silently become a Celeste-only search. Only listed conversational wording around a recognized title or condition is dropped (`推荐一款`, `有没有好玩的`, `i want to play`). When unread words leave no results, the page offers the matches for the understood conditions as an explicit choice.
+
+[`catalog/search-vocabulary.json`](../catalog/search-vocabulary.json) holds the type synonyms, Chinese/alternate game names and conversational words read by both parsers. The frontend accepts results only from the latest submitted search or manual filter change, preventing late responses from restoring old results or selection.
 
 Both parsers and the PostgreSQL HTTP tests consume [the shared search contract fixtures](../tests/fixtures/search-contract.json). The response's `source` continues to identify `rules` or `deepseek`; the title-search change does not remove the provider or the game/collection insight features.
 
@@ -151,7 +155,7 @@ DEEPSEEK_MODEL=deepseek-flash
 DEEPSEEK_API_KEY=your-local-key
 ```
 
-If the provider is disabled, missing a key, or returns an invalid payload, `/api/search` falls back to the local rules parser when `GDL_AI_FALLBACK_TO_RULES=true`.
+If the provider is disabled, missing a key, drops the connection, or returns an invalid payload, `/api/search` falls back to the local rules parser when `GDL_AI_FALLBACK_TO_RULES=true`.
 
 ### Search Provider Evaluation
 
