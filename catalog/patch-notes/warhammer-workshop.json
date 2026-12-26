@@ -1,0 +1,22 @@
+{
+  "2792731173": {"author": "Venris", "aliases": ["SFO", "Grimhammer III", "钢铁信仰"]},
+  "2791750313": {"author": "Radious", "aliases": ["Radious", "Radious Part 1", "R大", "拉迪乌斯"]},
+  "2791750896": {"author": "Radious", "aliases": ["Radious Part 2", "R大第二部分"]},
+  "2791750075": {"author": "Radious, Uryens, Synthetic Man", "aliases": ["Radious Part 3", "R大第三部分"]},
+  "2813892035": {"author": "Radious", "aliases": ["Radious Part 4", "Radious Total War Mod - Part 4", "R大第四部分"]},
+  "2859968660": {"author": "Mixu", "aliases": ["MIXER", "Mixu", "Mixu's Unlocker", "派系解锁器"]},
+  "2927955021": {"author": "Groove Wizard", "aliases": ["MCT", "Mod Configuration Tool", "模组配置工具"]},
+  "2856936614": {"author": "Groove Wizard", "aliases": ["CBFM", "Community Bug Fix", "社区修复", "社区修复原版", "社区Bug修复"]},
+  "3225971198": {"author": "MylanHunter", "aliases": ["CBFM Radious", "Radious CBFM", "Radious版社区修复", "社区修复Radious版", "R大版社区修复"], "requiredItems": ["2791750313", "2791750896", "2791750075", "2813892035"]},
+  "3007996493": {"author": "ChaosRobie", "aliases": ["IEE", "超凡帝国扩展", "不朽帝国扩展"]},
+  "3081800026": {"author": "ChaosRobie", "aliases": ["TOW", "The Old World", "旧世界战役", "旧世界"]},
+  "3365380014": {"author": "ChaosRobie", "aliases": ["TOW Classic", "旧世界经典版"]},
+  "2802810577": {"author": "Mixu", "aliases": ["Mixu's Legendary Lords", "Mixu传奇领主", "MLL"], "requiredItems": ["2802811244"]},
+  "2802811244": {"author": "Mixu", "aliases": ["MLL Asset Pack", "Mixu传奇领主资源包"], "requiredItems": ["2802810577"]},
+  "3140200173": {"author": "Oh_Man[TFE], Wolfy", "aliases": ["VCO", "胜利条件大修", "胜利条件重做"]},
+  "2854819509": {"author": "sm0kin, Militus Immortalis", "aliases": ["RDLL", "招募战败传奇领主", "战败领主招募"]},
+  "2854346056": {"author": "Heimdal", "aliases": ["不朽地标", "超凡地标"]},
+  "3728579634": {"author": "Fesir", "aliases": ["Immortal Landmarks SFO Patch", "超凡地标SFO兼容补丁", "超凡地标SFO补丁"], "requiredItems": ["2854346056", "2792731173"]},
+  "3029928348": {"author": "Xoudad", "aliases": ["TKE", "Tomb Kings Extended", "Tomb Kings: Extended", "古墓王扩展", "古墓王拓展"], "requiredItems": ["2859968660", "2927955021"]},
+  "3137112674": {"author": "Cerb, =[NK]= Col. Jack O'Neil, GabeSky", "aliases": ["TKE SFO Submod", "古墓王扩展SFO补丁"], "requiredItems": ["3029928348", "2859968660", "2927955021", "2792731173"]}
+}

@@ -1,0 +1,74 @@
+import type { Language } from "../i18n";
+import { requestApi } from "./http";
+import { WARHAMMER_3, type Bilingual } from "./patchNotes";
+
+export type SourceKind = "wiki" | "guide" | "mod";
+export interface SourceSearch {
+  kind: SourceKind;
+  query: string;
+  mod?: string;
+  other?: string;
+  offset?: number;
+}
+export interface SourceStatus {
+  current: string;
+  releaseDate: string;
+  syncedAt: string;
+  counts: Record<SourceKind, number>;
+  summaries: boolean;
+  mods: { key: string; title: string; aliases: string[] }[];
+}
+interface Evidence { title: string; url: string; text: string; version: string; date: string }
+export interface SourceVerdict {
+  status: "outdated" | "changed" | "current" | "unknown" | "compatible" | "conflict" | "requires_patch" | "requires" | "reference";
+  reason: Bilingual;
+  evidence: Evidence[];
+}
+export interface SourceCard extends SourceVerdict {
+  kind: SourceKind;
+  key: string;
+  title: string;
+  url: string;
+  author: string;
+  updated: string;
+  version: string;
+  excerpt: string;
+  requirements: Record<string, string>;
+}
+export interface SourceSummary { text: string | null; key: string | null; quote: string | null }
+export const SOURCE_PAGE_SIZE = 8;
+
+/** Only public searches and Workshop selections belong in history. Pasted advice stays in the form. */
+export function sourceAddress({ kind, query, mod, other, offset }: SourceSearch) {
+  const params = new URLSearchParams({ appId: String(WARHAMMER_3), kind });
+  if (query) params.set("q", query);
+  if (mod) params.set("mod", mod);
+  if (other) params.set("other", other);
+  if (offset) params.set("offset", String(offset));
+  return `#player/patches?${params}`;
+}
+
+export function readSourceSearch(params: URLSearchParams): SourceSearch | undefined {
+  const kind = params.get("kind");
+  if (kind !== "wiki" && kind !== "guide" && kind !== "mod") return;
+  const search: SourceSearch = { kind, query: (params.get("q") ?? "").trim() };
+  const offset = Number(params.get("offset"));
+  if (Number.isSafeInteger(offset) && offset > 0) search.offset = offset;
+  if (kind === "mod" && params.get("mod")) {
+    search.mod = params.get("mod")!;
+    search.other = params.get("other") || undefined;
+  }
+  return search;
+}
+
+const base = "/patch-notes/sources";
+const post = (body: object, signal: AbortSignal): RequestInit => ({
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
+});
+export const getSourceStatus = (signal: AbortSignal) => requestApi<SourceStatus>(base, { signal });
+export const searchSources = (search: SourceSearch, signal: AbortSignal) =>
+  requestApi<{ total: number; results: SourceCard[] }>(`${base}/search`, post(search, signal));
+export const checkGuide = (text: string, version: string, signal: AbortSignal) =>
+  requestApi<SourceVerdict>(`${base}/check`, post({ text, version: version || undefined }, signal));
+export const summarizeSources = (search: SourceSearch, language: Language, signal: AbortSignal) =>
+  requestApi<SourceSummary>(`${base}/summary`, post({ ...search, language }, signal), 65_000);

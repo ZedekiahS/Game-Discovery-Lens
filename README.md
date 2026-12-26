@@ -94,6 +94,8 @@ docker compose exec backend python -m app.scripts.sync_reviews --games 60
 
 打开「版本情报」可在两款游戏的知识库之间切换。[《全面战争：战锤 3》](docs/patch-notes.md#warhammer-iii) 支持按兵种、机制、版本号和测试分支查公告，例如“6.0.1 对溅射攻击做了什么改动？”。已有数据库启动后，运行 `docker compose exec backend python -m app.scripts.sync_patch_notes --app-id 1142710 --include-details` 导入 Steam 和开发商官网资料。可选用本地 DeepSeek-R1 生成带引用的回答。旧版本记录仅能说明当时的改动。
 
+运行 `docker compose exec backend python -m app.scripts.sync_warhammer_sources` 添加 [Wiki、社区攻略和 Mod 兼容性](docs/patch-notes.md#community-sources)。可粘贴攻略原句，按已收录的最新正式版核查。只有明确冲突才判过时。Mod 对比依据工坊作者声明与前置依赖，未启动游戏实测。
+
 玩家页面里的“版本情报”回答《杀戮尖塔 2》的版本改动，例如“超能光束一共改过几次”。做法是检索增强问答（RAG）：把 Steam 官方公告拆成一条条改动，中英文对齐，用关键词加本地多语言向量模型一起检索，再用查到的原文组成回答。每个回答都写明版本、日期并附公告链接，公告没写就直接说查不到。默认不调用大模型。
 
 体验模式可以直接看示例问题的回答。要自由提问，先按下面的步骤启动后端，再导入公告（需要联网，首次会下载约 240 MB 的向量模型，不需要密钥）：
@@ -210,6 +212,8 @@ Modern API flow: pages → hooks/service adapters → FastAPI → PostgreSQL. Pr
 ## Updates: which patch changed this?
 
 Switch games on the Updates page to open the [Total War: WARHAMMER III knowledge base](docs/patch-notes.md#warhammer-iii). Ask about a unit, mechanic, patch or beta. Run `docker compose exec backend python -m app.scripts.sync_patch_notes --app-id 1142710 --include-details` on a running installation to load Steam announcements and linked publisher notes. Local DeepSeek-R1 can summarise the cited evidence.
+
+Run `docker compose exec backend python -m app.scripts.sync_warhammer_sources` to add [Wiki entries, player guides and Workshop compatibility](docs/patch-notes.md#community-sources). Check a specific passage against the latest imported stable release. Mod comparisons use author statements and listed dependencies. No mods are loaded or installed.
 
 The **Updates** page in the player view answers questions about changes in Slay the Spire 2, such as "How many times has Hyperbeam changed?". It is retrieval-augmented question answering (RAG): official Steam announcements are split into single changes, paired between English and Chinese, and searched by keywords together with a local multilingual embedding model. Answers are assembled from the text found, name the version and date, and link the announcement. If the notes do not say, the page says so. No language model is called by default.
 

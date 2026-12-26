@@ -1,0 +1,178 @@
+import { ArrowUpRight, BookOpen, History, Library, Puzzle, Search, Sparkles, Users } from "lucide-react";
+import { useCallback, type FormEvent } from "react";
+import { useSourceRequest } from "../hooks/useSourceRequest";
+import { useI18n } from "../i18n";
+import { patchNotesAddress, WARHAMMER_3 } from "../services/patchNotes";
+import {
+  getSourceStatus, searchSources, SOURCE_PAGE_SIZE, sourceAddress, summarizeSources,
+  type SourceCard, type SourceKind, type SourceSearch, type SourceStatus, type SourceSummary,
+} from "../services/warhammerSources";
+import { GuideCheck, ModComparison, Verdict } from "./WarhammerChecks";
+import { ErrorNotice } from "./ui";
+import "./warhammer-sources.css";
+
+const sections = {
+  wiki: { en: "Wiki", zh: "Wiki", icon: BookOpen },
+  guide: { en: "Community guides", zh: "社区攻略", icon: Users },
+  mod: { en: "Mod compatibility", zh: "Mod 兼容性", icon: Puzzle },
+};
+const examples = {
+  wiki: [
+    { zh: "矮人清算时代有多少回合", en: "How long is the Dwarfs' Age of Reckoning?" },
+    { zh: "坐骑解锁", en: "Unlocking mounts" },
+  ],
+  guide: [
+    { zh: "矮人清算时代", en: "Dwarfs' Age of Reckoning" },
+    { zh: "路障补充弹药", en: "Barricades and ammunition" },
+    { zh: "攻城时怎么登墙", en: "How to climb walls in a siege" },
+  ],
+};
+
+export function WarhammerNavigation({ kind }: { kind?: SourceKind }) {
+  const { t, language } = useI18n();
+  return <nav className="source-tabs" aria-label={t("Warhammer III sources", "战锤 3 资料来源")}>
+    <a href={patchNotesAddress("", WARHAMMER_3)} aria-current={!kind ? "page" : undefined}>
+      <History size={15} aria-hidden="true" />{t("Official notes", "官方公告")}</a>
+    {(["wiki", "guide", "mod"] as const).map((key) => {
+      const Icon = sections[key].icon;
+      return <a key={key} href={sourceAddress({ kind: key, query: "" })} aria-current={kind === key ? "page" : undefined}>
+        <Icon size={15} aria-hidden="true" />{sections[key][language]}</a>;
+    })}
+  </nav>;
+}
+
+export function WarhammerSources({ search }: { search: SourceSearch }) {
+  const { t, language } = useI18n();
+  const { data, pending, error, run } = useSourceRequest(getSourceStatus);
+  const { kind } = search;
+  const intro = {
+    wiki: t("Look up units, factions and mechanics in the community wiki.", "查找社区 Wiki 收录的兵种、派系和机制。"),
+    guide: t("Search player guides or check a specific claim against official updates.", "搜索玩家攻略，或粘贴攻略原句，对照官方公告核查版本变化。"),
+    mod: t("Compare two mods using author notes and requirements. Missing evidence leaves compatibility unknown.", "对照作者说明和前置依赖，检查两个 Mod。缺少证据时无法确认兼容性。"),
+  };
+  return <>
+    <header className="topbar">
+      <div>
+        <p className="eyebrow"><Library size={14} aria-hidden="true" />{t("Game knowledge base", "游戏知识库")}</p>
+        <h2>{t("Warhammer III", "战锤 3")} <span>{sections[kind][language]}</span></h2>
+        <p className="audience-intro">{intro[kind]}</p>
+      </div>
+      {data && <dl className="patch-coverage">
+        <div><dt>{t("Indexed entries", "收录条目")}</dt><dd>{data.counts[kind]}</dd></div>
+        {data.current && <div><dt>{t("Latest release on file", "收录的最新正式版")}</dt><dd>{data.current}<small>{data.releaseDate}</small></dd></div>}
+        {data.syncedAt && <div><dt>{t("Last synced", "资料同步日期")}</dt><dd>{data.syncedAt}</dd></div>}
+      </dl>}
+    </header>
+    {pending ? <p role="status" className="patch-loading">{t("Loading sources…", "正在加载资料…")}</p>
+      : error ? <ErrorNotice message={error} onRetry={() => run(getSourceStatus)} />
+      : data && data.counts[kind] ? <SourceBrowser key={sourceAddress(search)} status={data} search={search} />
+      : <div className="empty-state patch-import" role="status">
+        <p>{t("This collection has no entries yet. Import sources and reload the page.", "该分类暂无资料。请导入后刷新页面。")}</p>
+        <code>docker compose exec backend python -m app.scripts.sync_warhammer_sources</code>
+      </div>}
+  </>;
+}
+
+function SourceBrowser({ search, status }: { search: SourceSearch; status: SourceStatus }) {
+  const { kind, query, mod, other, offset = 0 } = search;
+  const { t, language } = useI18n();
+  const load = useCallback((signal: AbortSignal) => searchSources(search, signal), [search]);
+  const { data, pending, error, run } = useSourceRequest(load);
+  const comparing = !!(mod && other);
+  const all = sourceAddress({ kind, query: "" });
+  const label = {
+    wiki: t("Search the Wiki", "搜索 Wiki"), guide: t("Search community guides", "搜索社区攻略"), mod: t("Search mods", "搜索 Mod"),
+  }[kind];
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const next = String(new FormData(event.currentTarget).get("query")).trim();
+    const address = sourceAddress({ kind, query: next });
+    if (address === window.location.hash) void run(load);
+    else window.location.hash = address;
+  }
+  return <>
+    {kind === "mod" && <ModComparison mods={status.mods} search={search} />}
+    <section className="search-panel source-tools">
+      <form className="search-form" onSubmit={submit}>
+        <div className="search-label-row"><label htmlFor="source-query">{label}</label></div>
+        <input type="search" className="text-input" id="source-query" name="query" maxLength={300} defaultValue={query}
+          placeholder={kind === "mod" ? t("Mod name or alias", "输入 Mod 名称或别名") : t("Enter a name or keyword", "输入名称或关键词")} />
+        <button type="submit" className="primary-button"><Search size={16} aria-hidden="true" />{t("Search", "搜索")}</button>
+      </form>
+      {kind !== "mod" && <div className="search-examples">
+        <span>{t("Try", "试试")}</span>
+        {examples[kind].map((example) => <a key={example.en} className="scenario-button"
+          href={sourceAddress({ kind, query: example[language] })}>{example[language]}</a>)}
+      </div>}
+      {kind === "guide" && <GuideCheck />}
+    </section>
+    {(kind === "wiki" || data?.results.some((card) => card.url.includes("totalwarwarhammer.fandom.com"))) &&
+      <p className="supporting-note source-credit">Total War: WARHAMMER Wiki · {" "}
+        <a className="patch-source" href="https://www.fandom.com/licensing" target="_blank" rel="noreferrer">CC BY-NC-SA</a>
+        {t(" · Wiki excerpts split into passages. Noncommercial use with attribution and share-alike.", " · Wiki 摘录已分段，须署名、非商业使用并以相同方式共享。")}</p>}
+    <div className="section-heading source-heading">
+      <h3>{comparing ? t("Comparison", "对比结果") : query ? t(`Results for “${query}”`, `“${query}”的搜索结果`) : t("Browse entries", "浏览资料")}</h3>
+      {(query || mod || offset > 0) && <a className="patch-source" href={all}>{t("Browse all", "查看全部")}</a>}
+      {data && data.results.length > 0 && <span role="status">{offset + 1}–{offset + data.results.length} / {data.total}</span>}
+    </div>
+    {pending ? <p className="patch-loading" role="status">{t("Looking through sources…", "正在检索资料…")}</p>
+      : error ? <ErrorNotice message={error} onRetry={() => run(load)} />
+      : data && data.results.length ? <>
+        {status.summaries && kind !== "mod" && query && (data.results[0].status === "outdated"
+          ? <p className="patch-summary-status">{t("The top passage is outdated. Check the patch evidence below.", "首条资料已过时，已暂停生成总结。请查看下方官方补丁依据。")}</p>
+          : <SourceOverview key={language} search={search} results={data.results} />)}
+        <div className="source-grid">
+          {data.results.map((card) => <Entry key={card.key} card={card} comparing={comparing} />)}
+        </div>
+        {data.total > SOURCE_PAGE_SIZE && <nav className="source-pages" aria-label={t("Result pages", "结果分页")}>
+          {offset > 0 && <a className="ghost-button" href={sourceAddress({ ...search, offset: Math.max(0, offset - SOURCE_PAGE_SIZE) })}>{t("Previous page", "上一页")}</a>}
+          {offset + SOURCE_PAGE_SIZE < data.total && <a className="ghost-button" href={sourceAddress({ ...search, offset: offset + SOURCE_PAGE_SIZE })}>{t("Next page", "下一页")}</a>}
+        </nav>}
+      </> : <p className="empty-state" role="status">{comparing
+        ? t("No comparison found for this pair. Check the two mods you selected.", "未找到这组 Mod 的对比资料，请核对所选项目。")
+        : t("No matching entries. Try another keyword or browse all entries.", "没有匹配的资料，试试其他关键词或查看全部。")}</p>}
+  </>;
+}
+
+function Entry({ card, comparing }: { card: SourceCard; comparing: boolean }) {
+  const { t } = useI18n();
+  const requirements = Object.entries(card.requirements);
+  const digest = card.key.startsWith("digest:");
+  return <article className="source-entry">
+    <h4><a href={card.url} target="_blank" rel="noreferrer">{card.title} <ArrowUpRight size={15} aria-hidden="true" /></a></h4>
+    <div className="source-meta">
+      {digest && <strong>{t("Community digest", "社区观点摘编")}</strong>}
+      {card.author && <span>{card.author}</span>}
+      {card.version && <span>{t(`Version ${card.version}`, `版本 ${card.version}`)}</span>}
+      {card.updated && <span>{t(`Updated ${card.updated}`, `更新于 ${card.updated}`)}</span>}
+    </div>
+    {digest ? <p className="source-excerpt">{card.excerpt}</p> : <blockquote className="source-excerpt">{card.excerpt}</blockquote>}
+    {card.kind === "mod" && <div className="source-requires">
+      <strong>{t("Required mods", "前置 Mod")}</strong>
+      {requirements.length ? requirements.map(([name, url]) => url
+        ? <a key={name} href={url} target="_blank" rel="noreferrer">{name} <ArrowUpRight size={12} aria-hidden="true" /></a>
+        : <span key={name}>{name}</span>) : <span>{t("None listed in the source", "资料中未列出")}</span>}
+    </div>}
+    <Verdict verdict={card} kind={card.kind} expanded={comparing} />
+  </article>;
+}
+
+function SourceOverview({ search, results }: { search: SourceSearch; results: SourceCard[] }) {
+  const { language, t } = useI18n();
+  const { data, pending, error, run } = useSourceRequest<SourceSummary>();
+  const generate = () => run((signal) => summarizeSources(search, language, signal));
+  const cited = results.find((card) => card.key === data?.key);
+  if (pending) return <p className="patch-summary-status" role="status">{t("Local DeepSeek is summarizing the entries…", "本地 DeepSeek 正在整理资料，可先阅读下方原文。")}</p>;
+  if (cited && data?.text?.trim() && data.quote?.trim() && cited.excerpt.includes(data.quote)) return <aside className="patch-summary" role="status">
+    <strong>{t("Local DeepSeek summary", "本地 DeepSeek 总结")}</strong>
+    <p>{data.text}</p>
+    {cited.key.startsWith("digest:") ? <div className="source-excerpt"><strong>{t("Community digest", "社区观点摘编")}</strong> {data.quote}</div>
+      : <blockquote className="source-excerpt">{data.quote}</blockquote>}
+    <a href={cited.url} target="_blank" rel="noreferrer">{cited.title} <ArrowUpRight size={13} aria-hidden="true" /></a>
+  </aside>;
+  return <div className="patch-summary-status">
+    {(error || data) && <span role="status">{t("No summary with a matching quote is available. Read the sources below.", "暂时没有能与引文对应的总结，仍可查看下方资料。")}</span>}
+    <button type="button" className="ghost-button" onClick={generate}><Sparkles size={15} aria-hidden="true" />
+      {error || data ? t("Retry summary", "重试总结") : t("Summarize with local DeepSeek", "用本地 DeepSeek 总结")}</button>
+  </div>;
+}

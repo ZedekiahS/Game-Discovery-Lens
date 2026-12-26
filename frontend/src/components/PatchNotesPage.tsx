@@ -7,6 +7,8 @@ import {
   type Bilingual, type PatchAnswer, type PatchBranch, type PatchBranchState, type PatchChange, type PatchRelease, type PatchSummary,
 } from "../services/patchNotes";
 import { DATA_MODE } from "../services/runtime";
+import { sourceAddress, type SourceSearch } from "../services/warhammerSources";
+import { WarhammerNavigation, WarhammerSources } from "./WarhammerSources";
 import { ErrorNotice } from "./ui";
 import "./patch-notes.css";
 
@@ -24,19 +26,23 @@ const VISIBLE_EXAMPLES = 3;
 
 interface PatchPageProps { question: string; appId?: number }
 
-export function PatchNotesPage({ question, appId }: PatchPageProps) {
+export function PatchNotesPage({ question, appId, sourceSearch }: PatchPageProps & { sourceSearch?: SourceSearch }) {
   const { t } = useI18n();
   const warhammer = appId === WARHAMMER_3;
   return <main className="workspace workspace--player patch-page">
-    <nav className="patch-games" aria-label={t("Choose a game", "选择游戏")}>
-      <a href={patchNotesAddress("")} aria-current={!warhammer ? "page" : undefined}>{t("Slay the Spire 2", "杀戮尖塔 2")}</a>
-      <a href={patchNotesAddress("", WARHAMMER_3)} aria-current={warhammer ? "page" : undefined}>{t("Warhammer III", "战锤 3")}</a>
-    </nav>
+    <div className={warhammer ? "warhammer-navigation" : undefined}>
+      <nav className="patch-games" aria-label={t("Choose a game", "选择游戏")}>
+        <a href={patchNotesAddress("")} aria-current={!warhammer ? "page" : undefined}>{t("Slay the Spire 2", "杀戮尖塔 2")}</a>
+        <a href={patchNotesAddress("", WARHAMMER_3)} aria-current={warhammer ? "page" : undefined}>{t("Warhammer III", "战锤 3")}</a>
+      </nav>
+      {warhammer && <WarhammerNavigation kind={sourceSearch?.kind} />}
+    </div>
     {warhammer && DATA_MODE === "demo" ? <div className="patch-answer" role="status">
       <h2>{t("Total War: WARHAMMER III", "全面战争：战锤 3")}</h2>
-      <p>{t("Demo mode includes only Slay the Spire 2. Connect to the backend to search Warhammer III patch notes.", "体验模式仅收录了《杀戮尖塔 2》的示例。连接后端后即可查询《全面战争：战锤 3》的版本公告。")}</p>
-      <a className="patch-source" href={`?mode=api${patchNotesAddress(question, appId)}`}>{t("Open in API mode", "切换到 API 模式")}</a>
-    </div> : <PatchArchive key={appId} question={question} appId={appId} />}
+      <p>{t("Demo mode includes only Slay the Spire 2. Connect to the backend to search the Warhammer III knowledge base.", "体验模式仅收录了《杀戮尖塔 2》的示例。连接后端后即可查询《全面战争：战锤 3》知识库。")}</p>
+      <a className="patch-source" href={`?mode=api${sourceSearch ? sourceAddress(sourceSearch) : patchNotesAddress(question, appId)}`}>{t("Open in API mode", "切换到 API 模式")}</a>
+    </div> : warhammer && sourceSearch ? <WarhammerSources search={sourceSearch} />
+      : <PatchArchive key={appId} question={question} appId={appId} />}
   </main>;
 }
 

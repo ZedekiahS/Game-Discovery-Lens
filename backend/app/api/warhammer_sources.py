@@ -1,0 +1,164 @@
+"""Community references are never included in the official patch archive."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.db.database import close_db, get_db
+from app.services.patch_notes import source_store, source_writer, writer
+from app.services.patch_notes.answer import Answerer
+from app.services.patch_notes.freshness import Evidence, Verdict, assess
+from app.services.patch_notes.phrases import Text
+from app.services.patch_notes.source_types import Source, SourceKind
+from app.services.patch_notes.store import WARHAMMER, current_answerer
+from app.services.patch_notes.warhammer import _terms
+from app.services.patch_notes.workshop import compatibility
+
+router = APIRouter(prefix="/patch-notes/sources", tags=["Warhammer III community"])
+PAGE_SIZE = 8
+
+
+class Search(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    kind: SourceKind
+    query: str = Field(default="", max_length=300)
+    mod: str | None = Field(default=None, max_length=40)
+    other: str | None = Field(default=None, max_length=40)
+    offset: int = Field(default=0, ge=0, le=100000)
+
+
+class SummarySearch(Search):
+    language: Literal["zh", "en"]
+
+
+class Claim(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    text: str = Field(min_length=1, max_length=800)
+    version: str = Field(default="", max_length=24)
+
+
+@dataclass(kw_only=True)
+class Card(Verdict):
+    kind: SourceKind
+    key: str
+    title: str
+    url: str
+    author: str
+    updated: str
+    version: str
+    excerpt: str
+    requirements: dict[str, str]
+
+
+@dataclass
+class Results:
+    total: int
+    results: list[Card]
+
+
+def _archive(db: Session) -> Answerer | None:
+    archive = current_answerer(db, get_settings().model_dir, WARHAMMER)
+    close_db(db)  # Never hold the connection while encoding, ranking or generating.
+    return archive
+
+
+@router.get("")
+def status(db: Session = Depends(get_db)) -> dict:
+    archive = _archive(db)
+    release = archive.latest.get("main") if archive else None
+    settings = get_settings()
+    index = source_store.current(settings.model_dir)
+    sources = list(index.sources.values()) if index else []
+    return {
+        "current": release.version if release else "",
+        "releaseDate": release.date if release else "",
+        "syncedAt": index.synced_at if index else "",
+        "counts": {k: sum(s.kind == k for s in sources) for k in source_store.KINDS},
+        "summaries": writer.local_enabled(settings),
+        "mods": [{"key": s.key, "title": s.title, "aliases": s.aliases} for s in sources if s.kind == "mod"],
+    }
+
+
+def _mod_verdict(mod: Source, other: Source | None, current: str) -> Verdict:
+    # A warning or dependency may be documented by just one author.
+    directions = [(mod, other), (other, mod)] if other else [(mod, None)]
+    matches = {}
+    for source, target in directions:
+        status, quote = compatibility(source, target, current)
+        if target and status == "outdated" and quote not in [source.title, *source.passages]:
+            source, target = target, source
+        matches[status] = (source, target, quote)
+    status = next(s for s in ("conflict", "requires_patch", "requires", "outdated", "compatible", "unknown")
+                  if s in matches)
+    source, target, quote = matches[status]
+    if status == "requires":
+        reason = Text(f"{source.title} 需要 {target.title}。请同时检查版本。", f"{source.title} requires {target.title}. Check versions too.")
+    else:
+        reason = {
+            "conflict": Text("作者明确提示这两个项目不能同时使用。", "The author warns against using these together."),
+            "requires_patch": Text("作者要求两者同用时安装适配补丁。", "The author requires a compatibility patch for this pair."),
+            "outdated": Text("适配声明落后于收录的正式版或作者标注待更新，尚未实机验证。",
+                             "The author's support statement is behind the release or pending an update. Untested in game."),
+            "compatible": Text("仅依据作者声明，未实测存档或加载顺序。", "Author statement only. Saves and load order are untested."),
+            "unknown": Text("没有足够的明确声明，无法确认兼容性。", "Author information is insufficient to establish compatibility."),
+        }[status]
+    evidence = [Evidence(source.title, source.url, quote, source.version, source.updated)] if quote else []
+    return Verdict(status, reason, evidence)
+
+
+def _card(source: Source, excerpt: str, verdict: Verdict) -> Card:
+    return Card(verdict.status, verdict.reason, verdict.evidence, kind=source.kind, key=source.key, title=source.title,
+                url=source.url, author=source.author, updated=source.updated, version=source.version,
+                excerpt=excerpt, requirements=source.requirements)
+
+
+@router.post("/search")
+def search(request: Search, db: Session = Depends(get_db)) -> Results:
+    archive = _archive(db)
+    index = source_store.current(get_settings().model_dir)
+    if not index:
+        raise HTTPException(503, "Warhammer community sources have not been imported.")
+    release = archive.latest.get("main") if archive else None
+    current = release.version if release else ""
+    if request.mod is not None or request.other is not None:
+        keys = [request.mod] + ([request.other] if request.other is not None else [])
+        if (request.kind != "mod" or len(set(keys)) != len(keys)
+                or any(k not in index.sources or index.sources[k].kind != "mod" for k in keys)):
+            raise HTTPException(422, "Choose distinct Workshop items from the collection.")
+        mods = [index.sources[k] for k in keys]
+        verdict = _mod_verdict(mods[0], mods[1] if len(mods) == 2 else None, current)
+        return Results(len(mods), [_card(m, m.passages[0], verdict) for m in mods])
+
+    extra = _terms(archive.index, request.query) if archive and request.kind != "mod" else []
+    matches = index.search(request.kind, request.query, extra)
+    cards = []
+    for source, excerpt in matches[request.offset:request.offset + PAGE_SIZE]:
+        if source.kind == "mod":
+            verdict = _mod_verdict(source, None, current)
+        else:
+            verdict = assess(archive, excerpt, source.version, source.updated)
+            if source.kind == "wiki" and verdict.status == "unknown":
+                verdict = Verdict("reference", Text("社区维护的条目，未确认适用版本。", "Community reference. Version unverified."))
+        cards.append(_card(source, excerpt, verdict))
+    return Results(len(matches), cards)
+
+
+@router.post("/check")
+def check(request: Claim, db: Session = Depends(get_db)) -> Verdict:
+    return assess(_archive(db), request.text, request.version)
+
+
+@router.post("/summary")
+def summary(request: SummarySearch, db: Session = Depends(get_db)) -> source_writer.Summary:
+    if request.kind == "mod" or not request.query:
+        raise HTTPException(422, "Enter a Wiki or guide query.")
+    cards = search(request, db).results
+    if not cards or cards[0].status == "outdated":
+        return source_writer.Summary()
+    passages = [(c.key, c.excerpt) for c in cards if c.status != "outdated"]
+    return source_writer.summarize(request.query, request.language, passages, get_settings())

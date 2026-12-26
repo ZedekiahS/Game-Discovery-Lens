@@ -1,0 +1,37 @@
+[
+  {
+    "key": "digest:1ci4uwt",
+    "title": "New Dwarf Age of Reckoning System Has Major Issues",
+    "url": "https://www.reddit.com/r/totalwar/comments/1ci4uwt/",
+    "author": "r/totalwar",
+    "updated": "",
+    "passages": [
+      "矮人的清算时代每 10 回合结算一次，规划战线时要留意奖励期限。 Each Dwarf Age of Reckoning lasts 10 turns. Plan campaigns around its rewards.",
+      "仇恨目标取决于所有已接触的派系，视野之外的军队也会影响目标。 Grudge targets count all known factions, including their armies outside your line of sight."
+    ],
+    "aliases": ["矮人", "仇恨之书", "清算时代", "复仇时代", "仇恨目标"]
+  },
+  {
+    "key": "digest:1d2fvf1",
+    "title": "Used prestige to create this makeshift defence, could I win this? Any tips?",
+    "url": "https://www.reddit.com/r/totalwar/comments/1d2fvf1/",
+    "author": "r/totalwar",
+    "updated": "",
+    "passages": [
+      "让远程单位反复离开再靠上路障，每次可以补充约 10% 弹药。 Redock missile troops on a barricade repeatedly to recover about 10% ammunition each time."
+    ],
+    "aliases": ["守城", "路障", "补充弹药"]
+  },
+  {
+    "key": "digest:2769194941",
+    "title": "Ultimate Guide - Essentials for All Campaigns",
+    "author": "MinMaxRex",
+    "updated": "2022-04-12",
+    "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=2769194941",
+    "passages": [
+      "攻城时可先让领主下马以便登墙，野战时再装备坐骑。 Dismount a lord to climb walls during a siege and remount for field battles.",
+      "按职责给英雄起名，按名称排序后就能分组处理行动。 Name heroes by role to group similar tasks when sorting by name."
+    ],
+    "aliases": ["领主", "坐骑", "英雄", "攻城"]
+  }
+]
