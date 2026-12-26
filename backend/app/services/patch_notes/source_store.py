@@ -26,6 +26,7 @@ FILENAME = "warhammer-community.npz"
 KINDS = ("wiki", "guide", "mod")
 DOMAINS = {"steamcommunity.com", "totalwarwarhammer.fandom.com", "www.reddit.com", "2d4chan.org"}
 FILLER = set(tokens("what when how who where is are can does did should the a of to on at in an and for this that it"))
+MIN_COSINE = 0.55
 
 
 def documents(sources: list[Source]) -> list[tuple[Source, str]]:
@@ -100,6 +101,8 @@ class CommunityIndex:
             return [(s, s.passages[0]) for s in self.sources.values() if included(s)]
         words = [word for word in tokens(" ".join([query, *extra])) if word not in FILLER]
         eligible = [i for i, (s, _) in enumerate(self.docs) if included(s)]
+        named_articles = {s.key for s in self.sources.values()
+                          if included(s) and reference.named(query, [s.title, *s.aliases])} if self.profiled else set()
         allowed = set(eligible)
         lexical = [i for i in self.keywords.ranking(words) if i in allowed]
         scores: dict[int, float] = defaultdict(float)
@@ -109,9 +112,15 @@ class CommunityIndex:
             questions = [query, " ".join(extra)] if extra else [query]
             cosines = (self.vectors[eligible] @ self.embedder.encode(questions).T).max(axis=1)
             for rank, pos in enumerate(np.argsort(-cosines, kind="stable")):
-                if cosines[pos] < 0.55:
+                if cosines[pos] < MIN_COSINE:
                     break
-                scores[eligible[pos]] += 1 / (RRF_K + rank)
+                i = eligible[pos]
+                # Once the question identifies an article, a weak vector match
+                # just over the recall threshold should not displace its lead.
+                weight = 1.0
+                if self.docs[i][0].key in named_articles:
+                    weight = min(1.0, (float(cosines[pos]) - MIN_COSINE) / 0.1)
+                scores[i] += weight / (RRF_K + rank)
         # A title or a Chinese alias locates the article. Rank the actual
         # passage separately so a repeated heading cannot bury the answer.
         duration = re.search(r"多少回合|几个回合|多久|how long|how many turns", query, re.I)
@@ -130,14 +139,13 @@ class CommunityIndex:
                 scores[i] += 0.008 * len(set(words).intersection(tokens(passage)))
         if self.profiled:
             attributes = reference.attributes(query)
-            named_articles = {s.key for s in self.sources.values()
-                              if included(s) and reference.named(query, [s.title, *s.aliases])}
             for i in scores:
                 source, text = self.docs[i]
                 if source.key in named_articles:
                     scores[i] += 0.09
-                    if source.author != NOTES and text == source.passages[0]:
-                        # A translated item name can match every section equally.
+                    if source.author != NOTES and text == source.passages[0] and re.search(r"[\u4e00-\u9fff]", query):
+                        # Only translated queries need a lead bonus. English detail
+                        # terms already distinguish sections of the original text.
                         scores[i] += 0.012
                 if text.startswith(("Bugs —", "Trivia —")) and not re.search(r"bug|glitch|trivia|漏洞|趣闻", query, re.I):
                     scores[i] -= 0.035

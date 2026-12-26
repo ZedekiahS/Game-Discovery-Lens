@@ -9,8 +9,9 @@ _ATTRIBUTES = [
     (r"几级|多少级|what level", r"\d+\s*级|level\s*\d"),
     (r"how much energy|储能|多少能量", r"\d\s*[kmg]?j\b|焦耳"),
     (r"功率|千瓦|兆瓦|瓦特|how much power", r"\d\s*[kmg]?w\b|千瓦|兆瓦|瓦特"),
-    (r"多久|多长时间|几天|多少分钟|how long|how many (?:in-game )?(?:days|minutes|seconds)",
-     r"\d[\d, ]*(?:天|秒|分|小时|days?|minutes?|seconds?|hours?|[dhms]\b)"),
+    (r"多久|多长时间|几天|多少分钟|how long|how often|how many (?:in-game )?(?:days|minutes|seconds)",
+     r"\d[\d, ]*(?:天|秒|分|小时|周|days?|minutes?|seconds?|hours?|weeks?|[dhms]\b)"
+     r"|每(?:天|日|周|月|星期)|\b(?:daily|weekly|monthly|(?:every|per|once a) (?:day|week|month))\b"),
     (r"多少钱|多少金|花费|售价|price|how much does .*cost", r"\d\s*(?:金|g\b|coins?)|price|cost|售价"),
     (r"百分之|百分比|几成|percent", r"%|％|百分之"),
     (r"(?:what|which) size|尺寸|长宽|几乘几",
@@ -19,8 +20,8 @@ _ATTRIBUTES = [
     (r"友谊|好感|friendship", r"友谊|好感|friendship"),
     (r"比例|ratio\b", r"比例|均分|比\s*\d|\d\s*[:/]\s*\d|equally|ratio\b"),
     (r"每秒|per second", r"每秒|per second|/s\b|a second"),
-    (r"倍率|几倍|multiplier", r"倍|multiplier|\d\s*[×x]"),
-    (r"多少格|几格|how many tiles", r"\d\s*(?:格|tiles?)"),
+    (r"倍率|几倍|multiplier", r"倍|multiplier|\d\s*[×x]|\b(?:double|twice|triple)\b"),
+    (r"多少格|几格|how many (?:tiles|slots)", r"\d\s*(?:(?:个)?(?:存储|储物)?格|tiles?|slots?)"),
 ]
 
 

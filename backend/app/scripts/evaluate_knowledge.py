@@ -37,7 +37,10 @@ def targets(questions: list[dict]) -> dict[str, str]:
             # Upstream text stays outside Git. Pin the reviewed paragraph, not just an item name.
             for pattern in q["patterns"]:
                 re.compile(pattern, re.I)
-            anchors[q["id"]] = passages[q["id"]]["sha256"]
+            digest = q.get("sha256") or passages[q["id"]]["sha256"]
+            if not re.fullmatch(r"[a-f0-9]{64}", digest):
+                raise ValueError(f"{q['id']}: invalid paragraph hash")
+            anchors[q["id"]] = digest
             continue
         evidence = articles[q["key"]][q["passage"] - 1]
         if not q["patterns"] or not all(re.search(p, evidence, re.I) for p in q["patterns"]):

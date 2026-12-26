@@ -60,6 +60,64 @@ With local `deepseek-r1:14b`, the [36 fixed cases](../tests/fixtures/knowledge-q
 
 Scoring requires the expected fresh article and paragraph, a verbatim quote inside that paragraph and all specified facts in both quote and answer. Empty responses count only for unsupported questions. Transport errors abort the run. On the expanded indexes 25 of the 28 original correct answers were extracts, 3 were generated. Of the 9 additional correct answers, 3 were extracts and 6 were generated. W09 retrieved a passage about tree stumps instead of the entrance to the Secret Woods and returned no answer. These are small development sets used to tune retrieval. Pattern checks can miss semantic errors and cannot establish general accuracy or model-only accuracy.
 
+### Local DeepSeek generation evaluation
+
+The suite now has **94 questions**. The existing 46 cases remain regression checks. The [20 development cases](../tests/fixtures/knowledge-dev-v7.json) and the [28 blind cases](../tests/fixtures/knowledge-holdout-v7.json) use disjoint sets of target articles. The blind questions were written independently against stored sources. Retrieval, prompts and grading were frozen before opening the blind results. Treat this set as regression data for future work. Future independent measurements need fresh questions.
+
+The generation runner calls the local sentence writer directly. Neither an automatic excerpt nor a fallback can earn points. The writer chooses a sentence and produces an answer or leaves the text empty. A server-side check binds the citation to the chosen sentence. The model sometimes reproduces it exactly. Those cases are counted separately in the output. A provider error stops the experiment.
+
+- **Fixed evidence** isolates generation. Supply the reviewed paragraph for each supported case. Supply a real retrieved distractor for each unsupported question. Replay the same cards from the baseline file for the candidate. Fingerprints check article, question, requested language and paragraph identity. The model receives no expected answers, patterns or sentence labels identifying which sentence is correct.
+- **Retrieved evidence** feeds the highest-ranked passage from each version into the same generation-only path. It measures the effect of ranking errors. The regular UI can additionally choose a short source excerpt.
+- **Automatic grading** requires the expected fresh paragraph, a cited substring and all expected facts in both answer and quote. Abstention on a supported case scores zero. An unsupported case earns credit only for an empty response. This rule can reject correct alternative evidence and accept a reversal of meaning.
+
+Runs used the same local `deepseek-r1:14b`, temperature 0, same two community indexes and V6 baseline `a177fad`. The fixed blind set SHA-256 with LF endings is `99101443c4908428df670589aceef94188132c797d141dc07d7b6726daec8b72`. All 28 fixed input fingerprints matched across versions.
+
+| Automatic check | V6 | V7 |
+| --- | ---: | ---: |
+| Development, fixed evidence | 7/16 | 15/16 |
+| Blind, fixed evidence | 19/24 | 24/24 |
+| Of those passes, model repeated the quote verbatim | 9 | 6 |
+| Blind, fixed distractors left unanswered | 4/4 | 3/4 |
+| Blind, target paragraph ranked first | 20/24 | 17/24 |
+| Blind, retrieved evidence | 15/24 | 17/24 |
+| Blind, retrieved distractors left unanswered | 4/4 | 4/4 |
+
+The old API regression sets scored 27/28 on bilingual facts, 8/8 on abstentions and 10/10 on Wiki facts. K06 correctly identified regular rail signals, but the answer omitted the word “exit” required by the original pattern. The regular UI uses a mix of excerpts and model outputs. W09 now cites the entrance paragraph in Secret Woods and answers that at least a Steel Axe is required. A weak vector match just above the general recall cutoff no longer overrides the lead paragraph of an explicitly named article.
+
+#### Answer and citation review
+
+A separate reading of each answer and its cited sentence required a correct answer, no material false addition and evidence that actually supports the requested fact. An alternative passage could qualify. The original automatic scores and all question patterns were left unchanged.
+
+| Blind review | V6 | V7 |
+| --- | ---: | ---: |
+| Fixed evidence | 18/24 (75.0%) | 23/24 (95.8%) |
+| Retrieved evidence | 15/24 (62.5%) | 18/24 (75.0%) |
+
+- With fixed evidence V6 missed H05, H06, H17, H18, H22 and H24. H17 added an incorrect location. H24 cited a farm to support an answer about a mountain lake. H25 correctly gave six hours despite a Chinese classifier missing from the pattern.
+- V7 missed H02 by reversing the reason for hiding settings. On the separate negative set H28 confused a purchase price with a weekly rental fee. This is a decline in abstention on fixed distractors.
+- With retrieval V6 also missed H11, H15 and H20. V7 missed H02, H06, H10, H15, H18 and H20. H15 cited a condition on accumulating mastery points instead of the entrance requirement. H08 and H11 were supported by other passages. The lower first-passage hit rate is a remaining retrieval limitation. These results were recorded after the freeze and did not drive prompt changes.
+
+#### Reproducing a run
+
+Run the benchmark from the repository root with an initialized local API stack, a configured local model and a built backend image. Use fresh output filenames. Raw logs include Wiki excerpts and stay in the ignored model directory.
+
+```powershell
+New-Item -ItemType Directory -Force backend/.models/evaluation | Out-Null
+$run = @("compose", "run", "--rm", "--no-deps", "-T",
+    "-v", "${PWD}/tests/fixtures:/workspace/tests/fixtures:ro",
+    "-v", "${PWD}/backend/app/scripts:/workspace/backend/app/scripts:ro",
+    "-v", "${PWD}/backend/.models/evaluation:/eval",
+    "backend", "python", "-m", "app.scripts.evaluate_generation",
+    "--fixture", "../tests/fixtures/knowledge-holdout-v7.json")
+docker @run --save /eval/fixed.jsonl
+docker @run --mode retrieved --save /eval/retrieved.jsonl
+docker @run --score /eval/fixed.jsonl
+# After building a different candidate with the same local model
+docker @run --replay /eval/fixed.jsonl --save /eval/paired.jsonl
+```
+
+The script mount allows the same evaluator to run against the previous backend image before rebuilding. Replace `holdout` with `dev` for tuning. These are small bilingual samples from two games. Do not extrapolate to other games or arbitrary queries.
+
 ## Warhammer III
 
 On an existing installation, run the following commands from the repository root. The optional `--include-details` flag follows supported links from Steam to Creative Assembly's own release articles. Without it, the import uses Steam alone. Unavailable articles are logged and earlier copies are kept.
