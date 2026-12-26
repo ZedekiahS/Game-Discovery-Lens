@@ -18,6 +18,7 @@ class Source:
     aliases: list[str] = field(default_factory=list)
     requirements: dict[str, str] = field(default_factory=dict)
     stale: bool = False
+    snapshot_date: str = ""
 
     @property
     def has_body(self) -> bool:

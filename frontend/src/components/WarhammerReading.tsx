@@ -2,7 +2,7 @@ import { ArrowUpRight, BookOpen, RefreshCw } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useSourceRequest } from "../hooks/useSourceRequest";
 import { useI18n } from "../i18n";
-import { readPassages, SOURCE_PAGE_SIZE, type SourceCard, type SyncStatus } from "../services/warhammerSources";
+import { readPassages, SOURCE_PAGE_SIZE, type SourceCard, type SyncStatus, type WikiSync } from "../services/warhammerSources";
 import { Verdict } from "./WarhammerChecks";
 import { ErrorNotice } from "./ui";
 
@@ -31,6 +31,22 @@ export function RefreshStatus({ sync }: { sync: SyncStatus }) {
     })}
     {!automatic && <code>docker compose --profile warhammer up -d --build warhammer-sync</code>}
   </details>;
+}
+
+export function WikiCoverage({ coverage, failed }: { coverage: WikiSync; failed?: boolean }) {
+  const { t } = useI18n();
+  const { configured, fresh, cached, missing, notes, license } = coverage;
+  const version = /^https:\/\/creativecommons\.org\/licenses\/by-nc-sa\/(3\.0|4\.0)\/$/.exec(license)?.[1];
+  return <div className="wiki-coverage" role="status">
+    <strong>{failed ? t("Wiki & guides · last saved", "Wiki 与攻略 · 上次收录") : t("Wiki & guides", "Wiki 与攻略")}</strong>
+    {configured > 0 && <span>{t(`${fresh} of ${configured} pages verified`, `已核实 ${fresh} / ${configured} 页`)}</span>}
+      {coverage.snapshot && <span>{t("Offline snapshot", "离线快照")} · {coverage.snapshot}</span>}
+    {cached > 0 && <span className="wiki-warning">{t(`${cached} cached`, `沿用缓存 ${cached} 页`)}</span>}
+    {missing > 0 && <span className="wiki-warning">{t(`${missing} unavailable`, `暂缺 ${missing} 页`)}</span>}
+    {notes > 0 && <span>{t(`${notes} bilingual notes`, `双语整理 ${notes} 条`)}</span>}
+    {version && fresh + cached > 0 && <a href={license} target="_blank" rel="noreferrer">
+      {t("Wiki excerpts", "Wiki 摘录")} · CC BY-NC-SA {version}</a>}
+  </div>;
 }
 
 export function BodyReader({ card, appId }: { card: SourceCard; appId?: number }) {

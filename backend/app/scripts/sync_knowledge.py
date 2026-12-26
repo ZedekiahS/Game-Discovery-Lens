@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 from app.config import get_settings
 from app.db.database import SessionLocal
@@ -16,7 +17,8 @@ from app.services.patch_notes.store import GAMES, PatchGame
 def refresh_sources(directory: str, game: PatchGame) -> list[str]:
     snapshot = source_store.current(directory, app_id=game.app_id, threads=2)
     warnings = []
-    sources = fetch_sources(game.app_id, snapshot.sources if snapshot else {}, warnings)
+    sources = fetch_sources(game.app_id, snapshot.sources if snapshot else {}, warnings,
+                            cache_dir=Path(directory) / "wiki-cache" / str(game.app_id))
     source_store.save(directory, sources, local_embedder(directory, threads=2), snapshot, app_id=game.app_id)
     print(f"{game.name}: published {len(sources)} articles, {sum(len(s.passages) for s in sources)} passages.")
     return sorted(set(warnings))

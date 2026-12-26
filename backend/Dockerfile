@@ -5,6 +5,9 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /workspace/backend
 
+# Read the licensed Stardew Wiki snapshot as a stream, without unpacking the archive.
+RUN apt-get update && apt-get install -y --no-install-recommends zstd && apt-get clean
+
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -r requirements.txt
 

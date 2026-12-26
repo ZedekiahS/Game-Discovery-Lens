@@ -14,8 +14,10 @@ from urllib.parse import urlsplit
 import numpy as np
 
 from app.services.embeddings import DIMENSIONS, Embedder, local_embedder
+from app.services.patch_notes import reference
 from app.services.patch_notes.index import Keywords, RRF_K
 from app.services.patch_notes.knowledge import PROFILES
+from app.services.patch_notes.knowledge_import import NOTES
 from app.services.patch_notes.source_types import Source, SourceKind
 from app.services.patch_notes.tokens import tokens
 from app.services.patch_notes.warhammer_import import APP_ID as WARHAMMER_ID
@@ -79,7 +81,9 @@ def save(model_dir: str, sources: list[Source], embedder: Embedder | None,
 
 
 class CommunityIndex:
-    def __init__(self, sources: list[Source], synced_at: str, vectors: np.ndarray, embedder: Embedder | None):
+    def __init__(self, sources: list[Source], synced_at: str, vectors: np.ndarray, embedder: Embedder | None,
+                 *, app_id: int = WARHAMMER_ID):
+        self.profiled = app_id in PROFILES
         self.sources = {s.key: s for s in sources}
         self.synced_at = synced_at
         self.docs = documents(sources)
@@ -124,10 +128,33 @@ class CommunityIndex:
                 if duration and re.search(r"\d+\s*(?:turns?\b|回合)", passage, re.I):
                     scores[i] += 0.024
                 scores[i] += 0.008 * len(set(words).intersection(tokens(passage)))
+        if self.profiled:
+            attributes = reference.attributes(query)
+            named_articles = {s.key for s in self.sources.values()
+                              if included(s) and reference.named(query, [s.title, *s.aliases])}
+            for i in scores:
+                source, text = self.docs[i]
+                if source.key in named_articles:
+                    scores[i] += 0.09
+                    if source.author != NOTES and text == source.passages[0]:
+                        # A translated item name can match every section equally.
+                        scores[i] += 0.012
+                if text.startswith(("Bugs —", "Trivia —")) and not re.search(r"bug|glitch|trivia|漏洞|趣闻", query, re.I):
+                    scores[i] -= 0.035
+                if source.stale:
+                    scores[i] -= 0.025
+                if attributes:
+                    scores[i] += 0.04 if reference.supports(attributes, text) else -0.04
+                if source.author == NOTES and (not named_articles or source.key in named_articles):
+                    terms = reference.overlap(query, [source.title, *source.aliases], text)
+                    if terms or (attributes and reference.supports(attributes, text)):
+                        scores[i] += 0.035 + min(terms, 3) * 0.012
         matches = {}
         for i in sorted(scores, key=lambda i: -scores[i]):
             s, passage = self.docs[i]
             matches.setdefault(s.key, (s, passage))
+        if self.profiled:
+            return list(matches.values())
         # Generic words like "turn" also match dozens of unrelated factions.
         # Prefer an exact multiword mechanic or an explicit item name when present.
         named = [term.casefold() for term in extra if " " in term]
@@ -159,7 +186,7 @@ def _open(path: Path, modified: int, threads: int, app_id: int) -> CommunityInde
     embedder = local_embedder(str(path.parent), threads=threads) if header["model"] else None
     if embedder and (embedder.name != header["model"] or len(vectors) != sum(len(s.passages) for s in sources)):
         embedder = None
-    return CommunityIndex(sources, header["syncedAt"], vectors, embedder)
+    return CommunityIndex(sources, header["syncedAt"], vectors, embedder, app_id=app_id)
 
 
 def current(model_dir: str, *, threads: int = 0, app_id: int = WARHAMMER_ID) -> CommunityIndex | None:

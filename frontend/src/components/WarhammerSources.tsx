@@ -8,7 +8,7 @@ import {
   type SourceCard, type SourceKind, type SourceSearch, type SourceStatus, type SourceSummary,
 } from "../services/warhammerSources";
 import { GuideCheck, ModComparison, Verdict } from "./WarhammerChecks";
-import { BodyReader, RefreshStatus } from "./WarhammerReading";
+import { BodyReader, RefreshStatus, WikiCoverage } from "./WarhammerReading";
 import { ErrorNotice } from "./ui";
 import "./warhammer-sources.css";
 
@@ -64,7 +64,8 @@ export function KnowledgeSources({ game, search }: Collection) {
       </dl>}
     </header>
     {data?.sync && <RefreshStatus sync={data.sync} />}
-    {data?.sync?.warnings.includes("wiki") && <p className="supporting-note" role="status">
+    {data?.wikiSync ? <WikiCoverage coverage={data.wikiSync} failed={data.sync?.community?.failed} />
+      : data?.sync?.warnings.includes("wiki") && <p className="supporting-note" role="status">
       {t("The Wiki refresh was incomplete. Previously saved entries are marked as cached.",
         "本次 Wiki 更新不完整，沿用上次资料的条目已标明缓存。")}</p>}
     {pending ? <p role="status" className="patch-loading">{t("Loading sources…", "正在加载资料…")}</p>
@@ -124,7 +125,7 @@ function SourceBrowser({ game, search, status }: Collection & { status: SourceSt
       <p className="supporting-note source-credit">2d4chan · {" "}
         <a className="patch-source" href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 3.0</a>
         {t(" · Selected tactics, split into passages. Check original revision dates.", " · 阵营攻略节选并分段，请留意修订日期。")}</p>}
-    {data?.results.some((card) => card.author.includes("CC BY-NC-SA 3.0") && !card.url.startsWith("https://2d4chan.org/")) &&
+    {!status.wikiSync && data?.results.some((card) => card.author.includes("CC BY-NC-SA 3.0") && !card.url.startsWith("https://2d4chan.org/")) &&
       <p className="supporting-note source-credit">{game.name} Wiki · {" "}
         <a className="patch-source" href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 3.0</a>
         {t(" · Wiki excerpts split into passages. Noncommercial use with attribution and share-alike.", " · Wiki 摘录已分段，须署名、非商业使用并以相同方式共享。")}</p>}
@@ -148,7 +149,7 @@ function SourceBrowser({ game, search, status }: Collection & { status: SourceSt
         </div>}
         {status.summaries && kind !== "mod" && query && (data.results[0].status === "outdated"
           ? <p className="patch-summary-status">{t("The top passage is outdated. Check the patch evidence below.", "首条资料已过时，已暂停生成总结。请查看下方官方补丁依据。")}</p>
-          : <SourceOverview key={language} search={search} results={data.results} />)}
+          : <SourceOverview key={language} search={search} results={data.results} directAnswers={!!status.wikiSync} />)}
         <div className="source-grid">
           {data.results.map((card) => <Entry key={card.key} appId={appId} card={card} comparing={comparing} />)}
         </div>
@@ -189,23 +190,36 @@ function Entry({ appId, card, comparing }: { appId?: number; card: SourceCard; c
   </article>;
 }
 
-function SourceOverview({ search, results }: { search: SourceSearch; results: SourceCard[] }) {
+function SourceOverview({ search, results, directAnswers }: { search: SourceSearch; results: SourceCard[]; directAnswers: boolean }) {
   const { language, t } = useI18n();
   const { data, pending, error, run } = useSourceRequest<SourceSummary>();
   const generate = () => run((signal) => summarizeSources(search, language, signal));
   const cited = results.find((card) => card.key === data?.key);
-  if (pending) return <p className="patch-summary-status" role="status">{t("Local DeepSeek is summarizing the entries…", "本地 DeepSeek 正在整理资料，可先阅读下方原文。")}</p>;
-  if (cited && data?.text?.trim() && data.quote?.trim() && cited.excerpt.includes(data.quote)) return <aside className="patch-summary" role="status">
-    <strong>{t("Local DeepSeek summary", "本地 DeepSeek 总结")}</strong>
-    <p>{data.text}</p>
-    {cited.key.startsWith("digest:") ? <div className="source-excerpt"><strong>{t("Community digest", "社区观点摘编")}</strong> {data.quote}</div>
-      : cited.author.startsWith("Game Discovery Lens") ? <p className="source-excerpt"><strong>{t("Bilingual notes", "双语整理")}</strong> {data.quote}</p>
-      : <blockquote className="source-excerpt">{data.quote}</blockquote>}
-    <a href={cited.url} target="_blank" rel="noreferrer">{cited.title} <ArrowUpRight size={13} aria-hidden="true" /></a>
-  </aside>;
+  if (pending) return <p className="patch-summary-status" role="status">
+    {directAnswers ? t("Checking the sources…", "正在核对资料…")
+      : t("Local DeepSeek is summarizing the entries…", "本地 DeepSeek 正在整理资料，可先阅读下方原文。")}
+  </p>;
+  if (cited && data?.text?.trim() && data.quote?.trim() && cited.excerpt.includes(data.quote)) {
+    const direct = data.method === "extractive";
+    const notes = cited.author.startsWith("Game Discovery Lens");
+    return <aside className="patch-summary" role="status">
+      <strong>{direct ? (notes ? t("From bilingual notes", "摘自双语整理") : t("Source excerpt", "原文摘录"))
+        : t("Local DeepSeek summary", "本地 DeepSeek 总结")}</strong>
+      <p>{direct ? data.quote : data.text}</p>
+      {!direct && data.text.trim() !== data.quote.trim() && (
+        cited.key.startsWith("digest:") ? <div className="source-excerpt"><strong>{t("Community digest", "社区观点摘编")}</strong> {data.quote}</div>
+          : notes ? <p className="source-excerpt"><strong>{t("Bilingual notes", "双语整理")}</strong> {data.quote}</p>
+          : <blockquote className="source-excerpt">{data.quote}</blockquote>
+      )}
+      <a href={cited.url} target="_blank" rel="noreferrer">{cited.title} <ArrowUpRight size={13} aria-hidden="true" /></a>
+    </aside>;
+  }
   return <div className="patch-summary-status">
-    {(error || data) && <span role="status">{t("No summary with a matching quote is available. Read the sources below.", "暂时没有能与引文对应的总结，仍可查看下方资料。")}</span>}
+    {(error || data) && <span role="status">{directAnswers
+      ? t("No verified answer is available. Check the sources below.", "暂时没有可核实的回答，请查看下方资料。")
+      : t("No summary with a matching quote is available. Read the sources below.", "暂时没有能与引文对应的总结，仍可查看下方资料。")}</span>}
     <button type="button" className="ghost-button" onClick={generate}><Sparkles size={15} aria-hidden="true" />
-      {error || data ? t("Retry summary", "重试总结") : t("Summarize with local DeepSeek", "用本地 DeepSeek 总结")}</button>
+      {directAnswers ? t("Answer from sources", "从资料中回答")
+        : error || data ? t("Retry summary", "重试总结") : t("Summarize with local DeepSeek", "用本地 DeepSeek 总结")}</button>
   </div>;
 }

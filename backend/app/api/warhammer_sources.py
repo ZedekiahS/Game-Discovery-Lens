@@ -1,7 +1,7 @@
 """Community references are never included in the official patch archive."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -14,6 +14,7 @@ from app.services.patch_notes import source_store, source_writer, sync_state, wr
 from app.services.patch_notes.answer import Answerer
 from app.services.patch_notes.freshness import Evidence, Verdict, assess
 from app.services.patch_notes.knowledge import PROFILES
+from app.services.patch_notes.knowledge_import import coverage
 from app.services.patch_notes.phrases import Text
 from app.services.patch_notes.source_types import Source, SourceKind
 from app.services.patch_notes.store import GAMES, WARHAMMER, current_answerer
@@ -97,7 +98,8 @@ def status(db: Session = Depends(get_db), app_id: int = Query(WARHAMMER.app_id, 
         "guideBodies": sum(s.kind == "guide" and s.has_body for s in sources),
         "guidePassages": sum(len(s.passages) for s in sources if s.kind == "guide" and s.has_body),
         "sync": sync_state.status(settings.model_dir, app_id),
-        "summaries": writer.local_enabled(settings),
+        "summaries": app_id in PROFILES or writer.local_enabled(settings),
+        **({"wikiSync": coverage(app_id, sources)} if app_id in PROFILES else {}),
         "mods": [{"key": s.key, "title": s.title, "aliases": s.aliases} for s in sources if s.kind == "mod"],
     }
 
@@ -198,11 +200,16 @@ def check(request: Claim, db: Session = Depends(get_db)) -> Verdict:
 
 
 @router.post("/summary")
-def summary(request: SummarySearch, db: Session = Depends(get_db)) -> source_writer.Summary:
+def summary(request: SummarySearch, db: Session = Depends(get_db)) -> dict:
     if request.kind == "mod" or not request.query:
         raise HTTPException(422, "Enter a Wiki or guide query.")
     cards = search(request, db).results
-    if not cards or cards[0].status == "outdated":
-        return source_writer.Summary()
+    if not cards or cards[0].status == "outdated" or (request.app_id in PROFILES and cards[0].stale):
+        return asdict(source_writer.Summary())
+    if request.app_id in PROFILES:
+        answer, method = source_writer.answer(request.app_id, request.query, request.language,
+                                              [c for c in cards if c.status != "outdated" and not c.stale],
+                                              get_settings())
+        return {**asdict(answer), "method": method}
     passages = [(c.key, c.excerpt) for c in cards if c.status != "outdated" and not c.stale]
-    return source_writer.summarize(request.query, request.language, passages, get_settings())
+    return asdict(source_writer.summarize(request.query, request.language, passages, get_settings()))

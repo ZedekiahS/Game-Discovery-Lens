@@ -11,6 +11,10 @@
 .wh-refresh summary span, .wh-refresh summary strong { margin-left: 12px; color: var(--muted); }
 .wh-refresh strong, .wh-refresh summary strong { color: var(--amber); }
 .wh-refresh p { margin: 6px 0; }
+.wiki-coverage { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: -6px 0 18px; color: var(--muted); font-size: 13px; line-height: 1.65; font-variant-numeric: tabular-nums; }
+.wiki-coverage strong { color: var(--ink); }
+.wiki-coverage .wiki-warning { color: var(--amber); }
+.wiki-coverage a { color: var(--cyan); }
 .wh-filter, .wh-patches, .wh-reader-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; color: var(--muted); font-size: 13px; }
 .wh-filter { margin-top: 10px; }
 .wh-filter a { text-decoration: none; padding: 8px 12px; border-radius: 6px; color: var(--muted); }

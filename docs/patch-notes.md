@@ -16,11 +16,49 @@ The worker imports the two new games on first start, then checks Steam announcem
 | Game | Try in official announcements | Wiki and guides |
 | --- | --- | --- |
 | [Factorio](http://localhost:5173/#player/patches?appId=427520) | What changed in the pipe GUI in 2.1.25? | [Factorio Wiki](https://wiki.factorio.com/) contributors, [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). The importer checks revision IDs, removes markup, excludes history sections and splits articles into cited passages. Bilingual editorial notes link to the corresponding revision. |
-| [Stardew Valley](http://localhost:5173/#player/patches?appId=413150) | What changed for legendary fish pond roe in 1.6.15? | Selected bilingual explanations with revision links to the [Stardew Valley Wiki](https://stardewvalleywiki.com/). The Wiki API returned HTTP 403 during setup. Changes to this selection require updating the notes file. |
+| [Stardew Valley](http://localhost:5173/#player/patches?appId=413150) | What changed for legendary fish pond roe in 1.6.15? | Selected [Stardew Valley Wiki](https://stardewvalleywiki.com/) articles from a licensed offline release, with revision links, Chinese aliases and bilingual notes. |
 
 Add a game with a compatible Steam feed by extending [knowledge-games.json](../catalog/patch-notes/knowledge-games.json) and adding a [source list](../catalog/patch-notes/knowledge/) named for its numeric Steam app ID. Include the allowed HTTPS domains, release title expression (version in capture group 1), beta expression, English terms with Chinese aliases and bilingual examples. A source list provides Wiki entries and guides, with optional revision-pinned MediaWiki import for sites using the supported format and license. Verify new title patterns and example questions against the actual feed before enabling a profile.
 
 The API accepts `appId` in the query string for status and in the JSON body for search, reading, claim checks and summaries. Omitting it keeps the original defaults. New games use the existing local DeepSeek settings. Only retrieved passages enter the summary prompt. The server attaches the selected source and original excerpt. A later stable release mentioning the subject triggers a review hint. A version match alone cannot validate the advice.
+
+### Wiki synchronization
+
+The local import on 2026-12-25 contained 365 sources and 2,834 passages.
+
+| Game | Imported pages | Bilingual notes | Wiki / guides including notes | Indexed passages |
+| --- | ---: | ---: | ---: | ---: |
+| Factorio | 103 | 24 | 102 / 25 | 1,083 |
+| Stardew Valley | 215 | 23 | 147 / 91 | 1,751 |
+
+- Factorio checks the license and current revision in batches of 25. Each changed page is fetched by revision. A failed page can keep its previous version with a cache warning. Network failures or throttling stop further requests for this run.
+- Stardew Valley follows the mirror's [release manifest](https://github.com/cristinakity/offline-stardew-valley-wiki/blob/master/content-lock.json) daily. The upstream site required interactive verification. The tested [release](https://github.com/cristinakity/offline-stardew-valley-wiki/releases/tag/v2.0.0) contains a **2026-08-11** snapshot. Verified means checked against this snapshot. Changes on the live site can take longer to arrive. The first download is about 675 MB. The worker uses the Debian `zstd` executable to stream a SHA-256-verified archive and reads only selected English articles. It checks each revision link, date and license. An unchanged publication reuses indexed articles.
+- For a predownloaded Stardew archive, place the publisher's `content-lock.json` and the corresponding `wiki-content-*.tar.zst` together in `/models/wiki-cache/413150/` inside the shared volume. If the public manifest cannot be checked on first use, offline entries are labeled cached. A previous successful index takes precedence. The UI reports unavailable pages separately from notes and shows the snapshot date.
+- Both imports keep plain-text excerpts, titles, edit dates, contributor credits and links to the underlying revisions. See [Official Factorio Wiki attribution](https://wiki.factorio.com/Factorio:Copyrights), [Stardew content terms](https://github.com/cristinakity/offline-stardew-valley-wiki/blob/master/CONTENT-LICENSE.md) and [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Respect attribution, noncommercial use and share-alike terms when reusing the material. The archives, extracted articles, vectors and raw response logs stay outside Git.
+
+### Community answer evaluation
+
+Search combines keyword and multilingual vector ranks. Complete item names and evidence for the requested property help separate similar passages. A short matching excerpt can answer a factual question directly. Other requests use local DeepSeek on the leading eligible passage, with server-side checks on sentence identity, numbers and units. A well-matched bilingual note can also serve as a fallback. The UI labels extracts and generated answers separately. Stale or outdated leading evidence does not produce an answer.
+
+On the host, from `backend` with the Python environment active and the local API running, use a **new** output filename for each run.
+
+```powershell
+python -m app.scripts.evaluate_knowledge --save .models/notes-v6.jsonl
+python -m app.scripts.evaluate_knowledge --score .models/notes-v6.jsonl
+python -m app.scripts.evaluate_knowledge --fixture ../tests/fixtures/knowledge-wiki-questions.json --save .models/wiki-v6.jsonl
+```
+
+With local `deepseek-r1:14b`, the [36 fixed cases](../tests/fixtures/knowledge-questions.json) cover 28 answerable bilingual questions and 8 unsupported requests. The first two rows use identical V5 indexes with 23 notes. The [10 additional Wiki questions](../tests/fixtures/knowledge-wiki-questions.json) test newly imported texts. Their [reviewed paragraph hashes](../tests/fixtures/knowledge-wiki-passages.json) pin the target passages without publishing article text. If the source changes, review mismatches before comparing scores.
+
+| Run | Target at rank 1 | Target in top 3 | Correct facts with citation | Unsupported left empty |
+| --- | ---: | ---: | ---: | ---: |
+| V5 (`6c2764c`), original indexes | 26/28 | 26/28 | 13/28 | 8/8 |
+| V6, original indexes | 28/28 | 28/28 | 28/28 | 8/8 |
+| V6, expanded indexes | 28/28 | 28/28 | 28/28 | 8/8 |
+| Additional Wiki questions, first expanded trial | 5/10 | 6/10 | 3/10 | — |
+| Additional Wiki questions, final expanded trial | 9/10 | 9/10 | 9/10 | — |
+
+Scoring requires the expected fresh article and paragraph, a verbatim quote inside that paragraph and all specified facts in both quote and answer. Empty responses count only for unsupported questions. Transport errors abort the run. On the expanded indexes 25 of the 28 original correct answers were extracts, 3 were generated. Of the 9 additional correct answers, 3 were extracts and 6 were generated. W09 retrieved a passage about tree stumps instead of the entrance to the Secret Woods and returned no answer. These are small development sets used to tune retrieval. Pattern checks can miss semantic errors and cannot establish general accuracy or model-only accuracy.
 
 ## Warhammer III
 

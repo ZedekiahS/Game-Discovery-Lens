@@ -1,0 +1,12 @@
+[
+  {"id":"W01","appId":427520,"kind":"wiki","query":"What is the fuel-to-heat efficiency of a heating tower in Space Age?","language":"en","key":"wiki:427520:heating-tower","patterns":["(?<!\\d)250\\s*%|2\\.5\\s*(?:times|[x×])"]},
+  {"id":"W02","appId":427520,"kind":"wiki","query":"What size square does a beacon cover when transmitting module effects?","language":"en","key":"wiki:427520:beacon","patterns":["(?<!\\d)9\\s*(?:×|x|by)\\s*9(?!\\d)"]},
+  {"id":"W03","appId":427520,"kind":"wiki","query":"How much energy does one shot of personal laser defense cost?","language":"en","key":"wiki:427520:personal-laser-defense","patterns":["(?<!\\d)50\\s*(?:kJ|kilojoules)"]},
+  {"id":"W04","appId":427520,"kind":"wiki","query":"物流机器人没电后，移动速度还剩正常速度的百分之几？","language":"zh","key":"wiki:427520:logistic-robot","patterns":["(?<!\\d)20\\s*[%％]|百分之二十|五分之一|两成"]},
+  {"id":"W05","appId":427520,"kind":"wiki","query":"普通品质的离岸泵每秒能抽多少单位的液体？","language":"zh","key":"wiki:427520:offshore-pump","patterns":["(?<!\\d)1,?200(?!\\d)|一千二百|一千两百"]},
+  {"id":"W06","appId":413150,"kind":"wiki","query":"Which item gets consumed when I obtain the Galaxy Sword at the three pillars?","language":"en","key":"wiki:413150:galaxy-sword","patterns":["Prismatic Shard"]},
+  {"id":"W07","appId":413150,"kind":"wiki","query":"How many donations does the museum need before Gunther gives me the Rusty Key?","language":"en","key":"wiki:413150:rusty-key","patterns":["\\b60\\b|sixty"]},
+  {"id":"W08","appId":413150,"kind":"wiki","query":"How long does a Seed Maker take to process a crop into seeds?","language":"en","key":"wiki:413150:seed-maker","patterns":["(?:20|twenty)\\s*(?:m|min|mins|minutes)\\b"]},
+  {"id":"W09","appId":413150,"kind":"guide","query":"秘密森林入口的大木头至少要把斧头升级到什么材质才能劈开？","language":"zh","key":"body:413150:secret-woods","patterns":["Steel Axe|钢(?:制|铁)?斧|钢质斧|钢级"]},
+  {"id":"W10","appId":413150,"kind":"guide","query":"去姜岛的船票要多少金，包含回程吗？","language":"zh","key":"body:413150:ginger-island","patterns":["1[,，]?000|一千","including the return|(?:含|涵盖|括|包括|覆盖).{0,8}(?:返程|回程|往返)|往返票|来回票"]}
+]

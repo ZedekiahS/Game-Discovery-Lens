@@ -15,6 +15,15 @@ export interface SourceSearch {
 }
 interface SyncJob { lastSuccess: number | null; next?: number; failed?: boolean; running: boolean }
 export interface SyncStatus { automatic: boolean; official?: SyncJob | null; community?: SyncJob | null; warnings: string[] }
+export interface WikiSync {
+  configured: number;
+  fresh: number;
+  snapshot?: string;
+  cached: number;
+  missing: number;
+  notes: number;
+  license: string;
+}
 export interface SourceStatus {
   current: string;
   releaseDate: string;
@@ -24,6 +33,7 @@ export interface SourceStatus {
   guideBodies?: number;
   guidePassages?: number;
   sync?: SyncStatus;
+  wikiSync?: WikiSync;
   mods: { key: string; title: string; aliases: string[] }[];
 }
 interface Evidence { title: string; url: string; text: string; version: string; date: string }
@@ -46,7 +56,12 @@ export interface SourceCard extends SourceVerdict {
   stale?: boolean;
 }
 export interface SourceResults { total: number; results: SourceCard[]; patches?: Record<string, string> }
-export interface SourceSummary { text: string | null; key: string | null; quote: string | null }
+export interface SourceSummary {
+  text: string | null;
+  key: string | null;
+  quote: string | null;
+  method?: "extractive" | "deepseek";
+}
 export const SOURCE_PAGE_SIZE = 8;
 
 /** Only public searches and Workshop selections belong in history. Pasted advice stays in the form. */
