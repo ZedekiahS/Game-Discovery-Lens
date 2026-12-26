@@ -192,6 +192,13 @@ class CommunityIndex:
             groups = []
             for part in parts:
                 hits = self.search(kind, part, [], bodies_only=bodies_only, passages=True, mode="hybrid")
+                if self.embedder and re.search(r"[\u4e00-\u9fff]", part):
+                    # A broad Chinese alias can boost every section of the wrong
+                    # article. Keep bilingual hits supported by both raw rankers.
+                    semantic = self.search(kind, part, [], bodies_only=bodies_only, passages=True, mode="vector")
+                    lexical = self.search(kind, part, [], bodies_only=bodies_only, passages=True, mode="keyword")
+                    agreed = [hit for hit in semantic[:2] if hit in lexical[:reranker.LIMIT]]
+                    hits = agreed + [hit for hit in hits if hit not in agreed]
                 # Do not force the first subject onto a second, implicit one.
                 # Save alternatives when a subquestion's lead is already in the top six.
                 groups.append([indexes[s.key, text] for s, text in hits[:3]])

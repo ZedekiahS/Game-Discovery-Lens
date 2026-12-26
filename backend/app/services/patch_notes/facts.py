@@ -90,6 +90,31 @@ def figures(text: str) -> set[str]:
     return _numbers(text)
 
 
+_COLORS = (
+    ("红", "red"), ("蓝", "blue"), ("绿", "green"), ("黄", "yellow"), ("橙", "orange"),
+    ("紫", "purple"), ("白", "white"), ("黑", "black"), ("粉", "pink"), ("棕", "brown"),
+    ("灰", "gr[ae]y"), ("青", "cyan"),
+)
+
+
+def quantity_answered(query: str, text: str) -> bool:
+    """'There is a penalty' does not answer 'how much is the penalty?'."""
+    if not re.search(r"多少|几(?:个|块|级|天|台|次|格|件|份|小时)", query):
+        return True
+    return bool(figures(text) or re.search(
+        r"[零两二三四五六七八九十百千万半]|一(?:个|块|级|天|台|次|格|件|份|小时)|无需|不需要|免费|没有", text))
+
+
+def color_supported(query: str, text: str, quote: str) -> bool:
+    """A colour must be grounded in the same quote as the claim, not a nearby article."""
+    if not re.search(r"颜色|什么色|哪种色", query):
+        return True
+    for zh, en in _COLORS:
+        if re.search(rf"{zh}(?:色|线|灯|光|[。！]|$)", text) and not re.search(rf"{zh}|\b{en}\b", quote, re.I):
+            return False
+    return True
+
+
 def faithful(text: str, quote: str) -> bool:
     if figures(text) - figures(quote) or not action_matches(text, quote):
         return False

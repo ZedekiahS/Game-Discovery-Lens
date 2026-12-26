@@ -105,15 +105,20 @@ def _stages(q, row):
 def score(cases: list[dict], rows: list[dict], digest: str) -> dict:
     report = rag.score(cases, rows, digest)
     counts = {group: Counter() for group in ("single", "same", "cross", "negative")}
+    by_language = {}
     times = {"generationMs": [], "verificationMs": []}
     for q, row in zip(cases, rows, strict=True):
         if "stages" not in row.get("reply", {}):
             raise ValueError(f"{q['id']}: missing stage trace")
         group, metrics = _stages(q, row)
         counts[group].update(metrics)
+        if group in ("cross", "negative"):
+            groups = by_language.setdefault(q["language"], {"cross": Counter(), "negative": Counter()})
+            groups[group].update(metrics)
         for field, samples in times.items():
             samples.append(sum(a[field] for a in row["reply"]["stages"]["attempts"]))
     report["stages"] = counts
+    report["stagesByLanguage"] = by_language
     report.update({k: rag.latency(v) for k, v in times.items()})
     return report
 

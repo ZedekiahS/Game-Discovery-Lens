@@ -51,6 +51,26 @@ class StageTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             stages.run(cases, "digest", self.path)
 
+    def test_language_breakdown_preserves_cross_and_negative_stage_totals(self):
+        self.model.side_effect = [self.complete, self.yes]
+        stages.run([self.question, self.negative], "digest", self.path)
+        answered, refused = stages.read_log(self.path)
+        # Replay opposite outcomes under the second language to test grouping
+        # by fixture metadata independently of the wording or model.
+        cases = [self.question, self.negative, self.question | dict(id="Y", language="zh"),
+                 self.negative | dict(id="Z", language="zh")]
+        rows = [answered, refused, refused | dict(id="Y"), answered | dict(id="Z")]
+        report = stages.score(cases, rows, "digest")
+        split = report["stagesByLanguage"]
+        self.assertEqual(set(split), {"en", "zh"})
+        self.assertEqual(split["en"]["cross"]["grounded"], 1)
+        self.assertEqual(split["zh"]["cross"]["grounded"], 0)
+        self.assertEqual(split["en"]["negative"]["refused"], 1)
+        self.assertEqual(split["zh"]["negative"]["refused"], 0)
+        for group in ("cross", "negative"):
+            self.assertEqual(split["en"][group] + split["zh"][group], report["stages"][group])
+        self.assertEqual(report["answers"], rag.score(cases, rows, "digest")["answers"])
+
     def test_false_rejection_is_distinct_from_generation_and_retrieval_failures(self):
         self.model.side_effect = [self.complete, self.yes | {"claims_supported": False}]
         cases = [self.question]

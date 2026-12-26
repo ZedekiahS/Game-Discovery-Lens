@@ -12,7 +12,7 @@ def questions(query: str) -> list[str]:
                      query, maxsplit=2, flags=re.I)
     if len(parts) == 1:
         # Keep introductory conditions with the first question.
-        ask = r"多少|几[级个块天次格倍种点件]|多[久长大]|什么|哪[里个种]|何时|怎么|能否|如何|是否"
+        ask = r"多少|几[级个块天次格倍种点件台份小时]|多[久长大远高快]|什么|哪|何时|怎么|能否|如何|是否|能不能|谁|吗"
         for comma in re.finditer(r"[，,]", query):
             first, rest = query[:comma.start()], query[comma.end():]
             if re.search(ask, first) and re.search(ask, rest):
