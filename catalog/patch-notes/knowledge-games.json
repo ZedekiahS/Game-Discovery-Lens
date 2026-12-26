@@ -1,0 +1,140 @@
+[
+  {
+    "appId": 427520,
+    "name": "Factorio",
+    "nameZh": "异星工厂",
+    "domains": ["wiki.factorio.com"],
+    "releasePattern": "^(?:Factorio(?: version)?|Version) v?(\\d+\\.\\d+(?:\\.\\d+)?)\\s*(?:-\\s*)?(?:(?:marked as |set as |released as |now )?stable|released as experimental)\\b",
+    "betaPattern": "\\bexperimental\\b",
+    "aliases": {
+      "blueprint": ["蓝图"],
+      "pipe GUI": ["管道界面"],
+      "pipe": ["管道"],
+      "transport belt": ["传送带", "普通传送带", "黄色传送带"],
+      "fast transport belt": ["高速传送带", "红带"],
+      "express transport belt": ["极速传送带", "蓝带"],
+      "rail signal": ["铁路信号灯", "火车信号灯", "信号灯"],
+      "rail chain signal": ["连锁信号灯", "链式信号灯"],
+      "main bus": ["主总线", "总线"],
+      "train": ["火车", "列车"],
+      "rail": ["铁路", "铁轨"],
+      "inserter": ["机械臂", "机械手"],
+      "electricity": ["电力", "供电"],
+      "assembling machine": ["组装机"],
+      "lab": ["研究中心", "实验室"],
+      "science pack": ["科技包", "科研包"],
+      "robot": ["机器人"],
+      "rocket silo": ["火箭发射井"],
+      "space platform": ["太空平台"],
+      "oil processing": ["原油加工", "石油加工"],
+      "splitter": ["分流器"],
+      "furnace": ["熔炉", "石炉"],
+      "circuit network": ["电路网络"],
+      "turret": ["炮塔"],
+      "nuclear reactor": ["核反应堆"],
+      "logistic network": ["物流网络"]
+    },
+    "examples": {
+      "official": [
+        {
+          "zh": "2.1.28 蓝图修复了什么？",
+          "en": "What blueprint fixes shipped in 2.1.28?"
+        },
+        {
+          "zh": "2.1.25 管道界面增加了什么功能？",
+          "en": "What changed in the pipe GUI in 2.1.25?"
+        }
+      ],
+      "wiki": [
+        {
+          "zh": "普通传送带每秒能运多少物品？",
+          "en": "How many items per second can a transport belt carry?"
+        },
+        {
+          "zh": "传送带需要供电吗？",
+          "en": "Do belts need electricity?"
+        }
+      ],
+      "guide": [
+        {
+          "zh": "火车路口怎么放信号灯？",
+          "en": "How do I signal a train crossing?"
+        },
+        {
+          "zh": "如何给工厂搭建主总线？",
+          "en": "How do I build a main bus?"
+        }
+      ]
+    }
+  },
+  {
+    "appId": 413150,
+    "name": "Stardew Valley",
+    "nameZh": "星露谷物语",
+    "domains": ["stardewvalleywiki.com"],
+    "releasePattern": "^(?:Stardew Valley )?(?:(?:Minor )?(?:Patch(?: Notes)?|Update)\\s*(?:--\\s*)?)?(\\d+\\.\\d+(?:\\.\\d+)?)(?=\\s+(?:(?:Bug Fix |Post-Launch )?Patch|(?:Content )?Update|hotfix|-- (?:Fixes|Minor Update|Bug fixes)|\\(Multiplayer Update\\)|now live|beta)\\b|$)",
+    "betaPattern": "\\bbeta\\b",
+    "aliases": {
+      "legendary fish": ["传奇鱼", "传说鱼", "鱼王"],
+      "fish pond": ["鱼塘", "鱼池"],
+      "roe": ["鱼籽", "鱼子", "鱼卵"],
+      "sprinkler": ["洒水器", "喷水器"],
+      "quality sprinkler": ["优质洒水器", "高级洒水器"],
+      "iridium sprinkler": ["铱制洒水器", "铱洒水器"],
+      "scarecrow": ["稻草人"],
+      "parsnip": ["防风草"],
+      "elevator": ["电梯"],
+      "mines": ["矿井", "矿洞"],
+      "farm": ["农场"],
+      "fishing": ["钓鱼", "捕鱼"],
+      "fishing rod": ["鱼竿", "钓竿"],
+      "community center": ["社区中心", "活动中心"],
+      "bundle": ["收集包", "献祭包"],
+      "greenhouse": ["温室"],
+      "ancient fruit": ["上古水果"],
+      "chicken": ["鸡"],
+      "multiplayer": ["联机", "多人模式"],
+      "skull cavern": ["骷髅洞穴", "骷髅矿洞"],
+      "ginger island": ["姜岛"],
+      "festival": ["节日"],
+      "chest": ["箱子"],
+      "crop": ["农作物", "作物"],
+      "bait": ["鱼饵"],
+      "barn": ["畜棚"],
+      "coop": ["鸡舍"],
+      "artifact": ["古物"]
+    },
+    "examples": {
+      "official": [
+        {
+          "zh": "1.6.15 传奇鱼塘的鱼籽有什么变化？",
+          "en": "What changed for legendary fish pond roe in 1.6.15?"
+        },
+        {
+          "zh": "1.6.9 传奇鱼每个鱼塘能放几条？",
+          "en": "How many legendary fish can live in a fish pond in 1.6.9?"
+        }
+      ],
+      "wiki": [
+        {
+          "zh": "优质洒水器能浇几格？",
+          "en": "How many tiles does a Quality Sprinkler water?"
+        },
+        {
+          "zh": "稻草人能保护多大范围？",
+          "en": "What area does a Scarecrow protect?"
+        }
+      ],
+      "guide": [
+        {
+          "zh": "第一天怎么种防风草？",
+          "en": "How do I plant parsnips on day one?"
+        },
+        {
+          "zh": "矿井电梯怎么解锁？",
+          "en": "How do I unlock the mine elevator?"
+        }
+      ]
+    }
+  }
+]

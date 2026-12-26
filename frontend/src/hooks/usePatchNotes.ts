@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "../i18n";
 import {
-  askPatchNotes, loadPatchNotesStatus, summarizePatchNotes, WARHAMMER_3,
+  askPatchNotes, knowledgeGame, loadPatchNotesStatus, summarizePatchNotes,
   type PatchAnswer, type PatchNotesStatus, type PatchSummary,
 } from "../services/patchNotes";
 
@@ -58,6 +58,7 @@ export function usePatchNotesAnswer(question: string, ready: boolean, summaries:
   }, [wanted, key, question, language, appId]);
 
   const finished = wanted && summary?.key === key ? summary : null;
+  const local = !!knowledgeGame(appId);
   return {
     answer: current?.answer ?? null,
     /** Demo mode has nothing stored for this question. */
@@ -67,8 +68,8 @@ export function usePatchNotesAnswer(question: string, ready: boolean, summaries:
     retry: useCallback(() => setAttempt((n) => n + 1), []),
     summary: {
       data: finished?.data,
-      loading: appId === WARHAMMER_3 && wanted && !finished,
-      retry: appId === WARHAMMER_3 && finished?.data === null ? () => setSummaryAttempt((n) => n + 1) : null,
+      loading: local && wanted && !finished,
+      retry: local && finished?.data === null ? () => setSummaryAttempt((n) => n + 1) : null,
     },
   };
 }

@@ -1,0 +1,183 @@
+{
+  "notes": [
+    {
+      "id": "quality-sprinkler",
+      "kind": "wiki",
+      "title": "优质洒水器 · Quality Sprinkler",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Quality_Sprinkler&oldid=193821",
+      "updated": "2026-07-13",
+      "aliases": ["优质洒水器", "高级洒水器", "洒水器", "喷水器", "quality sprinkler"],
+      "passages": [
+        "优质洒水器每天早晨给周围的 8 格耕地浇水，正好覆盖 3×3 方块中除中心外的区域。 A Quality Sprinkler waters the 8 tilled tiles around it each morning, leaving the center of the 3×3 square for the device.",
+        "耕种达到 6 级即可学会制作，每台需要铁锭、金锭和精炼石英各 1 个。 At Farming level 6, craft one with 1 iron bar, 1 gold bar and 1 refined quartz."
+      ]
+    },
+    {
+      "id": "scarecrow",
+      "kind": "wiki",
+      "title": "稻草人 · Scarecrow",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Scarecrow&oldid=191907",
+      "updated": "2026-03-23",
+      "aliases": ["稻草人", "乌鸦", "稻草人范围", "scarecrow"],
+      "passages": [
+        "普通稻草人的保护范围包含自身共 249 格，向上下左右各伸出 8 格，四个远角没有覆盖。 A regular Scarecrow protects an area of 249 tiles including its own square, reaching 8 tiles in each cardinal direction and leaving the far corners exposed.",
+        "耕种达到 1 级即可制作稻草人。姜岛农场没有乌鸦，不必专门布置。 Craft a Scarecrow at Farming level 1. Crows stay away from the Ginger Island farm."
+      ]
+    },
+    {
+      "id": "preserves-jar",
+      "kind": "wiki",
+      "title": "罐头瓶 · Preserves Jar",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Preserves_Jar&oldid=195389",
+      "updated": "2026-10-14",
+      "aliases": ["罐头瓶", "腌菜", "果酱", "腌制", "preserves jar"],
+      "passages": [
+        "普通果酱和腌菜的基础售价是原料基础售价的 2 倍再加 50 金。 Jelly and pickles have a base sale price of twice the ingredient’s base value plus 50g.",
+        "加工一次需要 4,000 分钟，大约跨 2 到 3 个游戏日。 A batch takes 4,000 in-game minutes, about 2 to 3 days."
+      ]
+    },
+    {
+      "id": "keg",
+      "kind": "wiki",
+      "title": "小桶 · Keg",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Keg&oldid=195253",
+      "updated": "2026-10-03",
+      "aliases": ["小桶", "酿酒", "果酒", "果汁", "keg"],
+      "passages": [
+        "小桶酿成的普通果酒基础售价为水果基础价的 3 倍，一次需 10,000 分钟。 A Keg turns fruit into wine in 10,000 in-game minutes, with a base value of 3 times the fruit’s base price.",
+        "一般蔬菜做成果汁需要 6,000 分钟，基础售价为蔬菜基础价的 2.25 倍。 Ordinary vegetable juice takes 6,000 minutes and has a base price of 2.25 times the vegetable’s base value."
+      ]
+    },
+    {
+      "id": "chest",
+      "kind": "wiki",
+      "title": "木箱 · Chest",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Chest&oldid=186909",
+      "updated": "2025-06-09",
+      "aliases": ["箱子", "木箱", "储物箱", "chest"],
+      "passages": [
+        "制作一个普通木箱需要 50 份木材，里面有 36 个储物格。 Spend 50 wood to craft a regular Chest with 36 storage slots.",
+        "箱中物品不会腐坏，能堆叠的同类物品每格最多放 999 件。 Items keep in storage, and one slot can hold up to 999 identical stackable items."
+      ]
+    },
+    {
+      "id": "coffee",
+      "kind": "wiki",
+      "title": "咖啡 · Coffee",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Coffee&oldid=184120",
+      "updated": "2025-01-30",
+      "aliases": ["咖啡", "移速", "加速", "coffee"],
+      "passages": [
+        "喝咖啡能使移动速度提高 1 点，效果持续 1 分 23 秒，骑马也能受益。 Coffee adds 1 Speed for 1 minute and 23 seconds and speeds up your horse.",
+        "咖啡可以和食物的加速效果叠加，但会替换之前的饮料效果。 Pair coffee with a speed-boosting meal. It replaces an earlier drink bonus."
+      ]
+    },
+    {
+      "id": "honey",
+      "kind": "wiki",
+      "title": "蜂蜜 · Honey",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Honey&oldid=193293",
+      "updated": "2026-05-19",
+      "aliases": ["蜂蜜", "蜂房", "蜂箱", "花蜜", "honey"],
+      "passages": [
+        "山谷的蜂房每 4 天产一次蜂蜜，冬季停产。姜岛全年都能产蜜。 A Bee House produces honey every 4 days outside winter in the valley and throughout the year on Ginger Island.",
+        "想收花蜜，先等附近的花盛开，取完蜂蜜再摘花。 For flower honey, wait until nearby flowers bloom and collect the honey before picking them."
+      ]
+    },
+    {
+      "id": "silo",
+      "kind": "wiki",
+      "title": "筒仓 · Silo",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Silo&oldid=190582",
+      "updated": "2026-01-12",
+      "aliases": ["筒仓", "干草", "饲料仓", "silo"],
+      "passages": [
+        "每座筒仓最多能存放 240 份干草，查看任意筒仓就能知道农场的合计存量。 One Silo stores up to 240 hay. Interact with a silo to check the farm’s combined supply.",
+        "建好筒仓后，用普通镰刀割农场的草，每次有 50% 的概率存入一份干草。 After building a silo, cutting grass on the farm with a basic scythe has a 50% chance to add one hay."
+      ]
+    },
+    {
+      "id": "getting-started",
+      "kind": "guide",
+      "title": "第一天种防风草 · Planting parsnips on day one",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Getting_Started&oldid=195724",
+      "updated": "2026-12-08",
+      "aliases": ["防风草", "开局", "第一天", "牧场农场", "新手", "parsnips", "day one"],
+      "passages": [
+        "在标准农场，第一天从屋里取出 15 颗防风草种子，清理空地，用锄头翻地，再播种并浇水。 On day one at a standard farm, collect 15 parsnip seeds indoors, clear and till the ground, plant the seeds and water them.",
+        "每天让土壤保持湿润，防风草会在 4 天后成熟。 Keep the soil watered daily to harvest parsnips after 4 days.",
+        "草原农场开局收到的是 15 份干草，另外已有鸡舍和 2 只鸡。 On a Meadowlands Farm the starting gift is 15 hay, and the farm has a coop and 2 chickens."
+      ]
+    },
+    {
+      "id": "the-mines",
+      "kind": "guide",
+      "title": "矿井电梯 · Unlocking the mine elevator",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=The_Mines&oldid=195766",
+      "updated": "2026-12-17",
+      "aliases": ["矿井电梯", "矿洞电梯", "电梯", "矿井", "矿洞", "mine elevator", "the mines"],
+      "passages": [
+        "普通矿井下到第 5 层就能解锁首个电梯停靠点，以后每到达一个 5 的倍数层就能从入口坐电梯返回该层。 Reach floor 5 in the Mines to unlock the first elevator stop. Each visited multiple of 5 becomes a return point from the entrance.",
+        "普通矿井共有 120 层。下矿时间有限时，可以把下一个电梯层作为这趟的目标。 The Mines have 120 floors. Aim for the next elevator stop if you have limited time."
+      ]
+    },
+    {
+      "id": "fishing",
+      "kind": "guide",
+      "title": "新手钓鱼 · Learning to fish",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Fishing&oldid=193904",
+      "updated": "2026-07-29",
+      "aliases": ["新手钓鱼", "钓鱼", "训练用鱼竿", "训练鱼竿", "鱼竿", "training rod", "fishing"],
+      "passages": [
+        "钓鱼等级还不到 5 时，可以花 25 金向威利买训练用鱼竿，绿色进度条会按钓鱼 5 级计算。 Below Fishing level 5, buy a Training Rod from Willy for 25g to get a green bar sized for level 5.",
+        "训练用鱼竿只适合练习常见鱼类，钓到的鱼是普通品质。 A Training Rod limits your catch to common fish of normal quality."
+      ]
+    },
+    {
+      "id": "greenhouse",
+      "kind": "guide",
+      "title": "修复温室 · Restoring the greenhouse",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Greenhouse&oldid=195735",
+      "updated": "2026-12-10",
+      "aliases": ["温室", "修复温室", "茶水间", "种植", "greenhouse"],
+      "passages": [
+        "修复温室有两条路线。完成社区中心的茶水间收集包，或者走 Joja 路线花 35,000 金购买温室项目。 Restore the greenhouse by completing the Community Center Pantry bundles or by paying 35,000g for the Joja project.",
+        "温室内的 10 行 12 列土地可跨季种植。室外下雨也要给温室浇水，北墙的水槽可以补水。 Grow crops across seasons on the 10 by 12 plot. Even on rainy days water the crops inside and refill at the north wall trough."
+      ]
+    },
+    {
+      "id": "bundles",
+      "kind": "guide",
+      "title": "解锁采石场 · Opening the quarry",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Bundles&oldid=195783",
+      "updated": "2026-12-21",
+      "aliases": ["采石场", "修桥", "工艺室", "收集包", "quarry", "crafts room"],
+      "passages": [
+        "走社区中心路线时，先把工艺室的所有收集包交齐。完成后会修好矿井东侧的桥，开放采石场。 On the Community Center route, complete every Crafts Room bundle to repair the bridge east of the Mines and reach the quarry."
+      ]
+    },
+    {
+      "id": "friendship",
+      "kind": "guide",
+      "title": "生日送礼 · Birthday gifts",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Friendship&oldid=195571",
+      "updated": "2026-11-20",
+      "aliases": ["生日礼物", "生日送礼", "好感度", "送礼", "birthday", "friendship"],
+      "passages": [
+        "即使本周已经给村民送过两次礼物，生日当天仍然能再送一份。 A villager can receive a birthday present even after two other gifts that week.",
+        "生日礼物的友谊点数按 8 倍计算，先确认村民的喜好再送礼。 Check the recipient’s tastes first, since the birthday multiplier on friendship points is 8."
+      ]
+    },
+    {
+      "id": "tools",
+      "kind": "guide",
+      "title": "背包扩容 · Expanding the backpack",
+      "url": "https://stardewvalleywiki.com/mediawiki/index.php?title=Tools&oldid=188669",
+      "updated": "2025-09-09",
+      "aliases": ["背包", "背包升级", "背包扩容", "皮埃尔", "backpack"],
+      "passages": [
+        "第一次扩容去皮埃尔的杂货店购买大背包，花费 2,000 金，可把背包增加到 24 格。 Buy the Large Pack from Pierre for 2,000g to expand your inventory to 24 slots on the first upgrade."
+      ]
+    }
+  ]
+}

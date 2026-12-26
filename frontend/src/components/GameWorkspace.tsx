@@ -1,6 +1,8 @@
 import { GameProvenance } from "./GameProvenance";
 import { SequelUpdatesLink } from "./SequelUpdatesLink";
-import { ArrowLeft, ArrowUpRight, BarChart3, CircleDollarSign, Gamepad2, MessageSquare, Search, Sparkles, Star, Tags, Users } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BarChart3, BookOpen, CircleDollarSign, Gamepad2, MessageSquare, Search, Sparkles, Star, Tags, Users } from "lucide-react";
+import { catalogTitleForApp } from "../data/gameArtwork";
+import { knowledgeGames, patchNotesAddress } from "../services/patchNotes";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Game } from "../types";
 import type { useDiscovery } from "../hooks/useDiscovery";
@@ -61,6 +63,8 @@ export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, c
   const insightSource = visibleInsights?.source === "deepseek" ? "DeepSeek" : t("Game details", "游戏资料");
   const signalLabel = signal === "Strong" ? t("Strong", "强劲") : signal === "Watch" ? t("Watch", "关注") : t("Risk", "风险");
   const gameSummary = selectedGame ? localizeGameSummary(selectedGame, language) : "";
+  const knowledge = selectedGame && knowledgeGames.find((game) =>
+    (catalogTitleForApp(game.appId) ?? game.name).toLowerCase() === selectedGame.name.toLowerCase());
   const isDeveloper = view === "developer";
   const personalBrowse = !isDeveloper && isBrowsing;
   const personalized = personalBrowse && recommendations.personalized && !recommendationsLoading;
@@ -127,6 +131,10 @@ export function GameWorkspace({ discovery, renderSaveMenu, renderQuickActions, c
             {renderQuickActions?.(selectedGame)}
             {!isDeveloper && <VibeShortcuts name={selectedGame.name} />}
             {!isDeveloper && selectedGame.name === "Slay the Spire" && <SequelUpdatesLink />}
+            {!isDeveloper && knowledge && <a className="patch-link" href={patchNotesAddress("", knowledge.appId)}>
+              <BookOpen size={16} aria-hidden="true" /><strong>{t("Game knowledge base", "游戏知识库")}</strong>
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </a>}
             <GameProvenance game={selectedGame} />
           </div>
         </section>

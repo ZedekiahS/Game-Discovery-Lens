@@ -15,8 +15,10 @@ import numpy as np
 
 from app.services.embeddings import DIMENSIONS, Embedder, local_embedder
 from app.services.patch_notes.index import Keywords, RRF_K
+from app.services.patch_notes.knowledge import PROFILES
 from app.services.patch_notes.source_types import Source, SourceKind
 from app.services.patch_notes.tokens import tokens
+from app.services.patch_notes.warhammer_import import APP_ID as WARHAMMER_ID
 
 FILENAME = "warhammer-community.npz"
 KINDS = ("wiki", "guide", "mod")
@@ -28,16 +30,27 @@ def documents(sources: list[Source]) -> list[tuple[Source, str]]:
     return [(s, passage) for s in sources for passage in s.passages]
 
 
+def _filename(app_id: int) -> str:
+    if app_id == WARHAMMER_ID:
+        return FILENAME  # Keep the installed archive and its embeddings.
+    if app_id not in PROFILES:
+        raise ValueError("No community profile for this game.")
+    return f"community-{app_id}.npz"
+
+
 def save(model_dir: str, sources: list[Source], embedder: Embedder | None,
-         previous: CommunityIndex | None = None) -> None:
+         previous: CommunityIndex | None = None, *, app_id: int = WARHAMMER_ID) -> None:
     """Publish text and its aligned vectors together, only after a successful build."""
-    if {s.kind for s in sources} != set(KINDS) or len({s.key for s in sources}) != len(sources):
+    filename = _filename(app_id)
+    domains = DOMAINS if app_id == WARHAMMER_ID else PROFILES[app_id].domains
+    expected = set(KINDS) if app_id == WARHAMMER_ID else {"wiki", "guide"}
+    if {s.kind for s in sources} != expected or len({s.key for s in sources}) != len(sources):
         raise ValueError("Missing source category or duplicate record. Previous snapshot unchanged.")
     for s in sources:
         urls = [urlsplit(url) for url in (s.url, *s.requirements.values())]
         if not s.title or not s.passages or not all(p.strip() for p in s.passages):
             raise ValueError(f"Empty community material: {s.key}")
-        if any(u.scheme != "https" or u.hostname not in DOMAINS for u in urls):
+        if any(u.scheme != "https" or u.netloc not in domains for u in urls):
             raise ValueError(f"Unexpected source URL for {s.key}")
     texts = [f"{s.title}: {passage}" for s, passage in documents(sources)]
     if previous and len(previous.vectors) and not embedder:
@@ -54,15 +67,15 @@ def save(model_dir: str, sources: list[Source], embedder: Embedder | None,
     else:
         vectors = embedder.encode(texts) if embedder else np.empty((0, DIMENSIONS))
     header = json.dumps({
-        "syncedAt": datetime.now(UTC).date().isoformat(),
+        "appId": app_id, "syncedAt": datetime.now(UTC).date().isoformat(),
         "sources": [asdict(s) for s in sources],
         "model": embedder.name if embedder else "",
     }, ensure_ascii=False)
     folder = Path(model_dir)
     folder.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(dir=folder, prefix="wh3-", suffix=".tmp", delete=False) as file:
+    with NamedTemporaryFile(dir=folder, prefix=f"{app_id}-", suffix=".tmp", delete=False) as file:
         np.savez_compressed(file, header=header, vectors=vectors.astype(np.float16))
-    Path(file.name).replace(folder / FILENAME)
+    Path(file.name).replace(folder / filename)
 
 
 class CommunityIndex:
@@ -135,10 +148,12 @@ class CommunityIndex:
         return results
 
 
-@lru_cache(maxsize=1)
-def _open(path: Path, modified: int, threads: int) -> CommunityIndex:
+@lru_cache(maxsize=1 + len(PROFILES))
+def _open(path: Path, modified: int, threads: int, app_id: int) -> CommunityIndex:
     with np.load(path, allow_pickle=False) as data:
         header = json.loads(str(data["header"]))
+        if header.get("appId", WARHAMMER_ID) != app_id:
+            raise ValueError("Community snapshot belongs to a different game.")
         vectors = data["vectors"].astype(np.float32)
     sources = [Source(**row) for row in header["sources"]]
     embedder = local_embedder(str(path.parent), threads=threads) if header["model"] else None
@@ -147,9 +162,9 @@ def _open(path: Path, modified: int, threads: int) -> CommunityIndex:
     return CommunityIndex(sources, header["syncedAt"], vectors, embedder)
 
 
-def current(model_dir: str, *, threads: int = 0) -> CommunityIndex | None:
-    path = Path(model_dir) / FILENAME
+def current(model_dir: str, *, threads: int = 0, app_id: int = WARHAMMER_ID) -> CommunityIndex | None:
+    path = Path(model_dir) / _filename(app_id)
     try:
-        return _open(path, path.stat().st_mtime_ns, threads)
+        return _open(path, path.stat().st_mtime_ns, threads, app_id)
     except FileNotFoundError:
         return None

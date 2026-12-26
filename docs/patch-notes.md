@@ -1,6 +1,26 @@
 # Patch notes: asking when and how something changed
 
-The **Updates** page switches between [Warhammer III](#warhammer-iii) and Slay the Spire 2. Each game has a separate parser and in-memory index. Both use the same multilingual encoder, PostgreSQL tables and source links. Warhammer III also has an optional scheduled importer.
+The **Updates** page has four games in API mode. Slay the Spire 2 keeps its card and relic timeline. Warhammer III also offers Workshop comparisons using the published catalog. Factorio and Stardew Valley use the same configurable importer, search and release checks. The shared multilingual encoder can reuse identical passage vectors. Each request selects one game's release archive and community index.
+
+## Game profiles
+
+On an existing installation with PostgreSQL running, build the API and scheduled worker together. The existing Compose service name is retained for installed systems.
+
+```powershell
+docker compose --profile warhammer up -d --no-deps --build backend warhammer-sync
+docker compose logs --tail 40 warhammer-sync
+```
+
+The worker imports the two new games on first start, then checks Steam announcements every six hours and community material daily. Each game's jobs have independent checkpoints and retries. Slay the Spire 2 retains its separate import command. For a one-off refresh with the worker stopped, use `docker compose exec backend python -m app.scripts.sync_knowledge --app-id 427520` or substitute `413150`.
+
+| Game | Try in official announcements | Wiki and guides |
+| --- | --- | --- |
+| [Factorio](http://localhost:5173/#player/patches?appId=427520) | What changed in the pipe GUI in 2.1.25? | [Factorio Wiki](https://wiki.factorio.com/) contributors, [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). The importer checks revision IDs, removes markup, excludes history sections and splits articles into cited passages. Bilingual editorial notes link to the corresponding revision. |
+| [Stardew Valley](http://localhost:5173/#player/patches?appId=413150) | What changed for legendary fish pond roe in 1.6.15? | Selected bilingual explanations with revision links to the [Stardew Valley Wiki](https://stardewvalleywiki.com/). The Wiki API returned HTTP 403 during setup. Changes to this selection require updating the notes file. |
+
+Add a game with a compatible Steam feed by extending [knowledge-games.json](../catalog/patch-notes/knowledge-games.json) and adding a [source list](../catalog/patch-notes/knowledge/) named for its numeric Steam app ID. Include the allowed HTTPS domains, release title expression (version in capture group 1), beta expression, English terms with Chinese aliases and bilingual examples. A source list provides Wiki entries and guides, with optional revision-pinned MediaWiki import for sites using the supported format and license. Verify new title patterns and example questions against the actual feed before enabling a profile.
+
+The API accepts `appId` in the query string for status and in the JSON body for search, reading, claim checks and summaries. Omitting it keeps the original defaults. New games use the existing local DeepSeek settings. Only retrieved passages enter the summary prompt. The server attaches the selected source and original excerpt. A later stable release mentioning the subject triggers a review hint. A version match alone cannot validate the advice.
 
 ## Warhammer III
 
@@ -35,11 +55,7 @@ For a manual refresh, stop the worker with `docker compose stop warhammer-sync`,
 
 The initial v3 Workshop selection covers 91 items. For example, [Legions of Nagash and SFO](http://localhost:5173/#player/patches?appId=1142710&kind=mod&mod=mod%3A3293001739&other=mod%3A2792731173) have a listed adaptation. The catalog links patches for specific pairs. Check the author instructions before choosing among alternatives. An unavailable cached item cannot confirm compatibility. No mods are downloaded or activated.
 
-### Local mod report
-
-Use the Windows frontend started by `scripts/start-frontend.ps1` with the backend environment at `backend/.venv`. In API mode, opening the Mod tab on localhost scans the Steam libraries for Workshop and manual data packs. Use **Scan again** after changing a preset. The loopback-only Vite handler runs a fixed Python command. It reads the same public catalog at `127.0.0.1:8000/api/patch-notes/sources/mods` for every installation. Installed IDs, filenames, profiles and pack contents stay on the PC. There is no upload to Steam, Docker or an AI model.
-
-The report uses the newest readable CA launcher, WH3MM preset or used_mods list and compares explicit positions against the previous game log. A preset without a definite order leaves positions unknown. It checks enabled packs against declared PFH5 dependencies, explicit author requirements, version and order statements, and shared DB or Lua paths from pack indexes. The reader never executes scripts, changes a preset or loads a save. Unknown pairs need further evidence. Matching filenames alone cannot establish a conflict and a dependency alone cannot establish load priority.
+Workshop comparisons use public catalog entries, including named requirements, support statements and related patches. The application does not inspect the installed game, local packs or launch configuration.
 
 ### Guide refresh on Docker Desktop
 

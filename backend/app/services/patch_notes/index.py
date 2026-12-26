@@ -18,9 +18,10 @@ import re
 import numpy as np
 
 from app.services.embeddings import Embedder
-from app.services.patch_notes import warhammer_import
+from app.services.patch_notes import profile_import, warhammer_import
 from app.services.patch_notes.align import mine_names, pair_changes
 from app.services.patch_notes.glossary import Entity, Manual, build_entities
+from app.services.patch_notes.knowledge import PROFILES
 from app.services.patch_notes.parse import Change, Release, changes, names_in, plain, release_of, version_key
 from app.services.patch_notes.tokens import tokens
 from app.services.patch_notes.values import ValueChange, card_texts, stated_values, value_changes
@@ -152,6 +153,20 @@ class PatchIndex:
                                 change.source_url = article.url
                                 pairs.append((change, None))
                     parsed.append((source, release, pairs))
+        elif profile := PROFILES.get(app_id):
+            self.entities, self._by_name = [], {}
+            parsed = []
+            seen = set()
+            for source in ordered:
+                release = profile_import.release_of(profile, source.title)
+                # Steam sometimes republishes identical patch notes with distinct IDs.
+                if not release or (release, source.content) in seen:
+                    continue
+                seen.add((release, source.content))
+                en = profile_import.passages(source.content)
+                zh = profile_import.passages(source.content_zh)
+                if en:
+                    parsed.append((source, release, pair_changes(en, zh)))
         else:
             parsed = self._translated([(s, r) for s in ordered if (r := release_of(s.title))])
         self._add_posts([(source, release) for source, release, _ in parsed])
@@ -186,7 +201,7 @@ class PatchIndex:
                 if self.app_id == warhammer_import.APP_ID:
                     shipped = next((j for j, r in mains if j > i and r.version == release.version
                                     and warhammer_import.confirms_release(patches[j][0].content)), None)
-                else:
+                elif self.app_id not in PROFILES:
                     mine = version_key(release.version)
                     shipped = next((j for j, r in mains if version_key(r.version) >= mine), None)
             day = datetime.fromtimestamp(source.timestamp, UTC).date().isoformat()
@@ -204,7 +219,7 @@ class PatchIndex:
             for en, zh in pairs:
                 origin = replace(post, url=en.source_url) if en.source_url else post
                 record = Record(len(self.records), origin, en.section, en.group, en.kind, en.text, zh.text if zh else "")
-                if self.app_id != warhammer_import.APP_ID:
+                if self.app_id != warhammer_import.APP_ID and self.app_id not in PROFILES:
                     if en.kind != "note":
                         record.values = value_changes(en.text)
                         record.final = stated_values(card_texts(en.text)[1])

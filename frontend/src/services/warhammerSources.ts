@@ -1,9 +1,11 @@
 import type { Language } from "../i18n";
 import { requestApi } from "./http";
-import { WARHAMMER_3, type Bilingual } from "./patchNotes";
+import { knowledgeGame, WARHAMMER_3, type Bilingual } from "./patchNotes";
 
 export type SourceKind = "wiki" | "guide" | "mod";
 export interface SourceSearch {
+  /** Legacy Warhammer requests omit the app ID. */
+  appId?: number;
   kind: SourceKind;
   query: string;
   mod?: string;
@@ -48,8 +50,8 @@ export interface SourceSummary { text: string | null; key: string | null; quote:
 export const SOURCE_PAGE_SIZE = 8;
 
 /** Only public searches and Workshop selections belong in history. Pasted advice stays in the form. */
-export function sourceAddress({ kind, query, mod, other, offset, bodiesOnly }: SourceSearch) {
-  const params = new URLSearchParams({ appId: String(WARHAMMER_3), kind });
+export function sourceAddress({ appId = WARHAMMER_3, kind, query, mod, other, offset, bodiesOnly }: SourceSearch) {
+  const params = new URLSearchParams({ appId: String(appId), kind });
   if (query) params.set("q", query);
   if (mod) params.set("mod", mod);
   if (other) params.set("other", other);
@@ -59,9 +61,12 @@ export function sourceAddress({ kind, query, mod, other, offset, bodiesOnly }: S
 }
 
 export function readSourceSearch(params: URLSearchParams): SourceSearch | undefined {
+  const appId = Number(params.get("appId") ?? WARHAMMER_3);
   const kind = params.get("kind");
+  if (!knowledgeGame(appId) || (kind === "mod" && appId !== WARHAMMER_3)) return;
   if (kind !== "wiki" && kind !== "guide" && kind !== "mod") return;
   const search: SourceSearch = { kind, query: (params.get("q") ?? "").trim() };
+  if (appId !== WARHAMMER_3) search.appId = appId;
   const offset = Number(params.get("offset"));
   if (Number.isSafeInteger(offset) && offset > 0) search.offset = offset;
   if (kind === "guide" && params.get("body") === "1") search.bodiesOnly = true;
@@ -76,12 +81,13 @@ const base = "/patch-notes/sources";
 const post = (body: object, signal: AbortSignal): RequestInit => ({
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
 });
-export const getSourceStatus = (signal: AbortSignal) => requestApi<SourceStatus>(base, { signal });
+export const getSourceStatus = (signal: AbortSignal, appId?: number) =>
+  requestApi<SourceStatus>(appId ? `${base}?appId=${appId}` : base, { signal });
 export const searchSources = (search: SourceSearch, signal: AbortSignal) =>
   requestApi<SourceResults>(`${base}/search`, post(search, signal));
-export const readPassages = (key: string, offset: number, signal: AbortSignal) =>
-  requestApi<SourceResults>(`${base}/read`, post({ key, offset }, signal));
-export const checkGuide = (text: string, version: string, signal: AbortSignal) =>
-  requestApi<SourceVerdict>(`${base}/check`, post({ text, version: version || undefined }, signal));
+export const readPassages = (key: string, offset: number, signal: AbortSignal, appId?: number) =>
+  requestApi<SourceResults>(`${base}/read`, post({ key, offset, appId }, signal));
+export const checkGuide = (text: string, version: string, signal: AbortSignal, appId?: number) =>
+  requestApi<SourceVerdict>(`${base}/check`, post({ text, version: version || undefined, appId }, signal));
 export const summarizeSources = (search: SourceSearch, language: Language, signal: AbortSignal) =>
   requestApi<SourceSummary>(`${base}/summary`, post({ ...search, language }, signal), 65_000);

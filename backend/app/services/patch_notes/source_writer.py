@@ -1,4 +1,4 @@
-"""Summarise one retrieved community sentence using only the local Warhammer model."""
+"""Summarise one retrieved community sentence using only the configured local model."""
 from dataclasses import dataclass
 import json
 import logging

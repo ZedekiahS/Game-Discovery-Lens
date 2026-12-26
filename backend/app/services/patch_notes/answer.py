@@ -15,6 +15,7 @@ import numpy as np
 from app.services.patch_notes.glossary import has_han
 from app.services.patch_notes import warhammer, warhammer_import
 from app.services.patch_notes.index import Hit, PatchIndex, Post, Record
+from app.services.patch_notes.knowledge import PROFILES
 from app.services.patch_notes.parse import plain, version_key
 from app.services.patch_notes.phrases import ATTRIBUTES, BRANCHES, KINDS, RARITIES, SECTIONS, VERBS, Asked, Text, counted, listed
 from app.services.patch_notes.query import Query, Understander
@@ -360,8 +361,8 @@ class Answerer:
     # ---- routes -------------------------------------------------------------------------
 
     def answer(self, question: str) -> Answer:
-        if self.index.app_id == warhammer_import.APP_ID:
-            return self._warhammer(question)
+        if self.index.app_id == warhammer_import.APP_ID or self.index.app_id in PROFILES:
+            return self._release_notes(question)
         query = self.understander.parse(question)
         if query.unknown_versions and not query.versions:
             return self._unknown_version(query)
@@ -383,16 +384,24 @@ class Answerer:
             return self._about_pool(query)
         return self._free_text(query)
 
-    def _warhammer(self, question: str) -> Answer:
+    def _release_notes(self, question: str) -> Answer:
         records = warhammer.search(self.index, question)
         if not records:
+            if profile := PROFILES.get(self.index.app_id):
+                return Answer(question, "not_found", Text(
+                    f"已收录的《{profile.name_zh}》官方补丁没有足够依据。可以换个机制或版本号试试。",
+                    f"No sufficient evidence in the indexed {profile.name} patch notes. Try a mechanic or version.",
+                ), route="free")
             return Answer(question, "not_found", Text(
                 "已收录的《战锤 3》官方补丁没有足够依据。可以换个兵种名、机制或版本号试试。",
                 "No sufficient evidence in the indexed Warhammer III patch notes. Try a unit, mechanic or version.",
             ), route="free")
         best = records[0]
         overview = warhammer.scope(self.index, question).overview
-        grouped = overview and all(r.post.id == best.post.id for r in records)
+        # A hotfix may keep the version of the original release. Include
+        # both posts on that version's timeline, preserving each citation.
+        grouped = overview and all((r.post.version, r.post.branch) == (best.post.version, best.post.branch)
+                                   for r in records)
         selected = records if grouped else records[:8]
         items = []
         for record in selected:

@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db.database import SessionLocal
 from app.services.embeddings import LocalEmbedder, local_embedder
-from app.services.patch_notes import warhammer_import
+from app.services.patch_notes import profile_import, warhammer_import
+from app.services.patch_notes.knowledge import PROFILES
 from app.services.patch_notes.steam import SteamError, fetch_announcements
 from app.services.patch_notes.store import GAME, GAMES, PatchGame, load_index, save_posts, save_vectors
 
@@ -33,6 +34,13 @@ def sync(db: Session, model_dir: str, *, game: PatchGame = GAME, vectors: bool =
             details = warhammer_import.fetch_details(a for a in announcements if a.timestamp >= cutoff)
             print(f"Retrieved {len(details)} official articles.", flush=True)
             announcements.extend(details)
+    elif profile := PROFILES.get(game.app_id):
+        releases = [(a, r) for a in announcements if (r := profile_import.release_of(profile, a.title))]
+        if not any(r.branch == "main" for _, r in releases):
+            raise SteamError(f"No stable {game.name} release found in the Steam feed.")
+        if any(not a.content.strip() for a, _ in releases):
+            raise SteamError(f"An official {game.name} announcement has no content.")
+        announcements = [a for a, _ in releases]
     saved = save_posts(db, game.app_id, announcements, commit=not scheduled)
     translated = sum(bool(a.content_zh) for a in announcements)
     print(f"{saved.total} posts stored: {len(saved.added)} new, {len(saved.edited)} edited, {translated} with Chinese text.")

@@ -3,12 +3,12 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import { useI18n } from "../i18n";
 import { usePatchNotesAnswer, usePatchNotesStatus } from "../hooks/usePatchNotes";
 import {
-  latestVersion, patchNotesAddress, patchNotesExamples, QUESTION_LIMIT, WARHAMMER_3, warhammerExamples,
+  knowledgeGame, knowledgeGames, latestVersion, patchNotesAddress, patchNotesExamples, QUESTION_LIMIT, WARHAMMER_3,
   type Bilingual, type PatchAnswer, type PatchBranch, type PatchBranchState, type PatchChange, type PatchRelease, type PatchSummary,
 } from "../services/patchNotes";
 import { DATA_MODE } from "../services/runtime";
 import { sourceAddress, type SourceSearch } from "../services/warhammerSources";
-import { WarhammerNavigation, WarhammerSources } from "./WarhammerSources";
+import { KnowledgeSources, SourceNavigation } from "./WarhammerSources";
 import { ErrorNotice } from "./ui";
 import "./patch-notes.css";
 
@@ -28,20 +28,23 @@ interface PatchPageProps { question: string; appId?: number }
 
 export function PatchNotesPage({ question, appId, sourceSearch }: PatchPageProps & { sourceSearch?: SourceSearch }) {
   const { t } = useI18n();
-  const warhammer = appId === WARHAMMER_3;
+  const game = knowledgeGame(appId);
   return <main className="workspace workspace--player patch-page">
-    <div className={warhammer ? "warhammer-navigation" : undefined}>
+    <div className={game ? "knowledge-navigation" : undefined}>
       <nav className="patch-games" aria-label={t("Choose a game", "选择游戏")}>
-        <a href={patchNotesAddress("")} aria-current={!warhammer ? "page" : undefined}>{t("Slay the Spire 2", "杀戮尖塔 2")}</a>
-        <a href={patchNotesAddress("", WARHAMMER_3)} aria-current={warhammer ? "page" : undefined}>{t("Warhammer III", "战锤 3")}</a>
+        <a href={patchNotesAddress("")} aria-current={appId === undefined ? "page" : undefined}>{t("Slay the Spire 2", "杀戮尖塔 2")}</a>
+        {knowledgeGames.map((entry) => <a key={entry.appId} href={patchNotesAddress("", entry.appId)}
+          aria-current={appId === entry.appId ? "page" : undefined}>{t(entry.name, entry.nameZh)}</a>)}
       </nav>
-      {warhammer && <WarhammerNavigation kind={sourceSearch?.kind} />}
+      {game && <SourceNavigation game={game} kind={sourceSearch?.kind} />}
     </div>
-    {warhammer && DATA_MODE === "demo" ? <div className="patch-answer" role="status">
-      <h2>{t("Total War: WARHAMMER III", "全面战争：战锤 3")}</h2>
-      <p>{t("Demo mode includes only Slay the Spire 2. Connect to the backend to search the Warhammer III knowledge base.", "体验模式仅收录了《杀戮尖塔 2》的示例。连接后端后即可查询《全面战争：战锤 3》知识库。")}</p>
+    {appId !== undefined && !game ? <p className="empty-state" role="status">
+      {t("This game has no knowledge base yet. Choose a game above.", "暂未收录这款游戏，请从上方选择其他游戏。")}
+    </p> : game && DATA_MODE === "demo" ? <div className="patch-answer" role="status">
+      <h2>{t(game.name, game.nameZh)}</h2>
+      <p>{t(`Demo mode includes only Slay the Spire 2. Connect to the backend to search the ${game.name} knowledge base.`, `体验模式仅收录了《杀戮尖塔 2》的示例。连接后端后即可查询《${game.nameZh}》知识库。`)}</p>
       <a className="patch-source" href={`?mode=api${sourceSearch ? sourceAddress(sourceSearch) : patchNotesAddress(question, appId)}`}>{t("Open in API mode", "切换到 API 模式")}</a>
-    </div> : warhammer && sourceSearch ? <WarhammerSources search={sourceSearch} />
+    </div> : game && sourceSearch ? <KnowledgeSources key={game.appId} game={game} search={sourceSearch} />
       : <PatchArchive key={appId} question={question} appId={appId} />}
   </main>;
 }
@@ -49,8 +52,8 @@ export function PatchNotesPage({ question, appId, sourceSearch }: PatchPageProps
 /** Switching games resets the question, coverage, and pending requests together. */
 function PatchArchive({ question, appId }: PatchPageProps) {
   const { t, language } = useI18n();
-  const warhammer = appId === WARHAMMER_3;
-  const examples = warhammer ? warhammerExamples : patchNotesExamples;
+  const game = knowledgeGame(appId);
+  const examples = game?.examples.official ?? patchNotesExamples;
   const { status, error: statusError, retry: retryStatus } = usePatchNotesStatus(appId);
   const imported = !!status && status.patches > 0;
   const { answer, notStored, loading, error, retry, summary } = usePatchNotesAnswer(question, imported, !!status?.summaries, appId);
@@ -75,13 +78,14 @@ function PatchArchive({ question, appId }: PatchPageProps) {
     <header className="topbar">
       <div>
         <p className="eyebrow"><History size={14} aria-hidden="true" /> {t("Game knowledge base / Official notes", "游戏知识库 / 官方公告")}</p>
-        <h2>{warhammer ? t("Total War: WARHAMMER III", "全面战争：战锤 3") : t("Slay the Spire 2, ", "杀戮尖塔 2，")}
-          <span>{warhammer ? t(" updates", " 版本情报") : t("what changed?", "改了什么？")}</span></h2>
+        <h2>{appId === WARHAMMER_3 ? t("Total War: WARHAMMER III", "全面战争：战锤 3")
+          : game ? t(game.name, game.nameZh) : t("Slay the Spire 2, ", "杀戮尖塔 2，")}
+          <span>{game ? t(" updates", " 版本情报") : t("what changed?", "改了什么？")}</span></h2>
         <p className="audience-intro">{t("Answers come only from the official patch notes, each with its source. If the notes don't say, you'll be told so.", "只根据官方补丁公告回答，每条都附原文。公告没写的，会直接说查不到。")}</p>
       </div>
       {imported && <dl className="patch-coverage">
         <div><dt>{t("Patch notes", "收录公告")}</dt><dd>{t(`${status.patches}`, `${status.patches} 篇`)}</dd></div>
-        {warhammer && status.first && <div><dt>{t("From", "起始版本")}</dt><dd>{status.first.version}<small>{status.first.date}</small></dd></div>}
+        {game && status.first && <div><dt>{t("From", "起始版本")}</dt><dd>{status.first.version}<small>{status.first.date}</small></dd></div>}
         {latest && <div><dt>{t("Up to", "更新到")}</dt><dd>{latest.version}<small>{latest.date}</small></dd></div>}
       </dl>}
     </header>
@@ -93,11 +97,12 @@ function PatchArchive({ question, appId }: PatchPageProps) {
           <form className="search-form" onSubmit={(event) => { event.preventDefault(); ask(); }}>
             <div className="search-label-row">
               <label htmlFor="patch-question">{t("Ask about a change", "问版本改动")}</label>
-              <p id="patch-question-hint">{warhammer ? t("Ask about a unit, a lord, a mechanic or a version.", "输入兵种、领主、机制或版本号。")
+              <p id="patch-question-hint">{appId === WARHAMMER_3 ? t("Ask about a unit, a lord, a mechanic or a version.", "输入兵种、领主、机制或版本号。")
+                : game ? t("Ask about an item, a mechanic or a version.", "输入物品、机制或版本号。")
                 : t("A card, a relic, an enemy, or a version.", "一张牌、一件遗物、一个敌人，或某个版本。")}</p>
             </div>
             <textarea id="patch-question" rows={1} maxLength={QUESTION_LIMIT} aria-describedby="patch-question-hint" value={draft}
-              placeholder={warhammer ? examples[0][language] : t("Try: when was Colossus nerfed?", "例如：巨像什么时候被削弱的？")}
+              placeholder={game ? examples[0]?.[language] : t("Try: when was Colossus nerfed?", "例如：巨像什么时候被削弱的？")}
               onChange={(event) => setDraft(event.target.value)} onKeyDown={submitOnEnter} />
             <button className="primary-button" type="submit" disabled={!draft.trim() || loading}><Search size={16} aria-hidden="true" />{loading ? t("Looking...", "正在查...") : t("Check the notes", "查公告")}</button>
           </form>
@@ -116,7 +121,7 @@ function PatchArchive({ question, appId }: PatchPageProps) {
         {error ? <ErrorNotice message={error} onRetry={retry} />
           : loading || (question && !status) ? <p className="patch-loading" role="status">{t("Looking through the patch notes...", "正在翻公告...")}</p>
           : notStored ? <div className="patch-answer" role="status"><h3>{t("Demo mode has no stored answer for this question.", "体验模式里没有这个问题的回答。")}</h3><p>{t("Pick one of the examples above.", "可以点上面的示例看看。")}</p></div>
-          : answer ? <AnswerView answer={answer} summary={summary} warhammer={warhammer} />
+          : answer ? <AnswerView answer={answer} summary={summary} detailed={!!game} />
           : <div className="empty-state">{DATA_MODE === "demo" ? t("Pick one of the examples above.", "点一个上面的示例看看。") : t("Pick an example, or ask your own question.", "选一个示例，或者直接问。")}</div>}
       </>}
   </>;
@@ -149,8 +154,8 @@ function NotImported({ appId }: { appId?: number }) {
   </div>;
 }
 
-function AnswerView({ answer, summary, warhammer }: {
-  answer: PatchAnswer; summary: ReturnType<typeof usePatchNotesAnswer>["summary"]; warhammer: boolean;
+function AnswerView({ answer, summary, detailed }: {
+  answer: PatchAnswer; summary: ReturnType<typeof usePatchNotesAnswer>["summary"]; detailed: boolean;
 }) {
   const { t, language } = useI18n();
   const found = answer.status === "answered";
@@ -174,32 +179,32 @@ function AnswerView({ answer, summary, warhammer }: {
         {t("The AI summary is unavailable. The original notes are still available below.", "暂时无法生成 AI 总结，仍可查看下方公告原文。")}
         <button type="button" className="ghost-button" onClick={summary.retry}>{t("Retry summary", "重试总结")}</button>
       </div>}
-      {summary.data && <Summary summary={summary.data} answer={answer} warhammer={warhammer} />}
-      {track.length > 0 && (grouped ? <ChangeList changes={track} warhammer={warhammer} /> : <>
+      {summary.data && <Summary summary={summary.data} answer={answer} detailed={detailed} />}
+      {track.length > 0 && (grouped ? <ChangeList changes={track} detailed={detailed} /> : <>
         <div className="section-heading">
           <h2><GitCommitVertical size={16} aria-hidden="true" />{found ? t("How it changed", "改动经过") : t("Its recorded changes", "公告里关于它的改动")}</h2>
           <div className="patch-legend"><span className="beta">{t("Beta", "测试版")}</span><span className="main">{t("Main branch", "正式版")}</span></div>
         </div>
-        <ol className="patch-track">{track.map((change) => <TrackStop key={change.id} change={change} cited={change.id === answer.answerId} warhammer={warhammer} />)}</ol>
+        <ol className="patch-track">{track.map((change) => <TrackStop key={change.id} change={change} cited={change.id === answer.answerId} detailed={detailed} />)}</ol>
       </>)}
       {answer.notes.length > 0 && <section className="patch-notes-by-developers">
         <div className="section-heading"><h2><MessageSquareQuote size={16} aria-hidden="true" />{t("Developer notes", "开发者说明")}</h2></div>
         {answer.notes.map((note) => <article key={note.id}>
-          {warhammer && <PatchSection change={note} />}
+          {detailed && <PatchSection change={note} />}
           <ChangeText change={note} />
           <p className="patch-where"><strong>{note.version}</strong><span>{note.date}</span><SourceLink change={note} /></p>
         </article>)}
       </section>}
       {others.length > 0 && <details className="patch-others" open={!found}>
         <summary>{othersTitle}{t(` (${others.length})`, `（${others.length}）`)}</summary>
-        <ul>{others.map((change) => <CompactChange key={change.id} change={change} dated showSection={warhammer} />)}</ul>
+        <ul>{others.map((change) => <CompactChange key={change.id} change={change} dated showSection={detailed} />)}</ul>
       </details>}
     </div>
     {states.length > 0 && <CurrentValues states={answer.current} />}
   </section>;
 }
 
-function Summary({ summary, answer, warhammer }: { summary: PatchSummary; answer: PatchAnswer; warhammer: boolean }) {
+function Summary({ summary, answer, detailed }: { summary: PatchSummary; answer: PatchAnswer; detailed: boolean }) {
   const { t } = useI18n();
   const changes = [...answer.items, ...answer.notes, ...answer.related];
   return <aside className="patch-summary">
@@ -209,12 +214,12 @@ function Summary({ summary, answer, warhammer }: { summary: PatchSummary; answer
       const change = source && changes.find((item) => item.id === summary.sources[Number(source[1]) - 1]);
       return change ? <a key={index} href={change.url} target="_blank" rel="noreferrer" aria-label={t(`Source: ${change.version}`, `出处：${change.version}`)}>{part}</a> : part;
     })}</p>
-    <small>{warhammer ? t("Local DeepSeek summarized these notes. Follow the numbered links to read the originals.", "由本地 DeepSeek 根据公告整理，点击编号可查看原文。")
+    <small>{detailed ? t("Local DeepSeek summarized these notes. Follow the numbered links to read the originals.", "由本地 DeepSeek 根据公告整理，点击编号可查看原文。")
       : t("Written by DeepSeek from the entries on this page. Versions and numbers were checked against them.", "由 DeepSeek 根据本页记录写成，版本号和数字已与原文核对。")}</small>
   </aside>;
 }
 
-function TrackStop({ change, cited, warhammer }: { change: PatchChange; cited: boolean; warhammer: boolean }) {
+function TrackStop({ change, cited, detailed }: { change: PatchChange; cited: boolean; detailed: boolean }) {
   const { t } = useI18n();
   const beta = change.branch === "beta";
   const main = !beta || change.shippedDate !== null;
@@ -225,8 +230,8 @@ function TrackStop({ change, cited, warhammer }: { change: PatchChange; cited: b
       {main && <circle className="main" cx="46" cy={beta ? 60 : 14} r="6" />}
     </svg>
     <div className="patch-stop">
-      <div className="patch-where"><strong>{change.version ?? t("Hotfix", "热修复")}</strong><Kind change={change} /><span>{releaseText(change, t, warhammer)}</span></div>
-      {warhammer && <PatchSection change={change} />}
+      <div className="patch-where"><strong>{change.version ?? t("Hotfix", "热修复")}</strong><Kind change={change} /><span>{releaseText(change, t, detailed)}</span></div>
+      {detailed && <PatchSection change={change} />}
       <ValueChanges change={change} />
       <ChangeText change={change} />
       <SourceLink change={change} />
@@ -234,25 +239,25 @@ function TrackStop({ change, cited, warhammer }: { change: PatchChange; cited: b
   </li>;
 }
 
-function releaseText(change: PatchChange, t: (english: string, chinese: string) => string, warhammer: boolean) {
+function releaseText(change: PatchChange, t: (english: string, chinese: string) => string, detailed: boolean) {
   if (change.branch === "main") return t(`${change.date}, main branch`, `${change.date} 正式版`);
   return change.shippedDate
     ? t(`${change.date} in the beta, ${change.shippedDate} on the main branch with ${change.shippedVersion}`, `${change.date} 测试版，${change.shippedDate} 随 ${change.shippedVersion} 进入正式版`)
-    : warhammer ? t(`${change.date} in the beta, no main release note found`, `${change.date} 测试版，未查到转正公告`)
+    : detailed ? t(`${change.date} in the beta, no main release note found`, `${change.date} 测试版，未查到转正公告`)
     : t(`${change.date} in the beta, not on the main branch yet`, `${change.date} 测试版，还没有进入正式版`);
 }
 
 /** The changes of one patch, by the section of the announcement they were in. */
-function ChangeList({ changes, warhammer }: { changes: PatchChange[]; warhammer: boolean }) {
+function ChangeList({ changes, detailed }: { changes: PatchChange[]; detailed: boolean }) {
   const { t, language } = useI18n();
   const sections = [...new Set(changes.map((change) => change.section))];
   return <div className="patch-sections">
-    <div className="section-heading"><h2><List size={16} aria-hidden="true" />{t("Changes", "改动列表")}</h2>{!warhammer && <SourceLink change={changes[0]} />}</div>
+    <div className="section-heading"><h2><List size={16} aria-hidden="true" />{t("Changes", "改动列表")}</h2>{!detailed && <SourceLink change={changes[0]} />}</div>
     {sections.map((section, index) => {
       const entries = changes.filter((change) => change.section === section);
       return <details key={section} open={index === 0}>
         <summary>{SECTIONS[section]?.[language] ?? section}{t(` (${entries.length})`, `（${entries.length}）`)}</summary>
-        <ul>{entries.map((change) => <CompactChange key={change.id} change={change} dated={warhammer} />)}</ul>
+        <ul>{entries.map((change) => <CompactChange key={change.id} change={change} dated={detailed} />)}</ul>
       </details>;
     })}
   </div>;

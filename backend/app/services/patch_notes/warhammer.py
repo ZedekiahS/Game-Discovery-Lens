@@ -1,17 +1,19 @@
-"""Version and branch filters for Warhammer III, plus ranked official evidence."""
+"""Version and branch filters for Warhammer III and other numbered Steam releases."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 import re
 
 from app.services.patch_notes.index import Hit, PatchIndex, Record
+from app.services.patch_notes.knowledge import PROFILES
 from app.services.patch_notes.parse import version_key
 from app.services.patch_notes.tokens import tokens
 
 VERSION = re.compile(r"(?<![\d.])v?(\d+\.\d+(?:\.\d+)?)(?!\d|\.\d)", re.I)
 BETA = re.compile(r"\bbeta\b(?!\s+tag)|测试(?:版|服|分支)?|公测|抢先体验", re.I)
 MAIN = re.compile(r"\b(?:main|stable|live|released to all)\b|正式(?:版|服|分支)?|转正|全体玩家|全玩家", re.I)
-LATEST = re.compile(r"最新(?:版|补丁|更新)|\blatest (?:patch|update|version|release)\b", re.I)
+LATEST = re.compile(r"最新(?:版本?|补丁|更新|(?=正式|测试))|当前版本|"
+                    r"\blatest\s+(?:patch|update|version|release|(?=stable|beta))\b", re.I)
 UNSUPPORTED = re.compile(
     r"最强|最优|最佳|配兵|开局路线|购买建议|值得买|多少钱|打折|激活码|下载地址|什么时候发售|"
     r"下一部|预测|系统配置|帧数能|推荐配置|能跑吗|模组兼容|mod.{0,5}兼容|兼容.{0,5}mod|"
@@ -41,6 +43,9 @@ def _key(version: str) -> tuple[int, ...]:
 
 
 def scope(index: PatchIndex, question: str) -> Scope:
+    profile = PROFILES.get(index.app_id)
+    if profile:
+        question = re.sub(r"\bexperimental\b|实验版", " beta ", question, flags=re.I)
     beta, main = bool(BETA.search(question)), bool(MAIN.search(question))
     # "What did the beta announcement say about release?" asks about the beta text.
     if re.search(r"(?:\bbeta\b|测试(?:版|服)?)\s*(?:的)?(?:公告|说明|notes?)", question, re.I):
@@ -50,6 +55,8 @@ def scope(index: PatchIndex, question: str) -> Scope:
     matches = list(VERSION.finditer(question))
     versions = [m[1] for m in matches]
     latest = LATEST.search(question)
+    if profile and latest and not branch and not both:
+        branch = "main"
     posts = [p for p in index.posts if p.version and (not branch or p.branch == branch)]
     if versions:
         keys = [_key(v) for v in versions]
@@ -71,8 +78,11 @@ def scope(index: PatchIndex, question: str) -> Scope:
         last = max(_key(p.version) for p in posts)
         posts = [p for p in posts if _key(p.version) == last]
     topic = VERSION.sub(" ", question)
-    topic = re.sub(r"全面战争|战锤(?:三|3)|官方公告|total war|warhammer (?:iii|3)", " ", topic, flags=re.I)
-    for pattern in (BETA, MAIN, LATEST):
+    if profile:
+        topic = re.sub(f"{re.escape(profile.name)}|{re.escape(profile.name_zh)}|官方公告", " ", topic, flags=re.I)
+    else:
+        topic = re.sub(r"全面战争|战锤(?:三|3)|官方公告|total war|warhammer (?:iii|3)", " ", topic, flags=re.I)
+    for pattern in (LATEST, BETA, MAIN):
         topic = pattern.sub(" ", topic)
     overview = bool(versions or latest) and not tokens(OVERVIEW.sub(" ", topic))
     if overview and not both and not branch and any(p.branch == "main" for p in posts):
@@ -132,6 +142,13 @@ def search(index: PatchIndex, question: str, mode: str = "hybrid") -> list[Recor
             if mode == "vector" and hit.cosine < 0.30:
                 continue
             records.append(hit.record)
+        # If a named multi-word mechanic matches, keep "pipe GUI" distinct
+        # from every other reference to a pipe or a GUI in the same update.
+        if index.app_id in PROFILES:
+            names = [name.casefold() for name in PROFILES[index.app_id].aliases
+                     if " " in name and (name in terms or name.casefold() in selected.topic.casefold())]
+            exact = [r for r in records if any(name in r.text.casefold() for name in names)]
+            records = exact or records
     if selected.both and records:
         other = next((r for r in records if r.post.branch != records[0].post.branch), None)
         if other:

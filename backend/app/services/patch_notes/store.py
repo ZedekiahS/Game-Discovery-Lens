@@ -17,6 +17,7 @@ from app.services.embeddings import Embedder, local_embedder
 from app.services.patch_notes.answer import Answerer
 from app.services.patch_notes.glossary import Manual
 from app.services.patch_notes.index import PatchIndex, SourcePost, text_hash
+from app.services.patch_notes.knowledge import PROFILES
 from app.services.patch_notes.steam import Announcement
 
 CATALOG = Path(__file__).resolve().parents[4] / "catalog" / "patch-notes"
@@ -28,12 +29,19 @@ class PatchGame:
     app_id: int
     name: str
     name_zh: str
-    glossary: Path
+    glossary: Path | None = None
+
+    def manual(self) -> Manual:
+        if self.glossary:
+            return Manual.load(self.glossary)
+        terms = {alias: term for term, aliases in PROFILES[self.app_id].aliases.items() for alias in aliases}
+        return Manual({}, {}, {}, {}, terms, [], [])
 
 
 GAME = PatchGame(2868840, "Slay the Spire 2", "杀戮尖塔 2", CATALOG / "slay-the-spire-2.json")
 WARHAMMER = PatchGame(1142710, "Total War: WARHAMMER III", "全面战争：战锤 3", CATALOG / "warhammer-3.json")
 GAMES = {game.app_id: game for game in (GAME, WARHAMMER)}
+GAMES.update({p.app_id: PatchGame(p.app_id, p.name, p.name_zh) for p in PROFILES.values()})
 
 
 @dataclass(frozen=True)
@@ -121,7 +129,7 @@ def load_index(db: Session, game: PatchGame = GAME, until: datetime | None = Non
         SourcePost(p.gid, p.title, p.title_zh, p.url, int(p.published_at.timestamp()), p.content, p.content_zh)
         for p in db.scalars(query)
     ]
-    return PatchIndex(sources, Manual.load(game.glossary), app_id=game.app_id)
+    return PatchIndex(sources, game.manual(), app_id=game.app_id)
 
 
 def attach_vectors(db: Session, index: PatchIndex, embedder: Embedder | None) -> bool:

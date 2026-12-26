@@ -1,3 +1,4 @@
+import games from "../../../catalog/patch-notes/knowledge-games.json";
 import examples from "../data/patchNotesExamples.json";
 import { requestApi } from "./http";
 import { DATA_MODE } from "./runtime";
@@ -68,6 +69,32 @@ export const warhammerExamples: Bilingual[] = [
   { zh: "猎颅者改了什么？", en: "What changed for Skulltaker?" },
   { zh: "5.3.1 修复了蒸汽坦克近战后无法开炮的问题吗？", en: "Did 5.3.1 fix the Steam Tank failing to fire after melee combat?" },
 ];
+
+export interface KnowledgeGame {
+  appId: number;
+  name: string;
+  nameZh: string;
+  examples: { official: Bilingual[]; wiki: Bilingual[]; guide: Bilingual[] };
+}
+
+export const knowledgeGames: KnowledgeGame[] = [{
+  appId: WARHAMMER_3, name: "Warhammer III", nameZh: "战锤 3",
+  examples: {
+    official: warhammerExamples,
+    wiki: [
+      { zh: "矮人清算时代有多少回合", en: "How long is the Dwarfs' Age of Reckoning?" },
+      { zh: "坐骑解锁", en: "Unlocking mounts" },
+    ],
+    guide: [
+      { zh: "震旦商队", en: "Caravan Master" },
+      { zh: "矮人清算时代", en: "Dwarfs' Age of Reckoning" },
+      { zh: "路障补充弹药", en: "Barricades and ammunition" },
+      { zh: "攻城时怎么登墙", en: "How to climb walls in a siege" },
+    ],
+  },
+}, ...games];
+
+export const knowledgeGame = (appId?: number) => knowledgeGames.find((game) => game.appId === appId);
 export const QUESTION_LIMIT = 200;
 
 /** Omitting the game keeps the original Slay the Spire 2 addresses and requests unchanged. */
@@ -96,8 +123,8 @@ export async function askPatchNotes(question: string, signal?: AbortSignal, appI
 }
 
 export function summarizePatchNotes(question: string, language: "zh" | "en", signal?: AbortSignal, appId?: number): Promise<PatchSummary> {
-  // The local Warhammer model can take up to 55 seconds on the server.
-  return requestApi<PatchSummary>("/patch-notes/summary", post({ question, language, appId }, signal), appId === WARHAMMER_3 ? 65_000 : undefined);
+  // Local generation can take up to 55 seconds on the server.
+  return requestApi<PatchSummary>("/patch-notes/summary", post({ question, language, appId }, signal), knowledgeGame(appId) ? 65_000 : undefined);
 }
 
 const post = (body: object, signal?: AbortSignal): RequestInit => ({

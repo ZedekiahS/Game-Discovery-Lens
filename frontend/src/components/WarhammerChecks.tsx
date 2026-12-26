@@ -38,31 +38,31 @@ export function Verdict({ verdict, kind, expanded }: { verdict: SourceVerdict; k
   </div>;
 }
 
-export function GuideCheck() {
+export function GuideCheck({ appId }: { appId?: number }) {
   const { t } = useI18n();
   const [text, setText] = useState("");
   const [version, setVersion] = useState("");
   const { run, clear, pending, data, error } = useSourceRequest<SourceVerdict>();
   function submit() {
-    void run((signal) => checkGuide(text.trim(), version.trim(), signal));
+    void run((signal) => checkGuide(text.trim(), version.trim(), signal, appId));
   }
   return <details className="guide-check">
     <summary><ClipboardCheck size={16} aria-hidden="true" />{t("Check a claim against official patches", "核查攻略原句")}</summary>
     <form onSubmit={(event) => { event.preventDefault(); submit(); }}>
       <div className="search-label-row">
         <label htmlFor="guide-claim">{t("Guide passage", "攻略原句")}</label>
-        <button type="button" className="scenario-button" onClick={() => {
+        {!appId && <button type="button" className="scenario-button" onClick={() => {
           clear();
           setText(t("Unlocking mounts costs skill points.", "坐骑需要消耗技能点解锁"));
           setVersion("1.1.0");
-        }}>{t("Try the mount example", "填入坐骑示例")}</button>
+        }}>{t("Try the mount example", "填入坐骑示例")}</button>}
       </div>
       <textarea id="guide-claim" rows={3} maxLength={800} required value={text}
         placeholder={t("Paste one claim, up to 800 characters.", "粘贴一句攻略建议，最多 800 字。")}
         onChange={(event) => { clear(); setText(event.target.value); }} />
       <div className="guide-actions">
         <label htmlFor="guide-version">{t("Guide version (optional)", "攻略版本（可选）")}</label>
-        <input id="guide-version" className="text-input" value={version} placeholder="1.1.0" autoComplete="off"
+        <input id="guide-version" className="text-input" value={version} maxLength={24} placeholder={appId ? "" : "1.1.0"} autoComplete="off"
           onChange={(event) => { clear(); setVersion(event.target.value); }} />
         <button className="primary-button" type="submit" disabled={!text.trim() || pending}>
           <Search size={16} aria-hidden="true" />{pending ? t("Checking…", "正在核查…") : t("Check claim", "核查原句")}</button>

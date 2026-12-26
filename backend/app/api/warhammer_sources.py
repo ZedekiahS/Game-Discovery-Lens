@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
@@ -13,18 +13,23 @@ from app.db.database import close_db, get_db
 from app.services.patch_notes import source_store, source_writer, sync_state, writer
 from app.services.patch_notes.answer import Answerer
 from app.services.patch_notes.freshness import Evidence, Verdict, assess
+from app.services.patch_notes.knowledge import PROFILES
 from app.services.patch_notes.phrases import Text
 from app.services.patch_notes.source_types import Source, SourceKind
-from app.services.patch_notes.store import WARHAMMER, current_answerer
+from app.services.patch_notes.store import GAMES, WARHAMMER, current_answerer
 from app.services.patch_notes.warhammer import _terms
 from app.services.patch_notes.workshop import compatibility, find_patches
 
-router = APIRouter(prefix="/patch-notes/sources", tags=["Warhammer III community"])
+router = APIRouter(prefix="/patch-notes/sources", tags=["Community knowledge"])
 PAGE_SIZE = 8
 
 
-class Search(BaseModel):
+class SourceRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    app_id: int = Field(default=WARHAMMER.app_id, alias="appId", strict=True)
+
+
+class Search(SourceRequest):
     kind: SourceKind
     query: str = Field(default="", max_length=300)
     mod: str | None = Field(default=None, max_length=40)
@@ -37,14 +42,12 @@ class SummarySearch(Search):
     language: Literal["zh", "en"]
 
 
-class Claim(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+class Claim(SourceRequest):
     text: str = Field(min_length=1, max_length=800)
     version: str = Field(default="", max_length=24)
 
 
-class Reading(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class Reading(SourceRequest):
     key: str = Field(min_length=1, max_length=150)
     offset: int = Field(default=0, ge=0, le=100000)
 
@@ -71,18 +74,20 @@ class Results:
     patches: dict[str, str] = field(default_factory=dict)
 
 
-def _archive(db: Session) -> Answerer | None:
-    archive = current_answerer(db, get_settings().model_dir, WARHAMMER)
+def _archive(db: Session, app_id: int) -> Answerer | None:
+    if app_id != WARHAMMER.app_id and app_id not in PROFILES:
+        raise HTTPException(422, "This game has no community sources.")
+    archive = current_answerer(db, get_settings().model_dir, GAMES[app_id])
     close_db(db)  # Never hold the connection while encoding, ranking or generating.
     return archive
 
 
 @router.get("")
-def status(db: Session = Depends(get_db)) -> dict:
-    archive = _archive(db)
+def status(db: Session = Depends(get_db), app_id: int = Query(WARHAMMER.app_id, alias="appId")) -> dict:
+    archive = _archive(db, app_id)
     release = archive.latest.get("main") if archive else None
     settings = get_settings()
-    index = source_store.current(settings.model_dir)
+    index = source_store.current(settings.model_dir, app_id=app_id)
     sources = list(index.sources.values()) if index else []
     return {
         "current": release.version if release else "",
@@ -91,20 +96,10 @@ def status(db: Session = Depends(get_db)) -> dict:
         "counts": {k: sum(s.kind == k for s in sources) for k in source_store.KINDS},
         "guideBodies": sum(s.kind == "guide" and s.has_body for s in sources),
         "guidePassages": sum(len(s.passages) for s in sources if s.kind == "guide" and s.has_body),
-        "sync": sync_state.status(settings.model_dir),
+        "sync": sync_state.status(settings.model_dir, app_id),
         "summaries": writer.local_enabled(settings),
         "mods": [{"key": s.key, "title": s.title, "aliases": s.aliases} for s in sources if s.kind == "mod"],
     }
-
-
-@router.get("/mods")
-def mod_catalog(db: Session = Depends(get_db)) -> dict:
-    """Same public catalog for every host. No installed IDs or file data are accepted."""
-    archive = _archive(db)
-    release = archive.latest.get("main") if archive else None
-    index = source_store.current(get_settings().model_dir)
-    mods = [s for s in index.sources.values() if s.kind == "mod"] if index else []
-    return {"current": release.version if release else "", "mods": mods}
 
 
 def _mod_verdict(mod: Source, other: Source | None, current: str) -> Verdict:
@@ -153,11 +148,11 @@ def _passage(archive: Answerer | None, source: Source, excerpt: str) -> Card:
 @router.post("/read")
 def read(request: Reading, db: Session = Depends(get_db)) -> Results:
     """Read the indexed body in order. Only locally stored Wiki and guide passages are eligible."""
-    index = source_store.current(get_settings().model_dir)
+    archive = _archive(db, request.app_id)
+    index = source_store.current(get_settings().model_dir, app_id=request.app_id)
     source = index.sources.get(request.key) if index else None
     if not source or not source.has_body:
         raise HTTPException(404, "No indexed article body.")
-    archive = _archive(db)
     page = source.passages[request.offset:request.offset + PAGE_SIZE]
     return Results(len(source.passages), [_passage(archive, source, text) for text in page])
 
@@ -166,10 +161,12 @@ def read(request: Reading, db: Session = Depends(get_db)) -> Results:
 def search(request: Search, db: Session = Depends(get_db)) -> Results:
     if request.bodiesOnly and request.kind != "guide":
         raise HTTPException(422, "Body filter is for guides only.")
-    archive = _archive(db)
-    index = source_store.current(get_settings().model_dir)
+    if request.kind == "mod" and request.app_id != WARHAMMER.app_id:
+        raise HTTPException(422, "No Workshop catalog for this game.")
+    archive = _archive(db, request.app_id)
+    index = source_store.current(get_settings().model_dir, app_id=request.app_id)
     if not index:
-        raise HTTPException(503, "Warhammer community sources have not been imported.")
+        raise HTTPException(503, "Community sources have not been imported for this game.")
     release = archive.latest.get("main") if archive else None
     current = release.version if release else ""
     if request.mod is not None or request.other is not None:
@@ -197,7 +194,7 @@ def search(request: Search, db: Session = Depends(get_db)) -> Results:
 
 @router.post("/check")
 def check(request: Claim, db: Session = Depends(get_db)) -> Verdict:
-    return assess(_archive(db), request.text, request.version)
+    return assess(_archive(db, request.app_id), request.text, request.version)
 
 
 @router.post("/summary")
@@ -207,5 +204,5 @@ def summary(request: SummarySearch, db: Session = Depends(get_db)) -> source_wri
     cards = search(request, db).results
     if not cards or cards[0].status == "outdated":
         return source_writer.Summary()
-    passages = [(c.key, c.excerpt) for c in cards if c.status != "outdated"]
+    passages = [(c.key, c.excerpt) for c in cards if c.status != "outdated" and not c.stale]
     return source_writer.summarize(request.query, request.language, passages, get_settings())

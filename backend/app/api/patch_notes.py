@@ -11,7 +11,7 @@ from app.schemas import (
 from app.services.patch_notes import writer
 from app.services.patch_notes.answer import Answer, Answerer
 from app.services.patch_notes.index import Post
-from app.services.patch_notes.store import GAME, GAMES, WARHAMMER, PatchGame, current_answerer
+from app.services.patch_notes.store import GAME, GAMES, PatchGame, current_answerer
 
 router = APIRouter(prefix="/patch-notes", tags=["patch notes"])
 
@@ -40,7 +40,7 @@ def get_status(db: Session = Depends(get_db), app_id: int = Query(GAME.app_id, a
         main=version_out(answerer.latest.get("main")),
         beta=version_out(answerer.latest.get("beta")),
         searchMode=index.mode,
-        summaries=writer.local_enabled(settings) if selected == WARHAMMER else writer.is_enabled(settings),
+        summaries=writer.is_enabled(settings) if selected == GAME else writer.local_enabled(settings),
         timeline=[PatchReleaseOut(version=f"v{p.version}", date=p.date, title=p.title, branch=p.branch, url=p.url)
                   for p in reversed(index.posts) if p.version],
     )
@@ -58,7 +58,7 @@ def summarize(request: PatchQuestion, db: Session = Depends(get_db)) -> PatchSum
     settings = get_settings()
     answer = ask(request, db)
     close_db(db)  # The provider can take seconds. Let another request use the connection now.
-    generate = writer.write_local if request.app_id == WARHAMMER.app_id else writer.write
+    generate = writer.write if request.app_id == GAME.app_id else writer.write_local
     written = generate(answer, request.language, settings)
     return PatchSummaryOut(text=written.text, sources=written.sources) if written else PatchSummaryOut()
 

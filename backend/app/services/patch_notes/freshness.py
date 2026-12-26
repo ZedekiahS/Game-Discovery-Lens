@@ -1,4 +1,4 @@
-"""Check one passage against the installed WH3 *release* notes. Age alone is not a verdict."""
+"""Check a passage against the selected game's stable releases. Age alone is not a verdict."""
 from dataclasses import dataclass, field
 from functools import lru_cache
 import re
@@ -6,6 +6,7 @@ import re
 from app.services.patch_notes.answer import Answerer
 from app.services.patch_notes.battle_stats import ATTRIBUTES, DRAGONS, StatChange, compare
 from app.services.patch_notes.index import PatchIndex, Record
+from app.services.patch_notes.knowledge import PROFILES
 from app.services.patch_notes.phrases import Text
 from app.services.patch_notes.tokens import tokens
 from app.services.patch_notes.warhammer import _key, _terms
@@ -216,14 +217,15 @@ def _later(index: PatchIndex, text: str, version: str, updated: str) -> list[Evi
     subjects = [term.lower() for term in _terms(index, text) if len(term) >= 5]
     # The glossary's English names are also useful for unlocalised guide passages.
     subjects += [term.lower() for term in index.manual.terms.values()
-                 if " " in term and term.lower() in text.lower()]
+                 if (" " in term or (index.app_id in PROFILES and len(term) >= 5))
+                 and re.search(rf"\b{re.escape(term)}s?\b", text, re.I)]
     if not subjects:
         return []
     result = []
     for i in index.keywords.ranking(tokens(" ".join(subjects))):
         r = index.records[i]
         p = r.post
-        if p.branch != "main" or not p.version:
+        if p.branch != "main" or not p.version or (index.app_id in PROFILES and r.kind == "note"):
             continue
         if not (_key(p.version) > _key(version) if version else p.date > updated):
             continue
@@ -234,6 +236,16 @@ def _later(index: PatchIndex, text: str, version: str, updated: str) -> list[Evi
     return result
 
 
+def _version_verdict(archive: Answerer, text: str, version: str, updated: str) -> Verdict:
+    if version and _key(version) == _key(archive.latest["main"].version):
+        return Verdict("current", Text("标注版本与资料库一致，未验证文中全部建议。", "The version matches. Individual tips remain unverified."))
+    if related := _later(archive.index, text, version, updated):
+        return Verdict("changed", Text("后续补丁提到相同对象，尚不能断定建议失效。",
+                                       "Later patches mention the same subject. This does not prove the advice obsolete."), related)
+    return Verdict("unknown", Text("没有足够的正式补丁证据判断这段建议是否适用。",
+                                   "Insufficient release evidence to assess this passage."))
+
+
 def assess(archive: Answerer | None, text: str, version: str = "", updated: str = "") -> Verdict:
     release = archive.latest.get("main") if archive else None
     if not release:
@@ -241,9 +253,11 @@ def assess(archive: Answerer | None, text: str, version: str = "", updated: str 
     version = version.lower().removeprefix("v")
     if version and (not re.fullmatch(r"\d+\.\d+(?:\.\d+)?", version) or _key(version) > _key(release.version)):
         return Verdict("unknown", Text("攻略版本超出正式版记录或格式不正确。", "Unrecognised version or newer than the archive."))
-    if OTHER_SCOPE.search(text):
+    if OTHER_SCOPE.search(text) or (archive.index.app_id in PROFILES and re.search(r"实验版|\bexperimental\b", text, re.I)):
         return Verdict("unknown", Text("这段话可能涉及测试版、模组或其他游戏，无法直接套用正式版改动。",
                                        "This may concern a beta, mod or other game. Stable changes may not apply."))
+    if archive.index.app_id in PROFILES:
+        return _version_verdict(archive, text, version, updated)
     sentences = re.split(r"(?<!\bvs\.)(?<=[.!?;])\s+|(?<=[。；！？])|\n", text.lower())
     matching = []
     review = None
@@ -276,10 +290,4 @@ def assess(archive: Answerer | None, text: str, version: str = "", updated: str 
         return review
     if matching:
         return Verdict("reference", Text("找到了这项机制的正式说明，请对照原文核查。", "Check this mechanic against the cited release."), matching[:2])
-    if version and _key(version) == _key(release.version):
-        return Verdict("current", Text("标注版本与资料库一致，未验证文中全部建议。", "The version matches. Individual tips remain unverified."))
-    if related := _later(archive.index, text, version, updated):
-        return Verdict("changed", Text("后续补丁提到相同对象，尚不能断定建议失效。",
-                                       "Later patches mention the same subject. This does not prove the advice obsolete."), related)
-    return Verdict("unknown", Text("没有足够的正式补丁证据判断这段建议是否适用。",
-                                   "Insufficient release evidence to assess this passage."))
+    return _version_verdict(archive, text, version, updated)

@@ -1,0 +1,244 @@
+{
+  "notes": [
+    {
+      "id": "transport-belt",
+      "kind": "wiki",
+      "title": "普通传送带 · Transport belt",
+      "url": "https://wiki.factorio.com/Transport_belt?oldid=211515",
+      "updated": "2025-02-17",
+      "aliases": ["普通传送带", "黄色传送带", "黄带", "transport belt", "带速"],
+      "passages": [
+        "普通传送带的两条线合计每秒可运送 15 件物品，这是未堆叠物品的总吞吐量。 A basic yellow transport belt carries 15 unstacked items per second across both lanes.",
+        "开局就能使用这种传送带，无需先研究科技。 The first belt tier is available without research."
+      ]
+    },
+    {
+      "id": "belt-transport-system",
+      "kind": "wiki",
+      "title": "传送带供电 · Belt transport system",
+      "url": "https://wiki.factorio.com/Belt_transport_system?oldid=216925",
+      "updated": "2026-01-14",
+      "aliases": ["传送带", "传送带供电", "物流", "belts", "transport belt"],
+      "passages": [
+        "传送带运送物品无需供电，工厂断电时皮带仍能移动物品。 A transport belt moves items without electricity, even during a power outage.",
+        "皮带、列车和物流机器人是三种常见的厂内运输方式。 Belts, trains and logistic robots offer different ways to move factory supplies."
+      ]
+    },
+    {
+      "id": "solar-panel",
+      "kind": "wiki",
+      "title": "太阳能发电 · Solar panel",
+      "url": "https://wiki.factorio.com/Solar_panel?oldid=219015",
+      "updated": "2026-06-28",
+      "aliases": ["太阳能板", "太阳能发电", "太阳能", "solar panel"],
+      "passages": [
+        "普通太阳能板在标准光照下的基准峰值为 60 kW。 A normal solar panel peaks at 60 kW under standard full sunlight.",
+        "太空时代中，不同行星会改变太阳能板的发电倍率和昼夜周期。 In Space Age, a planet can change both the panel output multiplier and the day length."
+      ]
+    },
+    {
+      "id": "accumulator",
+      "kind": "wiki",
+      "title": "蓄电池 · Accumulator",
+      "url": "https://wiki.factorio.com/Accumulator?oldid=221878",
+      "updated": "2026-12-11",
+      "aliases": ["蓄电池", "储能", "accumulator"],
+      "passages": [
+        "普通品质的蓄电池可存储 5 MJ，每台的充电或放电功率上限是 300 kW。 A normal-quality accumulator stores 5 MJ and can charge or discharge at up to 300 kW.",
+        "电网发电量超过用量时充电，出现缺口时放电。 Accumulators absorb surplus generation and release energy when demand exceeds supply."
+      ]
+    },
+    {
+      "id": "splitter",
+      "kind": "wiki",
+      "title": "分流器 · Splitter",
+      "url": "https://wiki.factorio.com/Splitter?oldid=217944",
+      "updated": "2026-04-11",
+      "aliases": ["分流器", "分拣器", "splitter"],
+      "passages": [
+        "分流器默认按 1 比 1 分配到两条畅通的输出带，也能合并两条输入。 A splitter shares items equally between two open outputs by default and can merge two inputs.",
+        "需要优先给某条产线供料时，可以调整输出优先级，也可以按物品设置过滤。 Set output priority to supply one line first, or apply an item filter."
+      ]
+    },
+    {
+      "id": "train-signals",
+      "kind": "guide",
+      "title": "火车路口信号灯 · Train crossings",
+      "url": "https://wiki.factorio.com/Tutorial:Train_signals?oldid=190744",
+      "updated": "2023-02-03",
+      "aliases": ["火车路口", "信号灯", "连锁信号灯", "铁路信号灯", "火车", "chain signal", "train crossing", "rail signal"],
+      "passages": [
+        "火车路口前和路口内放连锁信号灯，出路口放普通铁路信号灯，避免列车停在交叉轨道上。 Use chain signals before and inside a train crossing and regular rail signals at its exits to keep waiting trains out of the intersection.",
+        "检查堵车时，手持信号灯查看区段颜色。列车站本身不会划分区段。 Hold a signal to see rail blocks in different colors when troubleshooting. A train stop alone does not divide blocks."
+      ]
+    },
+    {
+      "id": "main-bus",
+      "kind": "guide",
+      "title": "搭建主总线 · Building a main bus",
+      "url": "https://wiki.factorio.com/Tutorial:Main_bus?oldid=212453",
+      "updated": "2025-03-12",
+      "aliases": ["总线", "主总线", "main bus", "工厂布局"],
+      "passages": [
+        "搭建主总线时，先把铁板、铜板等常用材料分别铺成平行带，再用分流器向两侧产线供料。 Build a main bus from parallel belts of common materials such as iron and copper plates, then use splitters to feed production lines.",
+        "一种方便扩建的布局是每 4 条传送带之间留 2 格空地，供地下传送带穿出和支线通过。 Leaving 2 free tiles between groups of 4 belts gives underground belts and branches space to cross."
+      ]
+    },
+    {
+      "id": "nuclear-power",
+      "kind": "guide",
+      "title": "核电入门 · Nuclear power",
+      "url": "https://wiki.factorio.com/Tutorial:Nuclear_power?oldid=221471",
+      "updated": "2026-11-22",
+      "aliases": ["核电", "核能", "核反应堆", "铀燃料", "nuclear reactor"],
+      "passages": [
+        "没有相邻加成时，单台普通核反应堆的热功率为 40 MW，每 200 秒消耗一枚燃料棒。 A normal reactor without adjacency bonuses provides 40 MW of heat and uses one fuel cell every 200 seconds.",
+        "先核对热功率，再按需要配置换热器和汽轮机。 Size the heat exchangers and turbines for the available heat output."
+      ]
+    }
+  ],
+  "mediawiki": {
+    "domain": "wiki.factorio.com",
+    "credit": "Factorio Wiki contributors",
+    "pages": [
+      {
+        "id": "pollution",
+        "kind": "wiki",
+        "title": "Pollution",
+        "aliases": ["污染", "污染扩散"]
+      },
+      {
+        "id": "railway",
+        "kind": "wiki",
+        "title": "Railway",
+        "aliases": ["火车", "列车", "火车站"]
+      },
+      {
+        "id": "electric-system",
+        "kind": "wiki",
+        "title": "Electric system",
+        "aliases": ["供电系统", "电网"]
+      },
+      {
+        "id": "logistic-network",
+        "kind": "wiki",
+        "title": "Logistic network",
+        "aliases": ["物流网络", "物流机器人"]
+      },
+      {
+        "id": "rocket-silo",
+        "kind": "wiki",
+        "title": "Rocket silo",
+        "aliases": ["火箭发射井"]
+      },
+      {
+        "id": "space-platform",
+        "kind": "wiki",
+        "title": "Space platform",
+        "aliases": ["太空平台"]
+      },
+      {
+        "id": "assembling-machine-1",
+        "kind": "wiki",
+        "title": "Assembling machine 1",
+        "aliases": ["组装机1", "组装机"]
+      },
+      {
+        "id": "inserter",
+        "kind": "wiki",
+        "title": "Inserter",
+        "aliases": ["机械臂", "机械手"]
+      },
+      {
+        "id": "underground-belt",
+        "kind": "wiki",
+        "title": "Underground belt",
+        "aliases": ["地下传送带", "地下带"]
+      },
+      {
+        "id": "electric-mining-drill",
+        "kind": "wiki",
+        "title": "Electric mining drill",
+        "aliases": ["电力采矿机", "电动采矿机"]
+      },
+      {
+        "id": "steam-engine",
+        "kind": "wiki",
+        "title": "Steam engine",
+        "aliases": ["蒸汽机"]
+      },
+      {
+        "id": "oil-processing",
+        "kind": "wiki",
+        "title": "Oil processing",
+        "aliases": ["原油加工", "石油加工"]
+      },
+      {
+        "id": "fast-transport-belt",
+        "kind": "wiki",
+        "title": "Fast transport belt",
+        "aliases": ["高速传送带", "红带"]
+      },
+      {
+        "id": "express-transport-belt",
+        "kind": "wiki",
+        "title": "Express transport belt",
+        "aliases": ["极速传送带", "蓝带"]
+      },
+      {
+        "id": "radar",
+        "kind": "wiki",
+        "title": "Radar",
+        "aliases": ["雷达"]
+      },
+      {
+        "id": "automation-science-pack",
+        "kind": "wiki",
+        "title": "Automation science pack",
+        "aliases": ["自动化科技包", "红瓶"]
+      },
+      {
+        "id": "tutorial-quick-start-guide",
+        "kind": "guide",
+        "title": "Tutorial:Quick start guide",
+        "aliases": ["快速上手", "开局", "新手"]
+      },
+      {
+        "id": "tutorial-transport-use-cases",
+        "kind": "guide",
+        "title": "Tutorial:Transport use cases",
+        "aliases": ["运输方式", "物流选择"]
+      },
+      {
+        "id": "tutorial-circuit-network-cookbook",
+        "kind": "guide",
+        "title": "Tutorial:Circuit network cookbook",
+        "aliases": ["电路网络", "电路实例"]
+      },
+      {
+        "id": "tutorial-combinator-tutorial",
+        "kind": "guide",
+        "title": "Tutorial:Combinator tutorial",
+        "aliases": ["运算器", "组合器"]
+      },
+      {
+        "id": "tutorial-producing-power-from-oil",
+        "kind": "guide",
+        "title": "Tutorial:Producing power from oil",
+        "aliases": ["石油发电", "固体燃料"]
+      },
+      {
+        "id": "tutorial-train-signals",
+        "kind": "guide",
+        "title": "Tutorial:Train signals",
+        "aliases": ["轨道区段", "死锁"]
+      },
+      {
+        "id": "tutorial-main-bus",
+        "kind": "guide",
+        "title": "Tutorial:Main bus",
+        "aliases": ["总线扩建", "主干道"]
+      }
+    ]
+  }
+}

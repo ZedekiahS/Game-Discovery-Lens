@@ -33,7 +33,7 @@ export function RefreshStatus({ sync }: { sync: SyncStatus }) {
   </details>;
 }
 
-export function BodyReader({ card }: { card: SourceCard }) {
+export function BodyReader({ card, appId }: { card: SourceCard; appId?: number }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return <div className="wh-body">
@@ -41,14 +41,14 @@ export function BodyReader({ card }: { card: SourceCard }) {
       <BookOpen size={15} aria-hidden="true" />{open ? t("Collapse", "收起正文")
         : t(`Read ${card.passageCount} passages`, `阅读正文 · ${card.passageCount} 段`)}
     </button>
-    {open && <Passages card={card} />}
+    {open && <Passages card={card} appId={appId} />}
   </div>;
 }
 
-function Passages({ card }: { card: SourceCard }) {
+function Passages({ card, appId }: { card: SourceCard; appId?: number }) {
   const { t } = useI18n();
   const [offset, setOffset] = useState(0);
-  const load = useCallback((signal: AbortSignal) => readPassages(card.key, offset, signal), [card.key, offset]);
+  const load = useCallback((signal: AbortSignal) => readPassages(card.key, offset, signal, appId), [card.key, offset, appId]);
   const { data, pending, error, run } = useSourceRequest(load);
   if (error) return <ErrorNotice message={error} onRetry={() => run(load)} />;
   if (!data || pending) return <p role="status">{t("Loading passages…", "加载正文中…")}</p>;

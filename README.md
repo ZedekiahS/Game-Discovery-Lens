@@ -92,11 +92,11 @@ docker compose exec backend python -m app.scripts.sync_reviews --games 60
 
 ## 版本情报：某个改动是哪次更新做的
 
-打开「版本情报」可在两款游戏的知识库之间切换。[《全面战争：战锤 3》](docs/patch-notes.md#warhammer-iii) 支持按兵种、机制、版本号和测试分支查公告，例如“6.0.1 对溅射攻击做了什么改动？”。已有数据库启动后，运行 `docker compose exec backend python -m app.scripts.sync_patch_notes --app-id 1142710 --include-details` 导入 Steam 和开发商官网资料。可选用本地 DeepSeek-R1 生成带引用的回答。旧版本记录仅能说明当时的改动。
+打开「版本情报」可在四款游戏的知识库之间切换。[《全面战争：战锤 3》](docs/patch-notes.md#warhammer-iii) 支持按兵种、机制、版本号和测试分支查公告，例如“6.0.1 对溅射攻击做了什么改动？”。已有数据库启动后，运行 `docker compose exec backend python -m app.scripts.sync_patch_notes --app-id 1142710 --include-details` 导入 Steam 和开发商官网资料。可选用本地 DeepSeek-R1 生成带引用的回答。旧版本记录仅能说明当时的改动。
 
 已有数据库和公告后，运行 `docker compose --profile warhammer up -d --build warhammer-sync` 启用[自动同步](docs/patch-notes.md#community-sources)。服务运行期间每 6 小时检查官方版本，每天更新 Wiki、社区攻略和工坊资料。可筛选攻略正文、逐段阅读，或粘贴“妙影龙形态的近战攻击是60”核对正式补丁。Mod 对比附作者说明、前置依赖和已收录的适配补丁链接。
 
-在 Windows 上用本机 API 模式打开[战锤 3 的 Mod 页](http://localhost:5173/#player/patches?appId=1142710&kind=mod)，可只读扫描工坊及手动安装包，核对前置、加载顺序和脚本覆盖。清单留在本机。Steam 限流时会保存进度并延后重试。[战术站宿主同步与离线攻略导入](docs/patch-notes.md#guide-refresh-on-docker-desktop)。
+[《异星工厂》](http://localhost:5173/#player/patches?appId=427520)和[《星露谷物语》](http://localhost:5173/#player/patches?appId=413150)共用[多游戏知识库](docs/patch-notes.md#game-profiles)。例如，查「2.1.28 蓝图修复了什么？」或在 Wiki 问「优质洒水器能浇几格？」。星露谷 Wiki 和攻略是带出处的双语整理，公告随 Steam 更新。战锤 3 的 [Mod 对比](http://localhost:5173/#player/patches?appId=1142710&kind=mod)仅依据知识库资料。另见[战术站同步和离线攻略导入](docs/patch-notes.md#guide-refresh-on-docker-desktop)。
 
 玩家页面里的“版本情报”回答《杀戮尖塔 2》的版本改动，例如“超能光束一共改过几次”。做法是检索增强问答（RAG）：把 Steam 官方公告拆成一条条改动，中英文对齐，用关键词加本地多语言向量模型一起检索，再用查到的原文组成回答。每个回答都写明版本、日期并附公告链接，公告没写就直接说查不到。默认不调用大模型。
 
@@ -217,7 +217,7 @@ Switch games on the Updates page to open the [Total War: WARHAMMER III knowledge
 
 After the initial import, run `docker compose --profile warhammer up -d --build warhammer-sync` to check official versions every six hours and refresh [Wiki entries, guide bodies and Workshop information](docs/patch-notes.md#community-sources) daily. Read passages in order or check a claim against the latest imported stable release. Mod comparisons include author statements, dependencies and related patch links.
 
-On Windows, [check installed mods](http://localhost:5173/#player/patches?appId=1142710&kind=mod) in local API mode. The read-only scan checks dependencies, load order, shared scripts and database files. See [guide refresh on Docker Desktop](docs/patch-notes.md#guide-refresh-on-docker-desktop) for Steam backoff, offline copies and host sync.
+[Factorio](http://localhost:5173/#player/patches?appId=427520) and [Stardew Valley](http://localhost:5173/#player/patches?appId=413150) use the same [game profile format](docs/patch-notes.md#game-profiles) for release questions, Wiki search and cited guides. Stardew Valley uses curated bilingual notes with source links alongside automatic Steam updates. Warhammer III Mod comparisons use the indexed Workshop catalog. See [guide refresh on Docker Desktop](docs/patch-notes.md#guide-refresh-on-docker-desktop) for Steam backoff, offline copies and host sync.
 
 The **Updates** page in the player view answers questions about changes in Slay the Spire 2, such as "How many times has Hyperbeam changed?". It is retrieval-augmented question answering (RAG): official Steam announcements are split into single changes, paired between English and Chinese, and searched by keywords together with a local multilingual embedding model. Answers are assembled from the text found, name the version and date, and link the announcement. If the notes do not say, the page says so. No language model is called by default.
 

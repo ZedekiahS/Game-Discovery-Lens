@@ -1,5 +1,4 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { WARHAMMER_3 } from "../services/patchNotes";
 import { readSourceSearch, type SourceSearch } from "../services/warhammerSources";
 
 export type WorkspaceView = "player" | "developer";
@@ -29,9 +28,10 @@ export function readPage(hash: string): { page: AppPage | null; question: string
   const [path, query = ""] = hash.split(/\?(.*)/s);
   const parameters = new URLSearchParams(query);
   const page = PAGES[path] ?? null;
-  const warhammer = page === "patches" && parameters.get("appId") === String(WARHAMMER_3);
+  const appId = page === "patches" && parameters.has("appId") ? Number(parameters.get("appId")) : undefined;
   return { page, question: (parameters.get("q") ?? "").trim(), inReviews: parameters.get("in") === "reviews",
-    ...(warhammer && { patchAppId: WARHAMMER_3, sourceSearch: readSourceSearch(parameters) }) };
+    ...(appId !== undefined && appId !== 2868840 && { patchAppId: appId,
+      sourceSearch: readSourceSearch(parameters) }) };
 }
 
 function subscribe(onChange: () => void) {
