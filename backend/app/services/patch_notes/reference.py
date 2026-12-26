@@ -11,7 +11,8 @@ _ATTRIBUTES = [
     (r"功率|千瓦|兆瓦|瓦特|how much power", r"\d\s*[kmg]?w\b|千瓦|兆瓦|瓦特"),
     (r"多久|多长时间|几天|多少分钟|how long|how often|how many (?:in-game )?(?:days|minutes|seconds)",
      r"\d[\d, ]*(?:天|秒|分|小时|周|days?|minutes?|seconds?|hours?|weeks?|[dhms]\b)"
-     r"|每(?:天|日|周|月|星期)|\b(?:daily|weekly|monthly|(?:every|per|once a) (?:day|week|month))\b"),
+     r"|每(?:天|日|周|月|星期)|\b(?:daily|weekly|monthly|(?:every|per|once a) (?:day|week|month))\b"
+     r"|\b(?:one|two|three|four|five|six|seven|eight|nine|ten) (?:hours?|days?|minutes?|weeks?)\b"),
     (r"多少钱|多少金|花费|售价|price|how much does .*cost", r"\d\s*(?:金|g\b|coins?)|price|cost|售价"),
     (r"百分之|百分比|几成|percent", r"%|％|百分之"),
     (r"(?:what|which) size|尺寸|长宽|几乘几",
@@ -36,6 +37,8 @@ def supports(patterns: list[str], text: str) -> bool:
 def named(query: str, names: list[str]) -> bool:
     """Match whole English item names and contiguous Chinese names."""
     for name in names:
+        if len(name) == 1 and not name.isascii() and re.search(r"[只头匹棵株条]" + re.escape(name), query):
+            return True
         if len(name) < 2 or name.casefold() not in query.casefold():
             continue
         if not name.isascii() or re.search(r"\b" + re.escape(name) + r"s?\b", query, re.I):

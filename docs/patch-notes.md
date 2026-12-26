@@ -36,9 +36,69 @@ The local import on 2026-12-25 contained 365 sources and 2,834 passages.
 - For a predownloaded Stardew archive, place the publisher's `content-lock.json` and the corresponding `wiki-content-*.tar.zst` together in `/models/wiki-cache/413150/` inside the shared volume. If the public manifest cannot be checked on first use, offline entries are labeled cached. A previous successful index takes precedence. The UI reports unavailable pages separately from notes and shows the snapshot date.
 - Both imports keep plain-text excerpts, titles, edit dates, contributor credits and links to the underlying revisions. See [Official Factorio Wiki attribution](https://wiki.factorio.com/Factorio:Copyrights), [Stardew content terms](https://github.com/cristinakity/offline-stardew-valley-wiki/blob/master/CONTENT-LICENSE.md) and [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Respect attribution, noncommercial use and share-alike terms when reusing the material. The archives, extracted articles, vectors and raw response logs stay outside Git.
 
+### Local reranking and multi-passage answers
+
+The Factorio and Stardew Valley profiles share the same retrieval and generation path. The local CPU cross-encoder uses the [multilingual mMARCO MiniLM model](https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1) under Apache 2.0. The installer pins revision `1427fd652930e4ba29e8149678df786c240d8825` and checks SHA-256 for its [8-bit ONNX weights](https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/tree/1427fd652930e4ba29e8149678df786c240d8825/onnx) and tokenizer. The two files total about 136 MB. Run from the repository root after the initial setup.
+
+```powershell
+docker compose build backend
+docker compose run --rm --no-deps backend python -m app.services.patch_notes.reranker
+docker compose up -d --no-deps --force-recreate backend
+```
+
+Search runs offline and never initiates a download. With missing, damaged or unusable weights, it retains hybrid ranking and reports the reranker as inactive. The reranker scores the first 20 passages as question and passage pairs. The final order combines those logits with hybrid scores to retain name and unit constraints. Only the search cards collapse repeated articles. The answer path can select up to five eligible passages, including different sections of one article. Older Warhammer Workshop comparisons follow the original path.
+
+With local DeepSeek enabled, try asking about the power supply and coverage of a radar in [Factorio](http://localhost:5173/#player/patches?appId=427520&kind=wiki) or the purchase price and maturity time of a pig in [Stardew Valley](http://localhost:5173/#player/patches?appId=413150&kind=wiki). A short answer can still come from a single excerpt. For multi-passage answers, each claim selects a numbered sentence. The server binds the original text, revision URL and article identity. It checks numbers, selected units, explicit properties, negation and competing item names before publishing. Invalid claims can cause abstention. For specific questions with a local model enabled, a second call to the same model compares only the chosen claims, titles and quotes with the actual question. An unsupported premise, an incomplete answer or a failed check withholds the answer. Bare article lookups and extracts without a configured model skip this call. These checks are heuristic and do not prove entailment.
+
+#### V8 evaluation
+
+The [new development set](../tests/fixtures/knowledge-dev-v8.json) has 40 single-passage cases, eight two-passage questions and eight unsupported questions. The [independent set](../tests/fixtures/knowledge-holdout-v8.json) has 40 single-passage questions and ten distractors, evenly split between English and Chinese. Target articles for the two new sets were partitioned by slug before authoring. The 94 older cases are regression data. The independent set was sealed before tuning and used after the retrieval, prompts, guards and scoring code were frozen. Its LF SHA-256 is `599541ec4a50cf376d6cbb8fbb2220c0ac88b019039c7fdca28cf4ea0cf1836f`.
+
+The ablation compares keyword ranking, multilingual cosine ranking, their hybrid with article and property signals, and the same hybrid plus the cross-encoder. All variants share the corpus, query expansions, language and source kind. A retrieval hit requires the exact reviewed paragraph hash. For two-passage cases both hashes must appear. The final RAG evaluation requires matching fresh sources, quotes and target facts in the corresponding claims. Single-source extracts are included and counted separately from model responses. Service failures abort evaluation. The old and development cases do not estimate performance on unseen questions.
+
+| Local passage ranking on the 40 answerable blind cases | Top 1 | Top 3 | Top 5 | Mean search, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Keyword | 17 | 28 | 32 | 0.84 |
+| Vector | 25 | 31 | 32 | 10.05 |
+| Hybrid | 23 | 32 | 37 | 25.28 |
+| Hybrid with local reranking | 31 | 40 | 40 | 367.65 |
+
+On the 158 single-passage cases in the 200-question suite, the reranker improved exact top-one hits from 123 to 143. On the eight two-passage development cases, both targets occurred in the first five results on 5/8 for hybrid search and 6/8 with reranking. These timings were measured locally, excluding generation. They are not throughput measurements.
+
+The first blind run exposed a refusal regression. We retained those candidate replies and tested a separate verification pass using development and older regression cases. We then froze verification and replayed the same candidates with their original citations and no answer labels. The paired results isolate filtering. Only the first run on those 50 questions was blind. A second independently authored audit of 24 new questions on different target articles was held out for a fresh end-to-end check. Its SHA-256 is `33654301459d74e588cbbb5d6fbd1f74aae9a88dc195ad63da0eb305a9b4e150`. That local audit is outside the published 200.
+
+| Question set and pipeline | Answerable with matching evidence and facts | Correct refusals |
+| --- | ---: | ---: |
+| 50 blind, V7 API | 19/40 | 6/10 |
+| 50 blind, V8 before separate verification | 29/40 | 1/10 |
+| 50 reused, V8 paired verification | 26/40 | 10/10 |
+| 24 extra, V7 API | 4/12 | 7/12 |
+| 24 extra, V8 fresh end-to-end | 8/12 | 12/12 |
+
+On the 50 reused questions, verification withheld three previously matching answers while fixing nine incorrect non-refusals. Mean time after retrieval rose from 1.68 to 2.85 seconds, adding the measured verification call to the original generation. On the separate audit, 8 of 12 supported questions received a response. All eight used local `deepseek-r1:14b` and met the rubric. Four answerable questions were refused. The audit averaged 398 ms for reranked retrieval and 2.67 s for answering after retrieval.
+
+The metric checks reviewed paragraphs and fact patterns, not semantic equivalence. An alternative valid article or translation can miss, and matching the patterns alone cannot guarantee factual correctness. For example, B03 returned a bilingual note with the requested distance instead of the exact target paragraph. No labels were relaxed. V7 searched deduplicated articles. V8 retrieval results above count passages before deduplication.
+
+Across all 200 cases after verification, 122/158 single-passage questions met the rubric (63 older, 33 development and 26 paired blind cases). Five of eight two-passage questions met both targets, and all 34 unsupported requests were refused. The system answered 138 questions, including 120 local model answers and 18 direct extracts. The two-passage questions belong to development, so the independent results do not establish generalization to new compound questions. Two local connection failures interrupted the older regression replay. We checked the saved prefixes and continued from the interrupted cases, counting neither failure as a refusal. The profile API now reports provider failure as HTTP 503 for retry. This error handling change did not alter successful generations, rankings, prompts or scoring.
+
+Run with the backend image built, local models available and PostgreSQL running. To cover all 200 cases, repeat `--fixture` for `knowledge-questions.json`, `knowledge-wiki-questions.json`, `knowledge-dev-v7.json`, `knowledge-holdout-v7.json` and `knowledge-dev-v8.json` in addition to the independent set below. Omit `--answers` to measure retrieval alone. Use a new filename per run.
+
+```powershell
+New-Item -ItemType Directory -Force backend/.models/evaluation | Out-Null
+$run = @("compose", "run", "--rm", "--no-deps", "-T",
+    "-v", "${PWD}/tests/fixtures:/workspace/tests/fixtures:ro",
+    "-v", "${PWD}/backend/.models/evaluation:/eval",
+    "backend", "python", "-m", "app.scripts.evaluate_rag",
+    "--fixture", "../tests/fixtures/knowledge-holdout-v8.json")
+docker @run --answers --save /eval/independent.jsonl
+docker @run --score /eval/independent.jsonl
+```
+
+Keep raw logs local. They contain Wiki excerpts. For the generation-only baseline and paired replay, see the V7 measurements below.
+
 ### Community answer evaluation
 
-Search combines keyword and multilingual vector ranks. Complete item names and evidence for the requested property help separate similar passages. A short matching excerpt can answer a factual question directly. Other requests use local DeepSeek on the leading eligible passage, with server-side checks on sentence identity, numbers and units. A well-matched bilingual note can also serve as a fallback. The UI labels extracts and generated answers separately. Stale or outdated leading evidence does not produce an answer.
+The V6 and V7 benchmarks below describe earlier releases. Search combined keyword and multilingual vector ranks. Complete item names and evidence for the requested property help separate similar passages. A short matching excerpt can answer a factual question directly. Other requests in those releases used local DeepSeek on the leading eligible passage, with server-side checks on sentence identity, numbers and units. A well-matched bilingual note can also serve as a fallback. The UI labels extracts and generated answers separately. Stale or outdated leading evidence does not produce an answer.
 
 On the host, from `backend` with the Python environment active and the local API running, use a **new** output filename for each run.
 
@@ -62,7 +122,7 @@ Scoring requires the expected fresh article and paragraph, a verbatim quote insi
 
 ### Local DeepSeek generation evaluation
 
-The suite now has **94 questions**. The existing 46 cases remain regression checks. The [20 development cases](../tests/fixtures/knowledge-dev-v7.json) and the [28 blind cases](../tests/fixtures/knowledge-holdout-v7.json) use disjoint sets of target articles. The blind questions were written independently against stored sources. Retrieval, prompts and grading were frozen before opening the blind results. Treat this set as regression data for future work. Future independent measurements need fresh questions.
+The V7 suite had **94 questions**. The existing 46 cases remain regression checks. The [20 development cases](../tests/fixtures/knowledge-dev-v7.json) and the [28 blind cases](../tests/fixtures/knowledge-holdout-v7.json) use disjoint sets of target articles. The blind questions were written independently against stored sources. Retrieval, prompts and grading were frozen before opening the blind results. Treat this set as regression data for future work. Future independent measurements need fresh questions.
 
 The generation runner calls the local sentence writer directly. Neither an automatic excerpt nor a fallback can earn points. The writer chooses a sentence and produces an answer or leaves the text empty. A server-side check binds the citation to the chosen sentence. The model sometimes reproduces it exactly. Those cases are counted separately in the output. A provider error stops the experiment.
 

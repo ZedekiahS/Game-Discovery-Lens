@@ -74,6 +74,7 @@ export interface KnowledgeGame {
   appId: number;
   name: string;
   nameZh: string;
+  domains?: string[];
   examples: { official: Bilingual[]; wiki: Bilingual[]; guide: Bilingual[] };
 }
 

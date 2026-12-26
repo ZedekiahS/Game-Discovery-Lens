@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db.database import close_db, get_db
-from app.services.patch_notes import source_store, source_writer, sync_state, writer
+from app.services.deepseek import AIProviderError
+from app.services.patch_notes import reranker, source_store, source_writer, sync_state, writer
 from app.services.patch_notes.answer import Answerer
 from app.services.patch_notes.freshness import Evidence, Verdict, assess
 from app.services.patch_notes.knowledge import PROFILES
@@ -66,6 +67,7 @@ class Card(Verdict):
     requirements: dict[str, str]
     passageCount: int
     stale: bool
+    aliases: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -73,6 +75,7 @@ class Results:
     total: int
     results: list[Card]
     patches: dict[str, str] = field(default_factory=dict)
+    reranker: bool | None = None
 
 
 def _archive(db: Session, app_id: int) -> Answerer | None:
@@ -99,7 +102,9 @@ def status(db: Session = Depends(get_db), app_id: int = Query(WARHAMMER.app_id, 
         "guidePassages": sum(len(s.passages) for s in sources if s.kind == "guide" and s.has_body),
         "sync": sync_state.status(settings.model_dir, app_id),
         "summaries": app_id in PROFILES or writer.local_enabled(settings),
-        **({"wikiSync": coverage(app_id, sources)} if app_id in PROFILES else {}),
+        **({"wikiSync": coverage(app_id, sources),
+            "reranker": {"active": bool(index and index.ranker), "model": reranker.MODEL.repository}}
+           if app_id in PROFILES else {}),
         "mods": [{"key": s.key, "title": s.title, "aliases": s.aliases} for s in sources if s.kind == "mod"],
     }
 
@@ -136,7 +141,7 @@ def _mod_verdict(mod: Source, other: Source | None, current: str) -> Verdict:
 def _card(source: Source, excerpt: str, verdict: Verdict) -> Card:
     return Card(verdict.status, verdict.reason, verdict.evidence, kind=source.kind, key=source.key, title=source.title,
                 url=source.url, author=source.author, updated=source.updated, version=source.version,
-                excerpt=excerpt, requirements=source.requirements, stale=source.stale,
+                excerpt=excerpt, requirements=source.requirements, stale=source.stale, aliases=source.aliases,
                 passageCount=len(source.passages) if source.has_body else 0)
 
 
@@ -161,6 +166,10 @@ def read(request: Reading, db: Session = Depends(get_db)) -> Results:
 
 @router.post("/search")
 def search(request: Search, db: Session = Depends(get_db)) -> Results:
+    return _search(request, db)
+
+
+def _search(request: Search, db: Session, *, passages: bool = False) -> Results:
     if request.bodiesOnly and request.kind != "guide":
         raise HTTPException(422, "Body filter is for guides only.")
     if request.kind == "mod" and request.app_id != WARHAMMER.app_id:
@@ -184,14 +193,24 @@ def search(request: Search, db: Session = Depends(get_db)) -> Results:
         return Results(len(mods), [_card(m, m.passages[0], verdict) for m in mods], patches)
 
     extra = _terms(archive.index, request.query) if archive and request.kind != "mod" else []
-    matches = index.search(request.kind, request.query, extra, bodies_only=request.bodiesOnly)
+    matches = index.search(request.kind, request.query, extra, bodies_only=request.bodiesOnly, passages=passages)
+    total = len(matches)
+    if passages:
+        # The UI paginates articles. A long first article must not supply
+        # evidence once the user has moved to the next page.
+        keys = list(dict.fromkeys(source.key for source, _ in matches))
+        total = len(keys)
+        selected = set(keys[request.offset:request.offset + PAGE_SIZE])
+        page = [pair for pair in matches if pair[0].key in selected][:PAGE_SIZE]
+    else:
+        page = matches[request.offset:request.offset + PAGE_SIZE]
     cards = []
-    for source, excerpt in matches[request.offset:request.offset + PAGE_SIZE]:
+    for source, excerpt in page:
         if source.kind == "mod":
             cards.append(_card(source, excerpt, _mod_verdict(source, None, current)))
         else:
             cards.append(_passage(archive, source, excerpt))
-    return Results(len(matches), cards)
+    return Results(total, cards, reranker=bool(index.ranker) if request.app_id in PROFILES else None)
 
 
 @router.post("/check")
@@ -203,13 +222,15 @@ def check(request: Claim, db: Session = Depends(get_db)) -> Verdict:
 def summary(request: SummarySearch, db: Session = Depends(get_db)) -> dict:
     if request.kind == "mod" or not request.query:
         raise HTTPException(422, "Enter a Wiki or guide query.")
-    cards = search(request, db).results
+    cards = _search(request, db, passages=request.app_id in PROFILES).results
     if not cards or cards[0].status == "outdated" or (request.app_id in PROFILES and cards[0].stale):
         return asdict(source_writer.Summary())
     if request.app_id in PROFILES:
-        answer, method = source_writer.answer(request.app_id, request.query, request.language,
-                                              [c for c in cards if c.status != "outdated" and not c.stale],
-                                              get_settings())
+        try:
+            answer, method = source_writer.answer_cards(request.app_id, request.query, request.language, cards,
+                                                        get_settings())
+        except AIProviderError as exc:
+            raise HTTPException(503, "Local knowledge answer unavailable.") from exc
         return {**asdict(answer), "method": method}
     passages = [(c.key, c.excerpt) for c in cards if c.status != "outdated" and not c.stale]
     return asdict(source_writer.summarize(request.query, request.language, passages, get_settings()))

@@ -5,6 +5,7 @@
 .source-tabs a:hover, .source-tabs a[aria-current] { color: var(--accent); }
 .source-tabs a[aria-current] { border-color: var(--accent); }
 .source-tools.search-panel { padding-bottom: 16px; }
+.source-reranker { color: var(--muted); font-size: 12px; }
 .wh-refresh { margin: -6px 0 18px; font-size: 13px; line-height: 1.65; color: var(--muted); overflow-wrap: anywhere; }
 .wh-refresh summary { width: fit-content; color: var(--cyan); }
 .wh-refresh summary svg { margin: 0 6px; vertical-align: middle; }
@@ -47,6 +48,10 @@
 .source-meta strong, .source-requires strong { color: var(--ink); }
 .source-excerpt { margin: 14px 0; color: #d3dce8; line-height: 1.7; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
 blockquote.source-excerpt { padding-left: 13px; border-left: 2px solid #465468; }
+.source-citations { margin: 14px 0 0; padding: 12px 0 0 22px; border-top: 1px solid #3d5964; list-style: decimal; }
+.source-citations li::marker { color: var(--cyan); font-size: 13px; font-weight: 600; }
+.source-citations li + li { margin-top: 12px; }
+.source-citations .source-excerpt { margin: 4px 0 0; font-size: 13px; }
 .source-evidence a, .source-requires a { color: var(--cyan); text-decoration: none; }
 .source-pages { display: flex; justify-content: center; gap: 12px; margin-top: 20px; }
 .source-pages a { text-decoration: none; }

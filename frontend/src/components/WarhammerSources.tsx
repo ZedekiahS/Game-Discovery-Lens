@@ -4,7 +4,7 @@ import { useSourceRequest } from "../hooks/useSourceRequest";
 import { useI18n } from "../i18n";
 import { patchNotesAddress, WARHAMMER_3, type KnowledgeGame } from "../services/patchNotes";
 import {
-  getSourceStatus, searchSources, SOURCE_PAGE_SIZE, sourceAddress, summarizeSources,
+  citedPassages, getSourceStatus, searchSources, SOURCE_PAGE_SIZE, sourceAddress, summarizeSources,
   type SourceCard, type SourceKind, type SourceSearch, type SourceStatus, type SourceSummary,
 } from "../services/warhammerSources";
 import { GuideCheck, ModComparison, Verdict } from "./WarhammerChecks";
@@ -85,6 +85,7 @@ function SourceBrowser({ game, search, status }: Collection & { status: SourceSt
   const load = useCallback((signal: AbortSignal) => searchSources(search, signal), [search]);
   const { data, pending, error, run } = useSourceRequest(load);
   const comparing = !!(mod && other);
+  const reranking = data?.reranker ?? status.reranker?.active;
   const browse = (query: string) => sourceAddress({ appId, kind, query, bodiesOnly: search.bodiesOnly });
   const label = {
     wiki: t("Search the Wiki", "搜索 Wiki"), guide: t("Search community guides", "搜索社区攻略"), mod: t("Search mods", "搜索 Mod"),
@@ -100,7 +101,12 @@ function SourceBrowser({ game, search, status }: Collection & { status: SourceSt
     {kind === "mod" && <ModComparison mods={status.mods} search={search} />}
     <section className="search-panel source-tools">
       <form className="search-form" onSubmit={submit}>
-        <div className="search-label-row"><label htmlFor="source-query">{label}</label></div>
+        <div className="search-label-row">
+          <label htmlFor="source-query">{label}</label>
+          {kind !== "mod" && reranking !== undefined && <small className="source-reranker" title={status.reranker?.model}>
+            {reranking ? t("Local reranking on", "本地重排已启用") : t("Local reranking off", "本地重排未启用")}
+          </small>}
+        </div>
         <input type="search" className="text-input" id="source-query" name="query" maxLength={300} defaultValue={query}
           placeholder={kind === "mod" ? t("Mod name or alias", "输入 Mod 名称或别名") : t("Enter a name or keyword", "输入名称或关键词")} />
         <button type="submit" className="primary-button"><Search size={16} aria-hidden="true" />{t("Search", "搜索")}</button>
@@ -194,32 +200,41 @@ function SourceOverview({ search, results, directAnswers }: { search: SourceSear
   const { language, t } = useI18n();
   const { data, pending, error, run } = useSourceRequest<SourceSummary>();
   const generate = () => run((signal) => summarizeSources(search, language, signal));
-  const cited = results.find((card) => card.key === data?.key);
   if (pending) return <p className="patch-summary-status" role="status">
     {directAnswers ? t("Checking the sources…", "正在核对资料…")
       : t("Local DeepSeek is summarizing the entries…", "本地 DeepSeek 正在整理资料，可先阅读下方原文。")}
   </p>;
-  if (cited && data?.text?.trim() && data.quote?.trim() && cited.excerpt.includes(data.quote)) {
+  const citations = data ? citedPassages(data, search, results) : [];
+  const cited = citations[0];
+  if (cited && data?.text?.trim()) {
     const direct = data.method === "extractive";
-    const notes = cited.author.startsWith("Game Discovery Lens");
+    const notes = results.find((card) => card.key === cited.key)?.author.startsWith("Game Discovery Lens");
     return <aside className="patch-summary" role="status">
       <strong>{direct ? (notes ? t("From bilingual notes", "摘自双语整理") : t("Source excerpt", "原文摘录"))
         : t("Local DeepSeek summary", "本地 DeepSeek 总结")}</strong>
-      <p>{direct ? data.quote : data.text}</p>
-      {!direct && data.text.trim() !== data.quote.trim() && (
-        cited.key.startsWith("digest:") ? <div className="source-excerpt"><strong>{t("Community digest", "社区观点摘编")}</strong> {data.quote}</div>
-          : notes ? <p className="source-excerpt"><strong>{t("Bilingual notes", "双语整理")}</strong> {data.quote}</p>
-          : <blockquote className="source-excerpt">{data.quote}</blockquote>
-      )}
-      <a href={cited.url} target="_blank" rel="noreferrer">{cited.title} <ArrowUpRight size={13} aria-hidden="true" /></a>
+      <p>{direct ? cited.quote : data.text}</p>
+      {citations.length > 1 ? <ol className="source-citations" aria-label={t("Supporting passages", "引用依据")}>
+        {citations.map((ref) => <li key={`${ref.key}:${ref.quote}`}>
+          <a href={ref.url} target="_blank" rel="noreferrer">{ref.title} <ArrowUpRight size={13} aria-hidden="true" /></a>
+          <blockquote className="source-excerpt" cite={ref.url}>{ref.quote}</blockquote>
+        </li>)}
+      </ol> : <>
+        {!direct && data.text.trim() !== cited.quote.trim() && (
+          cited.key.startsWith("digest:") ? <div className="source-excerpt"><strong>{t("Community digest", "社区观点摘编")}</strong> {cited.quote}</div>
+            : notes ? <p className="source-excerpt"><strong>{t("Bilingual notes", "双语整理")}</strong> {cited.quote}</p>
+            : <blockquote className="source-excerpt">{cited.quote}</blockquote>
+        )}
+        <a href={cited.url} target="_blank" rel="noreferrer">{cited.title} <ArrowUpRight size={13} aria-hidden="true" /></a>
+      </>}
     </aside>;
   }
   return <div className="patch-summary-status">
-    {(error || data) && <span role="status">{directAnswers
-      ? t("No verified answer is available. Check the sources below.", "暂时没有可核实的回答，请查看下方资料。")
-      : t("No summary with a matching quote is available. Read the sources below.", "暂时没有能与引文对应的总结，仍可查看下方资料。")}</span>}
+    {error ? <span role="alert">{t("The request failed. Please try again.", "请求失败，请稍后重试。")}</span>
+      : data && <span role="status">{directAnswers
+        ? t("No verified answer is available. Check the sources below.", "暂时没有可核实的回答，请查看下方资料。")
+        : t("No summary with a matching quote is available. Read the sources below.", "暂时没有能与引文对应的总结，仍可查看下方资料。")}</span>}
     <button type="button" className="ghost-button" onClick={generate}><Sparkles size={15} aria-hidden="true" />
-      {directAnswers ? t("Answer from sources", "从资料中回答")
+      {directAnswers ? (error ? t("Retry answer", "重试回答") : t("Answer from sources", "从资料中回答"))
         : error || data ? t("Retry summary", "重试总结") : t("Summarize with local DeepSeek", "用本地 DeepSeek 总结")}</button>
   </div>;
 }

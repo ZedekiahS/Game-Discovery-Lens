@@ -34,6 +34,7 @@ export interface SourceStatus {
   guidePassages?: number;
   sync?: SyncStatus;
   wikiSync?: WikiSync;
+  reranker?: { active: boolean; model: string };
   mods: { key: string; title: string; aliases: string[] }[];
 }
 interface Evidence { title: string; url: string; text: string; version: string; date: string }
@@ -55,14 +56,53 @@ export interface SourceCard extends SourceVerdict {
   passageCount?: number;
   stale?: boolean;
 }
-export interface SourceResults { total: number; results: SourceCard[]; patches?: Record<string, string> }
+export interface SourceResults {
+  total: number;
+  results: SourceCard[];
+  patches?: Record<string, string>;
+  reranker?: boolean | null;
+}
+type Citation = Pick<SourceCard, "key" | "title" | "url" | "excerpt"> & { quote: string };
 export interface SourceSummary {
   text: string | null;
   key: string | null;
   quote: string | null;
   method?: "extractive" | "deepseek";
+  citations?: Citation[];
 }
 export const SOURCE_PAGE_SIZE = 8;
+
+/** Multiple passages may come from the same article, or from outside the visible results. */
+export function citedPassages(summary: SourceSummary, search: SourceSearch, results: SourceCard[]): Citation[] {
+  const { key, quote, citations } = summary;
+  if (!key || typeof quote !== "string" || !quote.trim()) return [];
+  if (citations != null && !Array.isArray(citations)) return [];
+  if (!citations?.length) {
+    const card = results.find((item) => item.key === key);
+    return card?.excerpt.includes(quote) ? [{ ...card, quote }] : [];
+  }
+
+  const domains = knowledgeGame(search.appId)?.domains;
+  const prefix = `${search.kind === "guide" ? "body" : "wiki"}:${search.appId}:`;
+  if (!domains || citations[0]?.key !== key || citations[0]?.quote !== quote) return [];
+  const checked: Citation[] = [];
+  for (const item of citations) {
+    if (typeof item?.key !== "string" || !item.key.startsWith(prefix) || !item.key.slice(prefix.length).trim()
+        || typeof item.title !== "string" || !item.title.trim() || typeof item.quote !== "string" || !item.quote.trim()
+        || typeof item.excerpt !== "string" || !item.excerpt.includes(item.quote)) return [];
+    try {
+      const url = new URL(item.url);
+      if (url.protocol !== "https:" || url.username || url.password || url.port || !domains.includes(url.hostname)) return [];
+    } catch {
+      return [];
+    }
+    const visible = results.find((card) => card.key === item.key);
+    if (visible && (visible.stale || visible.url !== item.url ||
+        (visible.status === "outdated" && visible.excerpt === item.excerpt))) return [];
+    if (!checked.some((ref) => ref.key === item.key && ref.quote === item.quote)) checked.push(item);
+  }
+  return checked;
+}
 
 /** Only public searches and Workshop selections belong in history. Pasted advice stays in the form. */
 export function sourceAddress({ appId = WARHAMMER_3, kind, query, mod, other, offset, bodiesOnly }: SourceSearch) {
@@ -104,5 +144,8 @@ export const readPassages = (key: string, offset: number, signal: AbortSignal, a
   requestApi<SourceResults>(`${base}/read`, post({ key, offset, appId }, signal));
 export const checkGuide = (text: string, version: string, signal: AbortSignal, appId?: number) =>
   requestApi<SourceVerdict>(`${base}/check`, post({ text, version: version || undefined, appId }, signal));
-export const summarizeSources = (search: SourceSearch, language: Language, signal: AbortSignal) =>
-  requestApi<SourceSummary>(`${base}/summary`, post({ ...search, language }, signal), 65_000);
+export function summarizeSources(search: SourceSearch, language: Language, signal: AbortSignal) {
+  // Profile answers may spend up to 55 s each on generation and verification, plus retrieval.
+  const timeout = search.appId && search.appId !== WARHAMMER_3 ? 120_000 : 65_000;
+  return requestApi<SourceSummary>(`${base}/summary`, post({ ...search, language }, signal), timeout);
+}

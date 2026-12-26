@@ -6,15 +6,17 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from functools import lru_cache
 import json
+import logging
 from pathlib import Path
 import re
 from tempfile import NamedTemporaryFile
+from typing import Literal
 from urllib.parse import urlsplit
 
 import numpy as np
 
 from app.services.embeddings import DIMENSIONS, Embedder, local_embedder
-from app.services.patch_notes import reference
+from app.services.patch_notes import reference, reranker
 from app.services.patch_notes.index import Keywords, RRF_K
 from app.services.patch_notes.knowledge import PROFILES
 from app.services.patch_notes.knowledge_import import NOTES
@@ -27,6 +29,8 @@ KINDS = ("wiki", "guide", "mod")
 DOMAINS = {"steamcommunity.com", "totalwarwarhammer.fandom.com", "www.reddit.com", "2d4chan.org"}
 FILLER = set(tokens("what when how who where is are can does did should the a of to on at in an and for this that it"))
 MIN_COSINE = 0.55
+Mode = Literal["keyword", "vector", "hybrid", "reranked"]
+logger = logging.getLogger(__name__)
 
 
 def documents(sources: list[Source]) -> list[tuple[Source, str]]:
@@ -83,8 +87,9 @@ def save(model_dir: str, sources: list[Source], embedder: Embedder | None,
 
 class CommunityIndex:
     def __init__(self, sources: list[Source], synced_at: str, vectors: np.ndarray, embedder: Embedder | None,
-                 *, app_id: int = WARHAMMER_ID):
+                 *, app_id: int = WARHAMMER_ID, ranker: reranker.Reranker | None = None):
         self.profiled = app_id in PROFILES
+        self.ranker = ranker
         self.sources = {s.key: s for s in sources}
         self.synced_at = synced_at
         self.docs = documents(sources)
@@ -92,8 +97,9 @@ class CommunityIndex:
         self.embedder = embedder
         self.keywords = Keywords([tokens(" ".join([s.title, *s.aliases, text])) for s, text in self.docs])
 
-    def search(self, kind: SourceKind, query: str, extra: list[str], *, bodies_only: bool = False) -> list[tuple[Source, str]]:
-        """Rank within the requested source type and keep one best excerpt per article."""
+    def search(self, kind: SourceKind, query: str, extra: list[str], *, bodies_only: bool = False,
+               passages: bool = False, mode: Mode = "reranked") -> list[tuple[Source, str]]:
+        """Search cards show one excerpt per article. RAG can use several sections."""
         def included(s: Source) -> bool:
             return s.kind == kind and (not bodies_only or s.has_body)
 
@@ -104,13 +110,17 @@ class CommunityIndex:
         named_articles = {s.key for s in self.sources.values()
                           if included(s) and reference.named(query, [s.title, *s.aliases])} if self.profiled else set()
         allowed = set(eligible)
-        lexical = [i for i in self.keywords.ranking(words) if i in allowed]
+        lexical = [] if mode == "vector" else [i for i in self.keywords.ranking(words) if i in allowed]
+        if mode == "keyword":
+            return [self.docs[i] for i in lexical]
         scores: dict[int, float] = defaultdict(float)
         for rank, i in enumerate(lexical):
             scores[i] += 1 / (RRF_K + rank)
         if self.embedder and eligible:
             questions = [query, " ".join(extra)] if extra else [query]
             cosines = (self.vectors[eligible] @ self.embedder.encode(questions).T).max(axis=1)
+            if mode == "vector":
+                return [self.docs[eligible[pos]] for pos in np.argsort(-cosines, kind="stable")]
             for rank, pos in enumerate(np.argsort(-cosines, kind="stable")):
                 if cosines[pos] < MIN_COSINE:
                     break
@@ -121,6 +131,8 @@ class CommunityIndex:
                 if self.docs[i][0].key in named_articles:
                     weight = min(1.0, (float(cosines[pos]) - MIN_COSINE) / 0.1)
                 scores[i] += weight / (RRF_K + rank)
+        if mode == "vector":
+            return []
         # A title or a Chinese alias locates the article. Rank the actual
         # passage separately so a repeated heading cannot bury the answer.
         duration = re.search(r"多少回合|几个回合|多久|how long|how many turns", query, re.I)
@@ -157,8 +169,24 @@ class CommunityIndex:
                     terms = reference.overlap(query, [source.title, *source.aliases], text)
                     if terms or (attributes and reference.supports(attributes, text)):
                         scores[i] += 0.035 + min(terms, 3) * 0.012
+        order = sorted(scores, key=lambda i: -scores[i])
+        if self.profiled and mode == "reranked" and self.ranker and len(order) > 1:
+            pool = order[:reranker.LIMIT]
+            texts = [f"{self.docs[i][0].title}: {self.docs[i][1]}" for i in pool]
+            try:
+                logits = self.ranker.score(query, texts)
+            except Exception:
+                logger.exception("Reranking failed, retaining hybrid order")
+                self.ranker = None
+            else:
+                # Preserve explicit item names and unit constraints. Compare logits
+                # only within this query and do not promote unretrieved passages.
+                combined = {i: scores[i] + 0.007 * float(logit) for i, logit in zip(pool, logits, strict=True)}
+                order[:len(pool)] = sorted(pool, key=lambda i: -combined[i])
+        if self.profiled and passages:
+            return [self.docs[i] for i in order]
         matches = {}
-        for i in sorted(scores, key=lambda i: -scores[i]):
+        for i in order:
             s, passage = self.docs[i]
             matches.setdefault(s.key, (s, passage))
         if self.profiled:
@@ -194,7 +222,8 @@ def _open(path: Path, modified: int, threads: int, app_id: int) -> CommunityInde
     embedder = local_embedder(str(path.parent), threads=threads) if header["model"] else None
     if embedder and (embedder.name != header["model"] or len(vectors) != sum(len(s.passages) for s in sources)):
         embedder = None
-    return CommunityIndex(sources, header["syncedAt"], vectors, embedder, app_id=app_id)
+    ranker = reranker.local(str(path.parent)) if app_id in PROFILES else None
+    return CommunityIndex(sources, header["syncedAt"], vectors, embedder, app_id=app_id, ranker=ranker)
 
 
 def current(model_dir: str, *, threads: int = 0, app_id: int = WARHAMMER_ID) -> CommunityIndex | None:
