@@ -1,7 +1,7 @@
 """Community references are never included in the official patch archive."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,14 +10,14 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db.database import close_db, get_db
-from app.services.patch_notes import source_store, source_writer, writer
+from app.services.patch_notes import source_store, source_writer, sync_state, writer
 from app.services.patch_notes.answer import Answerer
 from app.services.patch_notes.freshness import Evidence, Verdict, assess
 from app.services.patch_notes.phrases import Text
 from app.services.patch_notes.source_types import Source, SourceKind
 from app.services.patch_notes.store import WARHAMMER, current_answerer
 from app.services.patch_notes.warhammer import _terms
-from app.services.patch_notes.workshop import compatibility
+from app.services.patch_notes.workshop import compatibility, find_patches
 
 router = APIRouter(prefix="/patch-notes/sources", tags=["Warhammer III community"])
 PAGE_SIZE = 8
@@ -30,6 +30,7 @@ class Search(BaseModel):
     mod: str | None = Field(default=None, max_length=40)
     other: str | None = Field(default=None, max_length=40)
     offset: int = Field(default=0, ge=0, le=100000)
+    bodiesOnly: bool = False
 
 
 class SummarySearch(Search):
@@ -40,6 +41,12 @@ class Claim(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     text: str = Field(min_length=1, max_length=800)
     version: str = Field(default="", max_length=24)
+
+
+class Reading(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    key: str = Field(min_length=1, max_length=150)
+    offset: int = Field(default=0, ge=0, le=100000)
 
 
 @dataclass(kw_only=True)
@@ -53,12 +60,15 @@ class Card(Verdict):
     version: str
     excerpt: str
     requirements: dict[str, str]
+    passageCount: int
+    stale: bool
 
 
 @dataclass
 class Results:
     total: int
     results: list[Card]
+    patches: dict[str, str] = field(default_factory=dict)
 
 
 def _archive(db: Session) -> Answerer | None:
@@ -79,12 +89,17 @@ def status(db: Session = Depends(get_db)) -> dict:
         "releaseDate": release.date if release else "",
         "syncedAt": index.synced_at if index else "",
         "counts": {k: sum(s.kind == k for s in sources) for k in source_store.KINDS},
+        "guideBodies": sum(s.kind == "guide" and s.has_body for s in sources),
+        "guidePassages": sum(len(s.passages) for s in sources if s.kind == "guide" and s.has_body),
+        "sync": sync_state.status(settings.model_dir),
         "summaries": writer.local_enabled(settings),
         "mods": [{"key": s.key, "title": s.title, "aliases": s.aliases} for s in sources if s.kind == "mod"],
     }
 
 
 def _mod_verdict(mod: Source, other: Source | None, current: str) -> Verdict:
+    if mod.stale or (other and other.stale):
+        return Verdict("unknown", Text("工坊条目未能更新，仅保留上次的资料。", "Workshop refresh failed. Showing a cached copy."))
     # A warning or dependency may be documented by just one author.
     directions = [(mod, other), (other, mod)] if other else [(mod, None)]
     matches = {}
@@ -114,11 +129,33 @@ def _mod_verdict(mod: Source, other: Source | None, current: str) -> Verdict:
 def _card(source: Source, excerpt: str, verdict: Verdict) -> Card:
     return Card(verdict.status, verdict.reason, verdict.evidence, kind=source.kind, key=source.key, title=source.title,
                 url=source.url, author=source.author, updated=source.updated, version=source.version,
-                excerpt=excerpt, requirements=source.requirements)
+                excerpt=excerpt, requirements=source.requirements, stale=source.stale,
+                passageCount=len(source.passages) if source.has_body else 0)
+
+
+def _passage(archive: Answerer | None, source: Source, excerpt: str) -> Card:
+    verdict = assess(archive, excerpt, source.version, source.updated)
+    if source.kind == "wiki" and verdict.status == "unknown":
+        verdict = Verdict("reference", Text("社区维护的条目，未确认适用版本。", "Community reference. Version unverified."))
+    return _card(source, excerpt, verdict)
+
+
+@router.post("/read")
+def read(request: Reading, db: Session = Depends(get_db)) -> Results:
+    """Read the indexed body in order. Only locally stored Wiki and guide passages are eligible."""
+    index = source_store.current(get_settings().model_dir)
+    source = index.sources.get(request.key) if index else None
+    if not source or not source.has_body:
+        raise HTTPException(404, "No indexed article body.")
+    archive = _archive(db)
+    page = source.passages[request.offset:request.offset + PAGE_SIZE]
+    return Results(len(source.passages), [_passage(archive, source, text) for text in page])
 
 
 @router.post("/search")
 def search(request: Search, db: Session = Depends(get_db)) -> Results:
+    if request.bodiesOnly and request.kind != "guide":
+        raise HTTPException(422, "Body filter is for guides only.")
     archive = _archive(db)
     index = source_store.current(get_settings().model_dir)
     if not index:
@@ -132,19 +169,19 @@ def search(request: Search, db: Session = Depends(get_db)) -> Results:
             raise HTTPException(422, "Choose distinct Workshop items from the collection.")
         mods = [index.sources[k] for k in keys]
         verdict = _mod_verdict(mods[0], mods[1] if len(mods) == 2 else None, current)
-        return Results(len(mods), [_card(m, m.passages[0], verdict) for m in mods])
+        patches = {}
+        if len(mods) == 2 and not any(m.stale for m in mods):
+            patches = {p.title: p.url for p in find_patches(mods[0], mods[1], index.sources) if not p.stale}
+        return Results(len(mods), [_card(m, m.passages[0], verdict) for m in mods], patches)
 
     extra = _terms(archive.index, request.query) if archive and request.kind != "mod" else []
-    matches = index.search(request.kind, request.query, extra)
+    matches = index.search(request.kind, request.query, extra, bodies_only=request.bodiesOnly)
     cards = []
     for source, excerpt in matches[request.offset:request.offset + PAGE_SIZE]:
         if source.kind == "mod":
-            verdict = _mod_verdict(source, None, current)
+            cards.append(_card(source, excerpt, _mod_verdict(source, None, current)))
         else:
-            verdict = assess(archive, excerpt, source.version, source.updated)
-            if source.kind == "wiki" and verdict.status == "unknown":
-                verdict = Verdict("reference", Text("社区维护的条目，未确认适用版本。", "Community reference. Version unverified."))
-        cards.append(_card(source, excerpt, verdict))
+            cards.append(_passage(archive, source, excerpt))
     return Results(len(matches), cards)
 
 

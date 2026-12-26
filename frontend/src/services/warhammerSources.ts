@@ -9,13 +9,19 @@ export interface SourceSearch {
   mod?: string;
   other?: string;
   offset?: number;
+  bodiesOnly?: boolean;
 }
+interface SyncJob { lastSuccess: number | null; next?: number; failed?: boolean; running: boolean }
+export interface SyncStatus { automatic: boolean; official?: SyncJob | null; community?: SyncJob | null; warnings: string[] }
 export interface SourceStatus {
   current: string;
   releaseDate: string;
   syncedAt: string;
   counts: Record<SourceKind, number>;
   summaries: boolean;
+  guideBodies?: number;
+  guidePassages?: number;
+  sync?: SyncStatus;
   mods: { key: string; title: string; aliases: string[] }[];
 }
 interface Evidence { title: string; url: string; text: string; version: string; date: string }
@@ -34,17 +40,21 @@ export interface SourceCard extends SourceVerdict {
   version: string;
   excerpt: string;
   requirements: Record<string, string>;
+  passageCount?: number;
+  stale?: boolean;
 }
+export interface SourceResults { total: number; results: SourceCard[]; patches?: Record<string, string> }
 export interface SourceSummary { text: string | null; key: string | null; quote: string | null }
 export const SOURCE_PAGE_SIZE = 8;
 
 /** Only public searches and Workshop selections belong in history. Pasted advice stays in the form. */
-export function sourceAddress({ kind, query, mod, other, offset }: SourceSearch) {
+export function sourceAddress({ kind, query, mod, other, offset, bodiesOnly }: SourceSearch) {
   const params = new URLSearchParams({ appId: String(WARHAMMER_3), kind });
   if (query) params.set("q", query);
   if (mod) params.set("mod", mod);
   if (other) params.set("other", other);
   if (offset) params.set("offset", String(offset));
+  if (kind === "guide" && bodiesOnly) params.set("body", "1");
   return `#player/patches?${params}`;
 }
 
@@ -54,6 +64,7 @@ export function readSourceSearch(params: URLSearchParams): SourceSearch | undefi
   const search: SourceSearch = { kind, query: (params.get("q") ?? "").trim() };
   const offset = Number(params.get("offset"));
   if (Number.isSafeInteger(offset) && offset > 0) search.offset = offset;
+  if (kind === "guide" && params.get("body") === "1") search.bodiesOnly = true;
   if (kind === "mod" && params.get("mod")) {
     search.mod = params.get("mod")!;
     search.other = params.get("other") || undefined;
@@ -67,7 +78,9 @@ const post = (body: object, signal: AbortSignal): RequestInit => ({
 });
 export const getSourceStatus = (signal: AbortSignal) => requestApi<SourceStatus>(base, { signal });
 export const searchSources = (search: SourceSearch, signal: AbortSignal) =>
-  requestApi<{ total: number; results: SourceCard[] }>(`${base}/search`, post(search, signal));
+  requestApi<SourceResults>(`${base}/search`, post(search, signal));
+export const readPassages = (key: string, offset: number, signal: AbortSignal) =>
+  requestApi<SourceResults>(`${base}/read`, post({ key, offset }, signal));
 export const checkGuide = (text: string, version: string, signal: AbortSignal) =>
   requestApi<SourceVerdict>(`${base}/check`, post({ text, version: version || undefined }, signal));
 export const summarizeSources = (search: SourceSearch, language: Language, signal: AbortSignal) =>

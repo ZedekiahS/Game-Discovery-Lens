@@ -46,7 +46,8 @@ class SavedPosts:
 # ---- writing, used by app.scripts.sync_patch_notes --------------------------------------
 
 
-def save_posts(db: Session, app_id: int, announcements: Sequence[Announcement], now: datetime | None = None) -> SavedPosts:
+def save_posts(db: Session, app_id: int, announcements: Sequence[Announcement], now: datetime | None = None,
+               *, commit: bool = True) -> SavedPosts:
     """Add new posts and update edited ones, keeping the earlier wording of an edited post."""
     now = now or datetime.now(UTC)
     stored = {p.gid: p for p in db.scalars(select(PatchPost).where(PatchPost.app_id == app_id))}
@@ -80,7 +81,10 @@ def save_posts(db: Session, app_id: int, announcements: Sequence[Announcement], 
             for name, value in values.items():
                 setattr(old, name, value)
             edited.append(item.title)
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return SavedPosts(added, edited, len(stored) + len(added))
 
 

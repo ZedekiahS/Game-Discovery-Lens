@@ -17,3 +17,8 @@ class Source:
     version: str = ""
     aliases: list[str] = field(default_factory=list)
     requirements: dict[str, str] = field(default_factory=dict)
+    stale: bool = False
+
+    @property
+    def has_body(self) -> bool:
+        return self.kind == "wiki" or (self.kind == "guide" and self.key.startswith(("wiki:", "body:")))

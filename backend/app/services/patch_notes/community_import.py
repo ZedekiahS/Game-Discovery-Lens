@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from dataclasses import replace
 from html import unescape
 from html.parser import HTMLParser
 import http.client
@@ -14,6 +15,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from app.services.patch_notes import workshop
 from app.services.patch_notes.source_types import Source
 from app.services.patch_notes.steam import SteamError
+from app.services.patch_notes.store import CATALOG
 
 WIKI = "https://totalwarwarhammer.fandom.com"
 WIKI_TITLES = (
@@ -36,6 +38,38 @@ ALIASES = {
     "Blocker Barricade": ["阻挡路障", "街垒"],
     "Siege battles": ["围城战", "攻城战"],
     "The Ivory Road": ["商队", "震旦商队"],
+    "Caravan Master": ["商队领队", "震旦商队", "商队主管"],
+    "Miao Ying, the Storm Dragon": ["妙影", "飙龙", "Miao Ying"],
+    "Zhao Ming, the Iron Dragon": ["昭明", "镔龙", "Zhao Ming"],
+    "Yuan Bo, the Jade Dragon": ["元伯", "玉龙", "Yuan Bo"],
+    "Emperor Karl Franz": ["卡尔弗兰兹", "卡尔·弗兰兹", "帝国皇帝", "Karl Franz"],
+    "Elspeth von Draken": ["埃尔斯佩思", "墓园玫瑰", "Elspeth"],
+    "Balthasar Gelt": ["盖尔特", "金属脸", "Gelt"],
+    "Ikit Claw": ["伊克特", "伊克特利爪", "Ikit"],
+    "Tzarina Katarin": ["卡捷琳", "冰雪女王", "Katarin"],
+    "Steam Tank": ["蒸坦", "蒸汽坦克"],
+    "Helstorm Rocket Battery": ["地狱风暴火箭炮", "地狱风暴火箭连发炮"],
+    "Iron Hail Gunners": ["铁雹铳手"],
+    "Celestial Dragon Crossbows": ["天廷龙弩手", "龙弩"],
+    "Celestial Dragon Guard": ["天廷龙卫", "龙卫"],
+    "Terracotta Sentinel": ["俑士禁卫", "兵马俑"],
+    "Jade Warriors": ["玉勇"],
+    "Crane Gunners": ["鹤铳手"],
+    "Ratling Guns": ["次元机枪", "鼠特林"],
+    "Sisters of Avelorn": ["阿瓦隆姐妹", "阿瓦隆姐妹会"],
+    "Organ Guns": ["风琴炮"],
+    "Chaos Dwarf Blunderbusses": ["混沌矮人火枪手", "雷铳手"],
+    "Dreadquake Mortar": ["恐震臼炮", "震惧臼炮"],
+    "Hell-Forge": ["地狱熔炉"],
+    "Tower of Zharr": ["扎尔之塔"],
+    "Elector Counts": ["选帝侯"],
+    "Imperial Authority": ["帝国权威"],
+    "Forbidden Workshop": ["禁忌工坊"],
+    "Gardens of Morr": ["莫尔花园", "魔尔花园"],
+    "Wu Xing Compass": ["五行罗盘", "五行指南针"],
+    "The Deeps": ["深层地穴", "矮人地底"],
+    "The Ice Court (mechanic)": ["冰雪宫廷", "冰雪王庭"],
+    "Books of Nagash": ["纳迦什之书"],
 }
 
 
@@ -206,20 +240,33 @@ def _wiki_page(page: dict, license_name: str) -> list[Source]:
     return result
 
 
-def _wiki_sources() -> list[Source]:
-    data = _wiki(action="query", titles="|".join(WIKI_TITLES), redirects=1, prop="revisions",
-                 rvprop="timestamp|ids", meta="siteinfo", siprop="rightsinfo")
-    license_name = data["rightsinfo"]["text"]
-    if license_name != "CC BY-NC-SA":
-        raise ValueError("unexpected Wiki license")
-    if len(data["pages"]) != len(WIKI_TITLES):
-        raise ValueError("incomplete Wiki page list")
+def _wiki_sources(previous: dict[str, Source] | None = None) -> list[Source]:
+    titles = [*WIKI_TITLES, *json.loads((CATALOG / "warhammer-wiki.json").read_text("utf-8"))]
+    previous = previous or {}
     result = []
-    for page in data["pages"]:
-        if "missing" in page:
-            raise ValueError(f"Missing Wiki page: {page['title']}")
-        result.extend(_wiki_page(page, license_name))
-        time.sleep(0.25)
+    for start in range(0, len(titles), 35):
+        batch = titles[start:start + 35]
+        data = _wiki(action="query", titles="|".join(batch), redirects=1, prop="revisions",
+                     rvprop="timestamp|ids", meta="siteinfo", siprop="rightsinfo")
+        license_name = data["rightsinfo"]["text"]
+        if license_name != "CC BY-NC-SA":
+            raise ValueError("unexpected Wiki license")
+        if len(data["pages"]) != len(batch):
+            raise ValueError("incomplete Wiki page list")
+        for page in data["pages"]:
+            if "missing" in page:
+                raise ValueError(f"Missing Wiki page: {page['title']}")
+            key = f"wiki:{page['pageid']}"
+            revision = page["revisions"][0]["revid"]
+            cached = previous.get(key)
+            if (cached and cached.title == page["title"] and cached.url.endswith(f"?oldid={revision}")):
+                # A Strategy section shares its article's revision. Never mix editions.
+                for item in (cached, previous.get(key + ":strategy")):
+                    if item:
+                        result.append(replace(item, aliases=ALIASES.get(cached.title, [])))
+            else:
+                result.extend(_wiki_page(page, license_name))
+                time.sleep(0.35)
     return result
 
 
@@ -271,9 +318,9 @@ def _steam_guides() -> list[Source]:
     return result
 
 
-def fetch_community() -> list[Source]:
+def fetch_community(previous: dict[str, Source] | None = None) -> list[Source]:
     """Refresh as a unit. A failed upstream request must not replace a working local snapshot."""
     try:
-        return _wiki_sources() + _steam_guides()
+        return _wiki_sources(previous) + _steam_guides()
     except _ERRORS as error:
         raise SteamError(f"Community import failed: {error}") from error

@@ -20,7 +20,7 @@ from app.services.patch_notes.tokens import tokens
 
 FILENAME = "warhammer-community.npz"
 KINDS = ("wiki", "guide", "mod")
-DOMAINS = {"steamcommunity.com", "totalwarwarhammer.fandom.com", "www.reddit.com"}
+DOMAINS = {"steamcommunity.com", "totalwarwarhammer.fandom.com", "www.reddit.com", "2d4chan.org"}
 FILLER = set(tokens("what when how who where is are can does did should the a of to on at in an and for this that it"))
 
 
@@ -28,7 +28,8 @@ def documents(sources: list[Source]) -> list[tuple[Source, str]]:
     return [(s, passage) for s in sources for passage in s.passages]
 
 
-def save(model_dir: str, sources: list[Source], embedder: Embedder | None) -> None:
+def save(model_dir: str, sources: list[Source], embedder: Embedder | None,
+         previous: CommunityIndex | None = None) -> None:
     """Publish text and its aligned vectors together, only after a successful build."""
     if {s.kind for s in sources} != set(KINDS) or len({s.key for s in sources}) != len(sources):
         raise ValueError("Missing source category or duplicate record. Previous snapshot unchanged.")
@@ -39,7 +40,19 @@ def save(model_dir: str, sources: list[Source], embedder: Embedder | None) -> No
         if any(u.scheme != "https" or u.hostname not in DOMAINS for u in urls):
             raise ValueError(f"Unexpected source URL for {s.key}")
     texts = [f"{s.title}: {passage}" for s, passage in documents(sources)]
-    vectors = embedder.encode(texts) if embedder else np.empty((0, DIMENSIONS))
+    if previous and len(previous.vectors) and not embedder:
+        raise ValueError("Embedding model unavailable. Keeping the previous hybrid snapshot.")
+    if embedder and previous and previous.embedder and previous.embedder.name == embedder.name:
+        existing = {f"{s.title}: {p}": i for i, (s, p) in enumerate(previous.docs)}
+        missing = [i for i, t in enumerate(texts) if t not in existing]
+        vectors = np.empty((len(texts), DIMENSIONS), dtype=np.float32)
+        for i, text in enumerate(texts):
+            if text in existing:
+                vectors[i] = previous.vectors[existing[text]]
+        if missing:
+            vectors[missing] = embedder.encode([texts[i] for i in missing])
+    else:
+        vectors = embedder.encode(texts) if embedder else np.empty((0, DIMENSIONS))
     header = json.dumps({
         "syncedAt": datetime.now(UTC).date().isoformat(),
         "sources": [asdict(s) for s in sources],
@@ -61,12 +74,15 @@ class CommunityIndex:
         self.embedder = embedder
         self.keywords = Keywords([tokens(" ".join([s.title, *s.aliases, text])) for s, text in self.docs])
 
-    def search(self, kind: SourceKind, query: str, extra: list[str]) -> list[tuple[Source, str]]:
+    def search(self, kind: SourceKind, query: str, extra: list[str], *, bodies_only: bool = False) -> list[tuple[Source, str]]:
         """Rank within the requested source type and keep one best excerpt per article."""
+        def included(s: Source) -> bool:
+            return s.kind == kind and (not bodies_only or s.has_body)
+
         if not query:
-            return [(s, s.passages[0]) for s in self.sources.values() if s.kind == kind]
+            return [(s, s.passages[0]) for s in self.sources.values() if included(s)]
         words = [word for word in tokens(" ".join([query, *extra])) if word not in FILLER]
-        eligible = [i for i, (s, _) in enumerate(self.docs) if s.kind == kind]
+        eligible = [i for i, (s, _) in enumerate(self.docs) if included(s)]
         allowed = set(eligible)
         lexical = [i for i in self.keywords.ranking(words) if i in allowed]
         scores: dict[int, float] = defaultdict(float)
@@ -105,24 +121,35 @@ class CommunityIndex:
         exact = [(s, p) for s, p in matches.values()
                  if any(query.casefold() == name.casefold() for name in [s.title, *s.aliases])
                  or any(term in f"{s.title} {p}".casefold() for term in named)]
-        return exact or list(matches.values())
+        results = exact or list(matches.values())
+        # Bilingual faction aliases are shared by the campaign and multiplayer
+        # chapters. A generic match on "tactics" often ranks the wrong one first.
+        if kind == "guide":
+            multiplayer = bool(re.search(r"多人|对战|PVP|multiplayer", query, re.I))
+            campaign = bool(re.search(r"战役|大地图|campaign", query, re.I))
+            if multiplayer != campaign:
+                chapter = " / Multiplayer" if multiplayer else " / Campaign"
+                focused = [pair for pair in matches.values() if chapter in pair[0].title
+                           and any(a.casefold() in query.casefold() for a in pair[0].aliases)]
+                results = focused + [pair for pair in results if pair not in focused]
+        return results
 
 
 @lru_cache(maxsize=1)
-def _open(path: Path, modified: int) -> CommunityIndex:
+def _open(path: Path, modified: int, threads: int) -> CommunityIndex:
     with np.load(path, allow_pickle=False) as data:
         header = json.loads(str(data["header"]))
         vectors = data["vectors"].astype(np.float32)
     sources = [Source(**row) for row in header["sources"]]
-    embedder = local_embedder(str(path.parent)) if header["model"] else None
+    embedder = local_embedder(str(path.parent), threads=threads) if header["model"] else None
     if embedder and (embedder.name != header["model"] or len(vectors) != sum(len(s.passages) for s in sources)):
         embedder = None
     return CommunityIndex(sources, header["syncedAt"], vectors, embedder)
 
 
-def current(model_dir: str) -> CommunityIndex | None:
+def current(model_dir: str, *, threads: int = 0) -> CommunityIndex | None:
     path = Path(model_dir) / FILENAME
     try:
-        return _open(path, path.stat().st_mtime_ns)
+        return _open(path, path.stat().st_mtime_ns, threads)
     except FileNotFoundError:
         return None

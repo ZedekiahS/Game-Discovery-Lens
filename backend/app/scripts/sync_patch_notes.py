@@ -3,34 +3,51 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db.database import SessionLocal
-from app.services.embeddings import LocalEmbedder
+from app.services.embeddings import LocalEmbedder, local_embedder
 from app.services.patch_notes import warhammer_import
 from app.services.patch_notes.steam import SteamError, fetch_announcements
 from app.services.patch_notes.store import GAME, GAMES, PatchGame, load_index, save_posts, save_vectors
 
 
-def sync(db: Session, model_dir: str, *, game: PatchGame = GAME, vectors: bool = True, include_details: bool = False) -> None:
+def sync(db: Session, model_dir: str, *, game: PatchGame = GAME, vectors: bool = True,
+         include_details: bool = False, scheduled: bool = False) -> None:
     print(f"Fetching the announcements of {game.name} from Steam ...", flush=True)
     announcements = fetch_announcements(game.app_id)
     if game.app_id == warhammer_import.APP_ID:
         announcements = [a for a in announcements if warhammer_import.release_of(a.title, a.content)]
-        if not announcements:
+        if not any(warhammer_import.release_of(a.title, a.content).branch == "main" for a in announcements):
             raise SteamError("No numbered Warhammer III patches found in the Steam feed.")
+        if any(not a.content.strip() for a in announcements):
+            raise SteamError("An official Warhammer III announcement has no content.")
         if include_details:
             print("Fetching the linked Creative Assembly release notes ...", flush=True)
-            details = warhammer_import.fetch_details(announcements)
+            # The scheduled check keeps the original historical supplements.
+            # Revisit recent ones to capture corrections and transient failures.
+            cutoff = time.time() - 90 * 86400 if scheduled else 0
+            details = warhammer_import.fetch_details(a for a in announcements if a.timestamp >= cutoff)
             print(f"Retrieved {len(details)} official articles.", flush=True)
             announcements.extend(details)
-    saved = save_posts(db, game.app_id, announcements)
+    saved = save_posts(db, game.app_id, announcements, commit=not scheduled)
     translated = sum(bool(a.content_zh) for a in announcements)
     print(f"{saved.total} posts stored: {len(saved.added)} new, {len(saved.edited)} edited, {translated} with Chinese text.")
     for title in saved.edited:
         print(f"  Edited since the last import: {title}")
+    if scheduled:
+        # Publish the notes and their vectors together. A failed encode rolls
+        # back this transaction on closing the scheduler's session.
+        embedder = local_embedder(model_dir, threads=2)
+        if embedder is not None:
+            save_vectors(db, load_index(db, game), embedder)
+        else:
+            print("No local embedding model, publishing keyword search only.", file=sys.stderr)
+            db.commit()
+        return
     if not vectors:
         return
     print(f"Loading the embedding model (about 240 MB on the first run) into {model_dir} ...", flush=True)

@@ -22,12 +22,12 @@ services:
       start_period: 10s
 
   backend:
-    build:
+    build: &backend-build
       context: .
       dockerfile: backend/Dockerfile
     container_name: game-discovery-lens-backend
     environment:
-      GDL_DATABASE_URL: postgresql+psycopg://${GDL_POSTGRES_USER:-gdl}:${GDL_POSTGRES_PASSWORD:-gdl_dev_password}@postgres:5432/${GDL_POSTGRES_DB:-gdl}
+      GDL_DATABASE_URL: &database-url postgresql+psycopg://${GDL_POSTGRES_USER:-gdl}:${GDL_POSTGRES_PASSWORD:-gdl_dev_password}@postgres:5432/${GDL_POSTGRES_DB:-gdl}
       GDL_CORS_ORIGINS: ${GDL_CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       GDL_ADMIN_USER_ID: ${GDL_ADMIN_USER_ID:-local-admin}
       GDL_ADMIN_EMAIL: ${GDL_ADMIN_EMAIL:-admin@game-discovery-lens.local}
@@ -50,6 +50,21 @@ services:
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
     ports:
       - "8000:8000"
+    volumes:
+      - game-discovery-lens-models:/models
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  warhammer-sync:
+    profiles: ["warhammer"]
+    build: *backend-build
+    command: ["python", "-u", "-m", "app.scripts.watch_warhammer"]
+    restart: unless-stopped
+    environment:
+      GDL_DATABASE_URL: *database-url
+      GDL_MODEL_DIR: /models
+      HF_HUB_OFFLINE: "1"
     volumes:
       - game-discovery-lens-models:/models
     depends_on:

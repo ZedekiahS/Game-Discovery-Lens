@@ -8,6 +8,7 @@ import {
   type SourceCard, type SourceKind, type SourceSearch, type SourceStatus, type SourceSummary,
 } from "../services/warhammerSources";
 import { GuideCheck, ModComparison, Verdict } from "./WarhammerChecks";
+import { BodyReader, RefreshStatus } from "./WarhammerReading";
 import { ErrorNotice } from "./ui";
 import "./warhammer-sources.css";
 
@@ -22,6 +23,7 @@ const examples = {
     { zh: "坐骑解锁", en: "Unlocking mounts" },
   ],
   guide: [
+    { zh: "震旦商队", en: "Caravan Master" },
     { zh: "矮人清算时代", en: "Dwarfs' Age of Reckoning" },
     { zh: "路障补充弹药", en: "Barricades and ammunition" },
     { zh: "攻城时怎么登墙", en: "How to climb walls in a siege" },
@@ -59,10 +61,13 @@ export function WarhammerSources({ search }: { search: SourceSearch }) {
       </div>
       {data && <dl className="patch-coverage">
         <div><dt>{t("Indexed entries", "收录条目")}</dt><dd>{data.counts[kind]}</dd></div>
+        {kind === "guide" && data.guideBodies !== undefined && <div><dt>{t("Guide bodies", "攻略正文")}</dt>
+          <dd>{data.guideBodies}<small>{t(`${data.guidePassages} passages`, `${data.guidePassages} 段`)}</small></dd></div>}
         {data.current && <div><dt>{t("Latest release on file", "收录的最新正式版")}</dt><dd>{data.current}<small>{data.releaseDate}</small></dd></div>}
-        {data.syncedAt && <div><dt>{t("Last synced", "资料同步日期")}</dt><dd>{data.syncedAt}</dd></div>}
+        {data.syncedAt && <div><dt>{t("Last synced (UTC)", "资料同步日期 (UTC)")}</dt><dd>{data.syncedAt}</dd></div>}
       </dl>}
     </header>
+    {data?.sync && <RefreshStatus sync={data.sync} />}
     {pending ? <p role="status" className="patch-loading">{t("Loading sources…", "正在加载资料…")}</p>
       : error ? <ErrorNotice message={error} onRetry={() => run(getSourceStatus)} />
       : data && data.counts[kind] ? <SourceBrowser key={sourceAddress(search)} status={data} search={search} />
@@ -79,14 +84,14 @@ function SourceBrowser({ search, status }: { search: SourceSearch; status: Sourc
   const load = useCallback((signal: AbortSignal) => searchSources(search, signal), [search]);
   const { data, pending, error, run } = useSourceRequest(load);
   const comparing = !!(mod && other);
-  const all = sourceAddress({ kind, query: "" });
+  const all = sourceAddress({ kind, query: "", bodiesOnly: search.bodiesOnly });
   const label = {
     wiki: t("Search the Wiki", "搜索 Wiki"), guide: t("Search community guides", "搜索社区攻略"), mod: t("Search mods", "搜索 Mod"),
   }[kind];
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = String(new FormData(event.currentTarget).get("query")).trim();
-    const address = sourceAddress({ kind, query: next });
+    const address = sourceAddress({ kind, query: next, bodiesOnly: search.bodiesOnly });
     if (address === window.location.hash) void run(load);
     else window.location.hash = address;
   }
@@ -99,13 +104,26 @@ function SourceBrowser({ search, status }: { search: SourceSearch; status: Sourc
           placeholder={kind === "mod" ? t("Mod name or alias", "输入 Mod 名称或别名") : t("Enter a name or keyword", "输入名称或关键词")} />
         <button type="submit" className="primary-button"><Search size={16} aria-hidden="true" />{t("Search", "搜索")}</button>
       </form>
+      {kind === "guide" && <div className="wh-filter">
+        <a href={sourceAddress({ kind, query })} aria-current={!search.bodiesOnly ? "page" : undefined}>
+          {t("All guides", "全部攻略")}</a>
+        <a href={sourceAddress({ kind, query, bodiesOnly: true })} aria-current={search.bodiesOnly ? "page" : undefined}>
+          {t("With full text", "只看正文")}</a>
+        {status.sync?.warnings.includes("steam-body") && <span>{t("Some Steam guides have descriptions only.", "部分 Steam 指南暂时只有简介。")}</span>}
+        {status.sync?.warnings.includes("tactics") && <span>{t("Faction guide refresh incomplete.", "部分阵营攻略更新未完成。")}</span>}
+      </div>}
       {kind !== "mod" && <div className="search-examples">
         <span>{t("Try", "试试")}</span>
-        {examples[kind].map((example) => <a key={example.en} className="scenario-button"
-          href={sourceAddress({ kind, query: example[language] })}>{example[language]}</a>)}
+        {(search.bodiesOnly ? [{ zh: "商队领队", en: "Caravan Master" }, { zh: "铁雹铳手", en: "Iron Hail Gunners" },
+          { zh: "基斯里夫多人战术", en: "Kislev multiplayer strategies" }] : examples[kind]).map((example) => <a key={example.en} className="scenario-button"
+          href={sourceAddress({ kind, query: example[language], bodiesOnly: search.bodiesOnly })}>{example[language]}</a>)}
       </div>}
       {kind === "guide" && <GuideCheck />}
     </section>
+    {data?.results.some((card) => card.url.startsWith("https://2d4chan.org/")) &&
+      <p className="supporting-note source-credit">2d4chan · {" "}
+        <a className="patch-source" href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 3.0</a>
+        {t(" · Selected tactics, split into passages. Check original revision dates.", " · 阵营攻略节选并分段，请留意修订日期。")}</p>}
     {(kind === "wiki" || data?.results.some((card) => card.url.includes("totalwarwarhammer.fandom.com"))) &&
       <p className="supporting-note source-credit">Total War: WARHAMMER Wiki · {" "}
         <a className="patch-source" href="https://www.fandom.com/licensing" target="_blank" rel="noreferrer">CC BY-NC-SA</a>
@@ -118,6 +136,12 @@ function SourceBrowser({ search, status }: { search: SourceSearch; status: Sourc
     {pending ? <p className="patch-loading" role="status">{t("Looking through sources…", "正在检索资料…")}</p>
       : error ? <ErrorNotice message={error} onRetry={() => run(load)} />
       : data && data.results.length ? <>
+        {comparing && data.patches && Object.keys(data.patches).length > 0 && <div className="wh-patches">
+          <strong>{t("Related compatibility patches", "相关适配补丁")}</strong>
+          {Object.entries(data.patches).map(([name, url]) => <a key={url} href={url} target="_blank" rel="noreferrer">
+            {name} <ArrowUpRight size={14} aria-hidden="true" /></a>)}
+          <span>{t("Check the author's instructions and game version before use.", "使用前请核对作者说明及适用版本。")}</span>
+        </div>}
         {status.summaries && kind !== "mod" && query && (data.results[0].status === "outdated"
           ? <p className="patch-summary-status">{t("The top passage is outdated. Check the patch evidence below.", "首条资料已过时，已暂停生成总结。请查看下方官方补丁依据。")}</p>
           : <SourceOverview key={language} search={search} results={data.results} />)}
@@ -142,6 +166,8 @@ function Entry({ card, comparing }: { card: SourceCard; comparing: boolean }) {
     <h4><a href={card.url} target="_blank" rel="noreferrer">{card.title} <ArrowUpRight size={15} aria-hidden="true" /></a></h4>
     <div className="source-meta">
       {digest && <strong>{t("Community digest", "社区观点摘编")}</strong>}
+      {card.kind === "guide" && !!card.passageCount && <strong>{t("Guide text", "攻略正文")}</strong>}
+      {card.stale && <strong>{t("Cached copy", "上次缓存")}</strong>}
       {card.author && <span>{card.author}</span>}
       {card.version && <span>{t(`Version ${card.version}`, `版本 ${card.version}`)}</span>}
       {card.updated && <span>{t(`Updated ${card.updated}`, `更新于 ${card.updated}`)}</span>}
@@ -154,6 +180,7 @@ function Entry({ card, comparing }: { card: SourceCard; comparing: boolean }) {
         : <span key={name}>{name}</span>) : <span>{t("None listed in the source", "资料中未列出")}</span>}
     </div>}
     <Verdict verdict={card} kind={card.kind} expanded={comparing} />
+    {Number(card.passageCount) > 1 && <BodyReader card={card} />}
   </article>;
 }
 

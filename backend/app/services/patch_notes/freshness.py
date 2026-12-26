@@ -4,6 +4,7 @@ from functools import lru_cache
 import re
 
 from app.services.patch_notes.answer import Answerer
+from app.services.patch_notes.battle_stats import ATTRIBUTES, DRAGONS, StatChange, compare
 from app.services.patch_notes.index import PatchIndex, Record
 from app.services.patch_notes.phrases import Text
 from app.services.patch_notes.tokens import tokens
@@ -29,6 +30,22 @@ class Verdict:
 def cite(r: Record) -> Evidence:
     p = r.post
     return Evidence(p.title, p.url, r.text, p.version, p.date)
+
+
+def _stat_verdict(status: str, changes: list[StatChange]) -> Verdict:
+    latest = changes[0]
+    proof = [Evidence(f"{c.record.post.title} · {c.record.group}", c.record.post.url, c.record.text,
+                      c.record.post.version, c.record.post.date) for c in changes]
+    if status == "changed":
+        reason = Text("同名对象的数值或适用条件未能唯一匹配，请核查补丁中的变体、形态和模式。",
+                      "The value or scope does not match uniquely. Check variants, forms and modes in the patch.")
+    else:
+        dragon = latest.name.casefold() in DRAGONS
+        values = f"{latest.before} → {latest.after}"
+        label = f"{latest.record.post.version} · {latest.name}"
+        reason = Text(f"{label}{'（龙形态）' if dragon else ''} 的{ATTRIBUTES[latest.stat][0]}变动为 {values}。",
+                      f"{label}{' (dragon form)' if dragon else ''} · {latest.stat} changed {values}.")
+    return Verdict(status, reason, proof)
 
 
 @dataclass(frozen=True)
@@ -91,6 +108,75 @@ CHANGES = (
            r"(?:追踪|制导|触发|homing|trigger).{0,36}\b3\s*(?:秒|s)", r"2\s*(?:秒|s)",
            Text("黑金字塔赋予的追踪能力触发时间由 3 秒缩至 2 秒。",
                 "The Black Pyramid homing ability now triggers in 2 seconds instead of 3.")),
+    Change("units with the always flying attribute can no longer melee attack buildings",
+           r"永远飞行|始终飞行|always flying",
+           r"(?:可|能).{0,4}近战攻击(?:建筑|城门|城墙)|can (?:still )?(?:melee attack|attack) (?:gates|walls|buildings) in melee|can melee attack buildings",
+           r"无法|不能|no longer|cannot",
+           Text("始终飞行的单位无法再近战攻击建筑。", "Always Flying units can no longer melee attack buildings.")),
+    Change("grudge settler units are no longer free to recruit",
+           r"仇恨清算者|复仇清算者|仇恨清算部队|grudge settlers?\b",
+           r"免费招募|招募(?:是|仍然)?免费|are free to recruit|recruit grudge settlers? for free",
+           r"不再免费|需要费用|no longer free",
+           Text("招募仇恨清算部队需要费用。", "Grudge Settler recruitment now costs money.")),
+    Change("the cap for grudge settler units in your army has been reduced from 5 -> 3",
+           r"仇恨清算者|仇恨清算部队|grudge settlers?\b",
+           r"(?:每支军队|单军|一支军队).{0,18}(?:上限|最多|至多).{0,4}(?:5|五)\s*(?:队|支|个)|"
+           r"(?:cap of|maximum of|up to) 5 grudge settler units per army",
+           r"(?:3|三)\s*(?:队|支|个)|3 grudge settler",
+           Text("单支军队的仇恨清算部队上限从 5 降至 3。", "The per-army Grudge Settler unit cap fell from 5 to 3.")),
+    Change("lords can no longer be teleport withdrawn in domination",
+           r"统治模式|domination",
+           r"领主(?:可|能).{0,3}传送撤退|lords can (?:be )?teleport withdraw",
+           r"不能|无法|no longer|cannot",
+           Text("统治模式的领主不能再传送撤退。", "Lords can no longer teleport withdraw in Domination.")),
+    Change("the player can no longer lose the nemesis crown to rebel armies",
+           r"复仇王冠|复仇之冠|nemesis crown",
+           r"(?:叛军|叛乱军).{0,5}(?:夺走|抢走|夺取)|can lose the nemesis crown to rebels?",
+           r"不再|无法|cannot|no longer",
+           Text("叛军无法再夺走玩家的复仇王冠。", "Players no longer lose the Nemesis Crown to rebels.")),
+    Change("atamans can no longer be recruited as a standard field lord",
+           r"阿塔曼|阿塔蛮|atamans?",
+           r"(?:可以|能够).{0,8}(?:作为|当作)(?:普通|常规)(?:野战)?领主|can be recruited as (?:a )?(?:normal|standard) (?:field )?lords?",
+           r"不能|无法|no longer|cannot",
+           Text("阿塔曼不能再作为普通野战领主招募。", "Atamans can no longer be recruited as standard field lords.")),
+    Change("the shadowcrown no longer requires a nearby enemy",
+           r"暗影王冠|暗影之冠|shadowcrown",
+           r"需要附近有敌|附近必须有敌|(?:requires|needs) a nearby enemy",
+           r"无需|不需要|no longer",
+           Text("暗影王冠无需附近有敌人即可生效。", "The Shadowcrown now works without a nearby enemy.")),
+    Change("the percentage increase in cost for increasing army capacity has been raised from 50% to 75%",
+           r"古墓王|tomb kings",
+           r"(?:提升|增加|扩大).{0,4}军队(?:容量|上限).{0,12}(?:增加|提高|上涨|递增)\s*50%|army capacity cost.{0,15}(?:rises?|increases?) by 50%",
+           r"75%",
+           Text("古墓王提高军队上限的费用涨幅已从 50% 提至 75%。", "Tomb Kings army capacity costs now rise by 75% instead of 50%.")),
+    Change("astromancy stance will no longer take 25 campaign",
+           r"占星姿态|星象姿态|astromancy stance",
+           r"每回合.{0,8}(?:消耗|扣除)\s*25|(?:costs?|takes?) 25.{0,30}(?:each|every|per) turn",
+           r"进入时|切换时|on entering|when entering",
+           Text("占星姿态只在进入时扣除移动力。", "Astromancy now costs movement only on entering the stance.")),
+    Change("technologies for skaven no longer require buildings as prerequisites",
+           r"鼠人|斯卡文|skaven",
+           r"(?:科技|技术).{0,8}(?:需要|依赖|必须有).{0,4}建筑|(?:科技|技术).{0,6}有建筑前置|"
+           r"(?:technologies|tech|research).{0,18}(?:require|need)s? (?:specific )?buildings",
+           r"无需|不需要|取消建筑前置|no longer|without buildings",
+           Text("斯卡文科技研究已移除建筑前置条件。", "Skaven technologies no longer require prerequisite buildings.")),
+    Change("black pyramid end game scenario to trigger while you are playing as nagash",
+           r"纳加什|nagash\b",
+           r"(?:扮演|游玩|使用)纳加什.{0,18}(?:能|会|可以)触发黑金字塔(?:终局|末日)|"
+           r"black pyramid end ?game (?:scenario )?can trigger (?:when|while) playing as nagash",
+           r"不能|不会|no longer|cannot",
+           Text("扮演纳加什时黑金字塔终局事件不再触发。", "Nagash campaigns no longer trigger the Black Pyramid endgame.")),
+    Change("morathi’s objectives no longer require you to rank up supreme sorceress lords",
+           r"莫拉丝|莫拉西|morathi",
+           r"(?:目标|胜利条件).{0,8}(?:要求|需要).{0,6}(?:升级|培养)(?:至尊|至高)女术士|"
+           r"objectives? (?:requires?|needs?).{0,15}(?:level|rank) up supreme sorceress",
+           r"英雄|heroes|no longer",
+           Text("莫拉丝的任务改为提升女术士英雄等级。", "Morathi's objectives now require ranking up Sorceress heroes.")),
+    Change("the castle drachenfels library landmark can no longer be constructed multiple times",
+           r"德拉肯菲尔斯城堡图书馆|castle drachenfels library",
+           r"(?:能|可).{0,4}(?:重复|多次)建造|can (?:be )?(?:built|constructed) multiple times",
+           r"只能|仅可|no longer|only once",
+           Text("德拉肯菲尔斯城堡图书馆地标不能再重复建造。", "Castle Drachenfels Library can no longer be built repeatedly.")),
 )
 
 
@@ -104,19 +190,23 @@ def _proofs(index: PatchIndex) -> dict[Change, tuple[Record, Record | None]]:
         for rule in CHANGES:
             if rule.official in line:
                 found[rule] = (record, None)
-            elif rule in found and _key(record.post.version) > _key(found[rule][0].post.version):
+            elif rule in found and re.search(rule.topic, line) and re.search(rule.old, line):
                 # A later release may reverse the change. Surface both sources
                 # rather than treating the earlier rule as permanent.
-                if re.search(rule.topic, line) and re.search(rule.old, line):
+                if _key(record.post.version) > _key(found[rule][0].post.version):
                     found[rule] = (found[rule][0], record)
     return found
 
 
 # Historical discussion, questions and negated statements need more context.
 AMBIGUOUS = re.compile(
-    r"不是|并非|不再|不需|无需|不用|不消耗|不必|不能|不会|不花|不可|无法|没有|原本|以前|曾经|过去|已修复|"
-    r"旧版|过时|错误|是否|吗|[?？]|"
-    r"\b(?:not|never|no|cannot|without|instead of|formerly|previously|used to|fixed|outdated|before|until|if)\b|n['’]t\b", re.I)
+    r"不是|并非|不再|不需|无需|不用|不消耗|不必|不能|不会|不花|不可|无法|没有|不依赖|不要求|禁止|原本|以前|曾经|过去|已修复|"
+    r"旧版|过时|错误|是否|如果|假设|可能|吗|[?？]|"
+    r"\b(?:not|never|no|cannot|without|instead of|formerly|previously|used to|fixed|outdated|before|until|if|might|"
+    r"possibly|historically|originally|prior to|in the past)\b|n['’]t\b", re.I)
+OTHER_SCOPE = re.compile(
+    r"测试(?:版|分支|服)|公测|抢先体验|模组|开了.{0,8}补丁|战锤\s*(?:1|2|一|二)(?!\d)|"
+    r"\b(?:beta|mods?|modded|sfo|radious|warhammer (?:i|ii|1|2))\b", re.I)
 
 
 def _later(index: PatchIndex, text: str, version: str, updated: str) -> list[Evidence]:
@@ -151,16 +241,30 @@ def assess(archive: Answerer | None, text: str, version: str = "", updated: str 
     version = version.lower().removeprefix("v")
     if version and (not re.fullmatch(r"\d+\.\d+(?:\.\d+)?", version) or _key(version) > _key(release.version)):
         return Verdict("unknown", Text("攻略版本超出正式版记录或格式不正确。", "Unrecognised version or newer than the archive."))
-    sentences = re.split(r"(?<=[.!?])\s+|(?<=[。；！？])|\n", text.lower())
+    if OTHER_SCOPE.search(text):
+        return Verdict("unknown", Text("这段话可能涉及测试版、模组或其他游戏，无法直接套用正式版改动。",
+                                       "This may concern a beta, mod or other game. Stable changes may not apply."))
+    sentences = re.split(r"(?<!\bvs\.)(?<=[.!?;])\s+|(?<=[。；！？])|\n", text.lower())
     matching = []
+    review = None
+    for sentence in sentences:
+        if not AMBIGUOUS.search(sentence) and (result := compare(archive.index, sentence)):
+            statement = _stat_verdict(*result)
+            if statement.status == "outdated":
+                return statement
+            if statement.status == "changed":
+                review = statement
+            else:
+                matching.extend(statement.evidence)
     for rule, (record, later) in _proofs(archive.index).items():
         relevant = [s for s in sentences if re.search(rule.topic, s)]
         if not relevant:
             continue
         if later and any(re.search(rule.old, s) or re.search(rule.new, s) for s in relevant):
-            return Verdict("changed", Text("后续正式补丁再次提到该机制，请核对两次改动。",
-                                           "A later release revisits this mechanic. Check both changes."),
-                           [cite(later), cite(record)])
+            review = Verdict("changed", Text("后续正式补丁再次提到该机制，请核对两次改动。",
+                                             "A later release revisits this mechanic. Check both changes."),
+                             [cite(later), cite(record)])
+            continue
         if any(re.search(rule.new, s) for s in relevant):
             matching.append(cite(record))
         elif any(re.search(rule.old, s) and not AMBIGUOUS.search(
@@ -168,6 +272,8 @@ def assess(archive: Answerer | None, text: str, version: str = "", updated: str 
                  for s in relevant):
             return Verdict("outdated", Text(f"正式版 {record.post.version} 已调整。{rule.summary.zh}",
                                            f"Changed in {record.post.version}. {rule.summary.en}"), [cite(record)])
+    if review:
+        return review
     if matching:
         return Verdict("reference", Text("找到了这项机制的正式说明，请对照原文核查。", "Check this mechanic against the cited release."), matching[:2])
     if version and _key(version) == _key(release.version):
