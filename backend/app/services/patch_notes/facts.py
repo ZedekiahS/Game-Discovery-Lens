@@ -17,7 +17,31 @@ _PROPERTIES = (
 )
 _NUMERALS = dict(zip("zero one two three four five six seven eight nine ten eleven twelve".split(),
                      map(str, range(13))))
-_NUMERALS.update(double="2", twice="2", triple="3", thrice="3")
+_MULTIPLIERS = {
+    "2": r"双倍|两倍|(?<![十百])二倍|翻倍|翻一番|\b(?:doubl(?:e[ds]?|ing)|twice|twofold|two times)\b",
+    "3": r"(?<![十百])三倍|\b(?:tripl(?:e[ds]?|ing)|thrice|threefold|three times)\b",
+}
+
+# A duration with an unrelated unit can otherwise pass as evidence for a
+# different action. Answers must use the requested unit without conversion.
+_DURATIONS = (
+    (r"(?:多少|几)秒|how many seconds?", r"秒|\bseconds?\b|\d\s*s\b"),
+    (r"(?:多少|几)分钟|how many minutes?", r"分钟|\bminutes?\b|\d\s*min(?:s)?\b"),
+    (r"(?:多少|几)(?:个)?小时|how many hours?", r"小时|\bhours?\b|\d\s*h\b"),
+)
+
+_BUY = re.compile(r"买|购入|购得|购置|\b(?:buy|buying|bought|purchas(?:e[ds]?|ing))\b", re.I)
+_RESALE = re.compile(r"转卖|卖出|卖给|卖掉|出售给|回收价|\b(?:resale|(?:i|you|players) sell|sell(?:ing)? (?:price|value)|"
+                     r"for selling|sells? for|sold for|sell to)\b", re.I)
+
+
+def transaction_matches(query: str, quote: str) -> bool:
+    """Keep player purchase and resale evidence separate, even for the same item."""
+    buying, selling = bool(_BUY.search(query)), bool(_RESALE.search(query))
+    if buying == selling:
+        return True
+    wanted, opposite = (_BUY, _RESALE) if buying else (_RESALE, _BUY)
+    return not opposite.search(quote) or bool(wanted.search(quote))
 
 
 def topical(query: str, evidence: str) -> bool:
@@ -28,11 +52,16 @@ def topical(query: str, evidence: str) -> bool:
     for pattern in _PROPERTIES:
         if re.search(pattern, query, re.I) and not re.search(pattern, evidence, re.I):
             return False
+    for requested, unit in _DURATIONS:
+        if re.search(requested, query, re.I) and not re.search(unit, evidence, re.I):
+            return False
     return True
 
 
 def figures(text: str) -> set[str]:
     text = re.sub(r"(?<=\d)[,，](?=\d{3}(?!\d))", "", text)
+    for number, pattern in _MULTIPLIERS.items():
+        text = re.sub(pattern, f" {number} ", text, flags=re.I)
     text = re.sub(r"\b[a-z]+\b", lambda m: _NUMERALS.get(m[0], m[0]), text.lower())
     return _numbers(text)
 
@@ -40,6 +69,12 @@ def figures(text: str) -> set[str]:
 def faithful(text: str, quote: str) -> bool:
     if figures(text) - figures(quote):
         return False
+    # "Two flowers" is not evidence for "double yield". Check the multiplier
+    # as a relation as well as comparing the numbers themselves.
+    for number, pattern in _MULTIPLIERS.items():
+        factor = pattern + rf"|(?<![\d.]){number}\s*(?:倍|times\b|[×x](?!\s*\d))"
+        if re.search(factor, text, re.I) and not re.search(factor, quote, re.I):
+            return False
     # Do not turn a potential adverse effect into the purpose of a restriction.
     if (re.search(r"\b(?:because|would|otherwise)\b", quote, re.I)
             and re.search(r"\bto (?:obscure|hide|block|damage|prevent access)\b|为了(?:遮|挡|破坏)", text, re.I)):

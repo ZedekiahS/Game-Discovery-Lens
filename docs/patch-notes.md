@@ -115,6 +115,44 @@ docker @run --score /eval/independent.jsonl
 
 Keep raw logs local. They contain Wiki excerpts. For the generation-only baseline and paired replay, see the V7 measurements below.
 
+### V10 多段落回答与误拒答复测
+
+检索保留完整问题的前六段，并对有明确边界的子问补充检索。第二个主题即使在第一轮排名靠后，也有机会进入八段候选。生成时先看完整问题。核验时允许多个引用合起来回答不同部分，同时要求每项陈述都能从自己的原文推出。对翻译、同义词、代词和简短直接回答采用同一标准。
+
+如果复合问题首轮没有通过且还有未引用的证据，系统最多再选择一次原句。能对齐关键词时为各子问筛选候选句，跨语言没有字面匹配时保留上下文。补答必须重新通过核验。模型故障返回可重试错误。检索、生成、核验仅使用本地模型。
+
+#### 评测方法
+
+沿用 V8 的 [评分脚本](../backend/app/scripts/evaluate_rag.py)。每道双段落题需要两处指定段落的来源标识、文本哈希和原句，且对应陈述及引文都必须命中目标事实。拒答需要正文、引文和来源均为空。指标按全部有依据题计算，拒答也计为未命中。其他正确来源或同义转述有可能未达标。
+
+[第一组 24 道新题](../tests/fixtures/knowledge-holdout-v10.json)含 16 道双段落题、8 道干扰题。题目和目标文章与旧 224 题分开，LF SHA-256 为 `85a31a2f41ae32718e8694ed126dbeee487c048294d2bfd8b4110ecaf58a8c15`。首轮独立测完后发现购买价和转卖价可能混淆，跨文章的简短回答也可能缺少对应物品名。修订版在选句和答复阶段区分买卖方向，并用来源标题标明不同条目的短答案。保留第一次计分结果，不用修复后的复测覆盖它。
+
+[第二组 16 道新题](../tests/fixtures/knowledge-audit-v10.json)使用前 248 题均未涉及的目标文章。12 道双段落题各有 6 道同篇题和跨篇题，另有 4 道干扰题。LF SHA-256 为 `145003048db448fb260c0cacefae0521d411521153310fbcf0fe64d260c3c554`。第二组有一道无依据题把普通的增值误解为产量翻倍。发布版进一步校验中英文倍率表达，也修正了比较类问题中不相关的 Wiki 可能挤掉首位整理笔记的问题。
+
+[发布前 12 道未见题](../tests/fixtures/knowledge-release-v10.json)与此前 264 题的题目、目标文章和段落无重叠，包含 8 道双段落题和 4 道干扰题。LF SHA-256 为 `01bb237957b705fd9691da6b4825a76a05b6260428c619354080e3aa07f40e0d`。三个题集均由独立出题者在看不到搜索和回答输出的情况下编写，每组中英文各半，两款游戏各半。封存题目并冻结对应版本后，先跑候选版本再跑 V9 镜像，使用相同的本地知识库、DeepSeek R1 14B 和评分脚本。题目标签不进入推理输入。
+
+| 评测集 | 版本 | 同一文章两段达标 | 跨文章两段达标 | 有依据题实际作答 | 正确拒答 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 首轮 24 题 | V9 | 3/8 | 1/8 | 6/16 | 8/8 |
+| 首轮 24 题 | V10 首版 | 5/8 | 3/8 | 10/16 | 8/8 |
+| 第二组 16 题 | V9 | 3/6 | 0/6 | 4/12 | 4/4 |
+| 第二组 16 题 | V10 修订版 | 4/6 | 1/6 | 6/12 | 3/4 |
+| 发布前 12 题 | V9 | 1/4 | 0/4 | 2/8 | 4/4 |
+| 发布前 12 题 | V10 发布版 | 3/4 | 0/4 | 4/8 | 4/4 |
+
+发布前 12 题是最终代码的独立盲测。8 道有依据题中，双段落达标数由 1 增至 3，拒答从 6 道降到 4 道。两版都在 R10-01 中只答了平台边缘，遗漏南侧这一条件。V10 的 4 道跨文章题全部拒答，其中 R10-03、R10-04 各有一个目标段落没有进入前八，R10-09、R10-10 在前八段中已有两处指定证据，仍未输出答案。两版均正确拒答了 4 道干扰题。样本较小，提升集中在同篇问题，不能据此推断所有跨文章问题的准确率。此次模型由 CPU 和 GPU 共同运行，12 题检索后的平均回答耗时从 15.96 秒增至 21.39 秒。
+
+前两组测完后参与了修订，因此三个阶段的成绩分开报告。V10-17 的购买价、V10-18 的原料对应关系和 A10-15 的无依据翻倍说法，分别在修复后单题复测通过。旧题库的 8 道多段落开发题从 5 道达标提升到 8 道，包含同篇 6 道、跨篇 2 道。本轮未重跑旧题库全部 200 题。
+
+旧题另外用来检查误拒。在 V8 保存的 200 题候选答案中，有 12 份本已满足证据和关键事实标准，随后被 V9 沿用的核验规则拒绝。只替换核验步骤、保持候选及引用不变，开发实验中有 10 份恢复通过，另有两份仍然拒答。这是针对已知问题的配对分析。未把它计入独立盲测，也没有调整评分表达式。比如首轮 V10-13 的“采集等级4”没有匹配原先规定的“4级”，因此未计达标。
+
+在已有后端和模型的本机环境中，从仓库根目录用以下命令复测最终题集。把 `knowledge-release-v10.json` 换成 `knowledge-holdout-v10.json` 或 `knowledge-audit-v10.json` 可跑前两组题，此时应作为回归测试。每次使用新的输出文件，原文日志保留在本地。
+
+```powershell
+New-Item -ItemType Directory -Force backend/.models/evaluation | Out-Null
+docker compose run --rm --no-deps -T -v "${PWD}/tests/fixtures:/workspace/tests/fixtures:ro" -v "${PWD}/backend/.models/evaluation:/eval" backend python -m app.scripts.evaluate_rag --fixture ../tests/fixtures/knowledge-release-v10.json --answers --save /eval/v10-release.jsonl
+```
+
 ### Community answer evaluation
 
 The V6 and V7 benchmarks below describe earlier releases. Search combined keyword and multilingual vector ranks. Complete item names and evidence for the requested property help separate similar passages. A short matching excerpt can answer a factual question directly. Other requests in those releases used local DeepSeek on the leading eligible passage, with server-side checks on sentence identity, numbers and units. A well-matched bilingual note can also serve as a fallback. The UI labels extracts and generated answers separately. Stale or outdated leading evidence does not produce an answer.

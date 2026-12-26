@@ -3,6 +3,22 @@ import re
 
 from app.services.patch_notes.tokens import tokens
 
+
+def questions(query: str) -> list[str]:
+    """Split explicit requests, never a list of names or units inside a question."""
+    # Only consider commas when there are no clear sentence boundaries.
+    parts = re.split(r"[?？;；]\s*(?:and\s+)?(?=\S)|,?\s+and\s+"
+                     r"(?=(?:how|which|what|when|where|who|why|can|do|does|is|are)\b)",
+                     query, maxsplit=2, flags=re.I)
+    if len(parts) == 1:
+        first, _, rest = query.replace("，", ",").partition(",")
+        ask = r"多少|几[级个块天次格倍种]|多[久长]|什么|哪[里个种]|何时|怎么|能否|如何|是否"
+        if re.search(ask, first) and re.search(ask, rest):
+            parts = [first, rest]
+    parts = [part.strip(" ?？,，") for part in parts]
+    return parts if len(parts) > 1 and all(parts) else []
+
+
 # A term in the heading identifies the subject. Units and predicates in the
 # text distinguish e.g. stored energy from charge rate on that same page.
 _ATTRIBUTES = [

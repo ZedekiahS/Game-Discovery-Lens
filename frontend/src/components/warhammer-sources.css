@@ -48,6 +48,7 @@
 .source-meta strong, .source-requires strong { color: var(--ink); }
 .source-excerpt { margin: 14px 0; color: #d3dce8; line-height: 1.7; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
 blockquote.source-excerpt { padding-left: 13px; border-left: 2px solid #465468; }
+.patch-summary:has(.source-citations) > p { white-space: pre-line; }
 .source-citations { margin: 14px 0 0; padding: 12px 0 0 22px; border-top: 1px solid #3d5964; list-style: decimal; }
 .source-citations li::marker { color: var(--cyan); font-size: 13px; font-weight: 600; }
 .source-citations li + li { margin-top: 12px; }
