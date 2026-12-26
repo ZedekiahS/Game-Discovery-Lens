@@ -13,6 +13,7 @@ import re
 import numpy as np
 
 from app.services.patch_notes.glossary import has_han
+from app.services.patch_notes import warhammer, warhammer_import
 from app.services.patch_notes.index import Hit, PatchIndex, Post, Record
 from app.services.patch_notes.parse import plain, version_key
 from app.services.patch_notes.phrases import ATTRIBUTES, BRANCHES, KINDS, RARITIES, SECTIONS, VERBS, Asked, Text, counted, listed
@@ -359,6 +360,8 @@ class Answerer:
     # ---- routes -------------------------------------------------------------------------
 
     def answer(self, question: str) -> Answer:
+        if self.index.app_id == warhammer_import.APP_ID:
+            return self._warhammer(question)
         query = self.understander.parse(question)
         if query.unknown_versions and not query.versions:
             return self._unknown_version(query)
@@ -379,6 +382,44 @@ class Answerer:
         if query.pools and len(query.residue) < 2 and not query.terms:
             return self._about_pool(query)
         return self._free_text(query)
+
+    def _warhammer(self, question: str) -> Answer:
+        records = warhammer.search(self.index, question)
+        if not records:
+            return Answer(question, "not_found", Text(
+                "已收录的《战锤 3》官方补丁没有足够依据。可以换个兵种名、机制或版本号试试。",
+                "No sufficient evidence in the indexed Warhammer III patch notes. Try a unit, mechanic or version.",
+            ), route="free")
+        best = records[0]
+        overview = warhammer.scope(self.index, question).overview
+        grouped = overview and all(r.post.id == best.post.id for r in records)
+        selected = records if grouped else records[:8]
+        items = []
+        for record in selected:
+            item = self._item(record)
+            item.section = record.group or record.section
+            shipped = record.post.shipped_in
+            if shipped is not None and not any(r.text == record.text for r in self._by_post[shipped]):
+                # The release was promoted. This particular change may not have shipped unchanged.
+                item.shipped_version = item.shipped_date = None
+            items.append(item)
+        if grouped:
+            branch = BRANCHES[best.post.branch]
+            title = Text(f"{self._version(best.post)} {branch.zh}公告", f"{self._version(best.post)} {branch.en} notes")
+        else:
+            title = Text("官方公告中的相关改动", "Relevant changes in the official notes")
+        when = Text(f"最相关的记录来自 {self._version(best.post)}，发布于 {best.post.date}。仅反映公告所述版本。",
+                    f"Best match: {self._version(best.post)}, published {best.post.date}. Applies to the cited version.")
+        if overview and not grouped:
+            branches = {r.post.branch: r.post for r in selected}
+            beta, main = branches.get("beta"), branches.get("main")
+            if beta and main and beta.shipped_in == main.id:
+                when = Text(f"v{main.version} 于 {beta.date} 开放测试，{main.date} 正式发布。",
+                            f"v{main.version} entered beta on {beta.date} and went live on {main.date}.")
+        return Answer(
+            question, "answered", title, route="version" if grouped else "free",
+            when=when, items=items, answer_id=best.id,
+        )
 
     def _settle_characters(self, query: Query) -> None:
         """愚者 is both a character and its card pool. "When was it added" means the character;

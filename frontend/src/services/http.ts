@@ -7,11 +7,11 @@ export class ApiError extends Error {
   }
 }
 
-export async function requestApi<T>(path: string, init?: RequestInit): Promise<T> {
+export async function requestApi<T>(path: string, init?: RequestInit, timeoutMs = 30_000): Promise<T> {
   const controller = new AbortController();
   let timedOut = false;
   const cancel = () => controller.abort();
-  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 30_000);
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
   init?.signal?.addEventListener("abort", cancel, { once: true });
   if (init?.signal?.aborted) cancel();
   try {

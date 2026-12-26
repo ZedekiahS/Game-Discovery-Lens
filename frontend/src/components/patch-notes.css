@@ -4,15 +4,35 @@
 .patch-link strong { display: block; font-size: 13px; font-weight: 600; }
 .patch-link small { color: #a9c3cb; font-size: 12px; }
 
+.patch-games { display: flex; flex-wrap: wrap; width: fit-content; gap: 4px; margin-bottom: 18px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: #0e1520; }
+.patch-games a { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border: 1px solid transparent; border-radius: 7px; color: #c4cede; font-size: 13px; text-decoration: none; }
+.patch-games a:hover { color: var(--accent); }
+.patch-games a[aria-current] { border-color: var(--accent); color: var(--accent); background: #293521; font-weight: 600; }
+.patch-page .topbar { flex-wrap: wrap; }
 .patch-page .search-label-row p { color: var(--muted); font-size: 12px; line-height: 1.6; }
 .patch-page a.scenario-button { display: inline-flex; align-items: center; text-decoration: none; }
-.patch-coverage { display: flex; gap: 28px; margin: 0; }
+.patch-coverage { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; }
 .patch-coverage dt { color: var(--muted); font-size: 12px; }
 .patch-coverage dd { margin: 6px 0 0; font-size: 18px; font-weight: 650; }
 .patch-coverage small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; font-weight: 400; }
 .patch-mode-note { margin: 0; padding: 10px 0 12px; border-top: 1px solid #293241; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .patch-loading { padding: 28px 0; color: var(--muted); font-size: 14px; }
 .patch-import code { display: inline-block; margin-top: 12px; padding: 8px 12px; border-radius: 6px; background: #0e1520; color: var(--cyan); overflow-wrap: anywhere; }
+
+.patch-timeline { margin: 0 0 22px; }
+.patch-timeline h3 { font-size: 15px; font-weight: 650; }
+.patch-timeline ol { display: flex; overflow-x: auto; margin: 0; padding: 12px 0 8px; list-style: none; scrollbar-color: #465468 transparent; scrollbar-width: thin; }
+.patch-timeline li { position: relative; display: flex; align-items: center; flex: none; gap: 4px; padding: 9px 16px 0 0; border-top: 1px solid #465468; }
+.patch-timeline li::before { content: ""; position: absolute; top: -5px; left: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.patch-timeline li.beta::before { border: 2px solid var(--cyan); background: var(--page); }
+.patch-timeline a { border-radius: 6px; text-decoration: none; }
+.patch-timeline a:focus-visible { outline-offset: -2px; }
+.patch-release { display: grid; gap: 3px; padding: 6px 10px; color: var(--ink); font-size: 14px; }
+.patch-release time { color: var(--muted); font-size: 12px; }
+.patch-original { display: grid; place-items: center; width: 36px; height: 36px; color: var(--cyan); }
+.patch-timeline a:hover { background: var(--soft); }
+.patch-release[aria-current] { background: #293521; color: var(--accent); }
+.patch-answer, .patch-summary, .patch-sections summary { overflow-wrap: anywhere; }
 
 .patch-result--single { grid-template-columns: minmax(0, 860px); }
 .patch-answer { margin-bottom: 28px; }
@@ -24,6 +44,7 @@
 .patch-summary p { margin: 8px 0; font-size: 15px; line-height: 1.7; }
 .patch-summary a { color: var(--cyan); font-size: 12px; text-decoration: none; }
 .patch-summary small { color: var(--muted); font-size: 12px; }
+.patch-summary-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 20px; color: var(--muted); font-size: 13px; line-height: 1.6; }
 
 .patch-legend { display: flex; gap: 16px; }
 .patch-legend span { display: inline-flex; align-items: center; gap: 7px; }
@@ -50,6 +71,7 @@
 
 .patch-where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .patch-where strong { color: var(--ink); font-size: 16px; }
+.patch-section-title { margin: 8px 0 6px; color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
 .patch-kind { padding: 2px 8px; border-radius: 4px; background: #2a3546; color: var(--ink); font-size: 12px; }
 .patch-delta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 10px 0 6px; font-variant-numeric: tabular-nums; }
 .patch-delta span { color: var(--muted); font-size: 13px; }
@@ -91,6 +113,8 @@
   .patch-page .insight-stack { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 540px) {
+  .patch-games a { min-height: 44px; padding-inline: 10px; }
+  .patch-original { width: 44px; height: 44px; }
   .patch-page .search-label-row p { display: none; }
   .patch-coverage { gap: 24px; }
   .patch-answer h3 { font-size: 20px; }

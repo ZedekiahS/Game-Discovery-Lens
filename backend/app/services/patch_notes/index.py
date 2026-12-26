@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from functools import cached_property
 import hashlib
@@ -18,6 +18,7 @@ import re
 import numpy as np
 
 from app.services.embeddings import Embedder
+from app.services.patch_notes import warhammer_import
 from app.services.patch_notes.align import mine_names, pair_changes
 from app.services.patch_notes.glossary import Entity, Manual, build_entities
 from app.services.patch_notes.parse import Change, Release, changes, names_in, plain, release_of, version_key
@@ -123,7 +124,8 @@ def subjects_of(text: str) -> list[str]:
 class PatchIndex:
     """Parsed posts, the names they use, and the search over their changes."""
 
-    def __init__(self, sources: Sequence[SourcePost], manual: Manual) -> None:
+    def __init__(self, sources: Sequence[SourcePost], manual: Manual, *, app_id: int = 2868840) -> None:
+        self.app_id = app_id
         self.manual = manual
         self.posts: list[Post] = []
         self.records: list[Record] = []
@@ -131,7 +133,27 @@ class PatchIndex:
         self._vectors: np.ndarray | None = None
         self.embedder: Embedder | None = None
         ordered = sorted(sources, key=lambda s: s.timestamp)
-        parsed = self._translated([(s, r) for s in ordered if (r := release_of(s.title))])
+        if app_id == warhammer_import.APP_ID:
+            self.entities, self._by_name = [], {}
+            parsed = []
+            details = {s.gid[3:]: s for s in ordered if s.gid.startswith("ca:")}
+            for source in ordered:
+                if source.gid.startswith("ca:"):
+                    continue
+                release = warhammer_import.release_of(source.title, source.content)
+                if release:
+                    en = warhammer_import.changes(source.content)
+                    zh = warhammer_import.changes(source.content_zh)
+                    pairs = pair_changes(en, zh)
+                    if article := details.get(source.gid):
+                        seen = {(c.group, c.text) for c in en}
+                        for change in warhammer_import.changes(article.content):
+                            if (change.group, change.text) not in seen:
+                                change.source_url = article.url
+                                pairs.append((change, None))
+                    parsed.append((source, release, pairs))
+        else:
+            parsed = self._translated([(s, r) for s in ordered if (r := release_of(s.title))])
         self._add_posts([(source, release) for source, release, _ in parsed])
         self._add_records([pairs for _, _, pairs in parsed])
 
@@ -161,8 +183,12 @@ class PatchIndex:
         for i, (source, release) in enumerate(patches):
             shipped = None
             if release.branch == "beta" and release.version:
-                mine = version_key(release.version)
-                shipped = next((j for j, r in mains if version_key(r.version) >= mine), None)
+                if self.app_id == warhammer_import.APP_ID:
+                    shipped = next((j for j, r in mains if j > i and r.version == release.version
+                                    and warhammer_import.confirms_release(patches[j][0].content)), None)
+                else:
+                    mine = version_key(release.version)
+                    shipped = next((j for j, r in mains if version_key(r.version) >= mine), None)
             day = datetime.fromtimestamp(source.timestamp, UTC).date().isoformat()
             self.posts.append(Post(
                 i, release.version, release.branch, day, source.timestamp,
@@ -176,12 +202,13 @@ class PatchIndex:
         for post, pairs in zip(self.posts, translated, strict=True):
             bold = {n for en, _ in pairs for n in names_in(en.text)}
             for en, zh in pairs:
-                record = Record(
-                    len(self.records), post, en.section, en.group, en.kind, en.text, zh.text if zh else "",
-                    values=value_changes(en.text) if en.kind != "note" else [],
-                    final=stated_values(card_texts(en.text)[1]) if en.kind != "note" else {},
-                )
-                self._link_names(record, finder, bold)
+                origin = replace(post, url=en.source_url) if en.source_url else post
+                record = Record(len(self.records), origin, en.section, en.group, en.kind, en.text, zh.text if zh else "")
+                if self.app_id != warhammer_import.APP_ID:
+                    if en.kind != "note":
+                        record.values = value_changes(en.text)
+                        record.final = stated_values(card_texts(en.text)[1])
+                    self._link_names(record, finder, bold)
                 self.records.append(record)
                 named = [z for e in record.subjects | record.mentions for z in self.entities[e].zh]
                 body = [en.group, en.section, plain(en.text), plain(record.text_zh), *named]
@@ -269,7 +296,7 @@ class PatchIndex:
         `mode` is "hybrid", "keyword" or "vector"; the single modes exist for the evaluation.
         """
         words = tokens(" ".join([question, *extra]))
-        cosine = self.cosines([question, *([" ".join(extra)] if extra else [])])
+        cosine = self.cosines([] if mode == "keyword" else [question, *([" ".join(extra)] if extra else [])])
         rankings = []
         if mode != "vector":
             rankings.append(self.keywords.ranking(words))

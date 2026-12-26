@@ -21,12 +21,14 @@ class Settings:
         ]
         self.ai_enabled = env_bool("GDL_AI_ENABLED", default=False)
         self.review_reasons_provider = os.getenv("GDL_REVIEW_REASONS_PROVIDER", "off").strip().lower()
+        self.warhammer_rag = env_bool("GDL_WARHAMMER_RAG", default=False)
         self.ai_provider = os.getenv("GDL_AI_PROVIDER", "rules").strip().lower()
         self.ai_fallback_to_rules = env_bool("GDL_AI_FALLBACK_TO_RULES", default=True)
         self.ai_timeout_seconds = float(os.getenv("GDL_AI_TIMEOUT_SECONDS", "8"))
         self.deepseek_api_key = os.getenv("DEEPSEEK_API_KEY", "")
         self.deepseek_base_url = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
         self.deepseek_model = os.getenv("DEEPSEEK_MODEL", "deepseek-flash")
+        self.warhammer_model = os.getenv("GDL_WARHAMMER_MODEL", "deepseek-r1:14b")
         # Downloaded by the sync scripts. The models are 120 to 240 MB, so they are not in the image.
         self.model_dir = os.getenv("GDL_MODEL_DIR", str(Path(__file__).resolve().parents[1] / ".models"))
         self.admin_user_id = os.getenv("GDL_ADMIN_USER_ID", "local-admin").strip()

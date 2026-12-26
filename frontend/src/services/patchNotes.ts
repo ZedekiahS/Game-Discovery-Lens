@@ -5,6 +5,8 @@ import { DATA_MODE } from "./runtime";
 export type Bilingual = { zh: string; en: string };
 export type PatchBranch = "main" | "beta";
 export type PatchVersion = { version: string; date: string };
+export type PatchRelease = PatchVersion & { branch: PatchBranch; url: string; title: string };
+export const WARHAMMER_3 = 1142710;
 
 export interface PatchNotesStatus {
   patches: number;
@@ -14,6 +16,7 @@ export interface PatchNotesStatus {
   beta: PatchVersion | null;
   searchMode: "hybrid" | "keyword" | null;
   summaries: boolean;
+  timeline?: PatchRelease[];
 }
 
 export interface PatchChange {
@@ -60,31 +63,41 @@ export type PatchSummary = { text: string | null; sources: number[] };
 
 /** Questions offered on the page. Demo mode has stored answers for exactly these. */
 export const patchNotesExamples: Bilingual[] = examples;
+export const warhammerExamples: Bilingual[] = [
+  { zh: "6.0.1 对溅射攻击做了什么改动？", en: "How did 6.0.1 change splash attacks?" },
+  { zh: "猎颅者改了什么？", en: "What changed for Skulltaker?" },
+  { zh: "5.3.1 修复了蒸汽坦克近战后无法开炮的问题吗？", en: "Did 5.3.1 fix the Steam Tank failing to fire after melee combat?" },
+];
 export const QUESTION_LIMIT = 200;
 
-export const patchNotesAddress = (question: string) => `#player/patches${question ? `?q=${encodeURIComponent(question)}` : ""}`;
+/** Omitting the game keeps the original Slay the Spire 2 addresses and requests unchanged. */
+export function patchNotesAddress(question: string, appId?: number) {
+  const query = [appId && `appId=${appId}`, question && `q=${encodeURIComponent(question)}`].filter(Boolean).join("&");
+  return `#player/patches${query ? `?${query}` : ""}`;
+}
 
 const loadDemo = async () => (await import("../data/patchNotesDemo.json")).default as unknown as {
   status: PatchNotesStatus; answers: { question: Bilingual; answer: PatchAnswer }[];
 };
 const comparable = (question: string) => question.toLowerCase().replace(/[\s?？。.!！]/g, "");
 
-export async function loadPatchNotesStatus(signal?: AbortSignal): Promise<PatchNotesStatus> {
-  return DATA_MODE === "demo" ? (await loadDemo()).status : requestApi<PatchNotesStatus>("/patch-notes", { signal });
+export async function loadPatchNotesStatus(signal?: AbortSignal, appId?: number): Promise<PatchNotesStatus> {
+  return DATA_MODE === "demo" ? (await loadDemo()).status : requestApi<PatchNotesStatus>(`/patch-notes${appId ? `?appId=${appId}` : ""}`, { signal });
 }
 
 /** Null when demo mode has no stored answer for the question. */
-export async function askPatchNotes(question: string, signal?: AbortSignal): Promise<PatchAnswer | null> {
+export async function askPatchNotes(question: string, signal?: AbortSignal, appId?: number): Promise<PatchAnswer | null> {
   if (DATA_MODE === "demo") {
     const asked = comparable(question);
     const stored = (await loadDemo()).answers.find((entry) => comparable(entry.question.zh) === asked || comparable(entry.question.en) === asked);
     return stored?.answer ?? null;
   }
-  return requestApi<PatchAnswer>("/patch-notes/ask", post({ question }, signal));
+  return requestApi<PatchAnswer>("/patch-notes/ask", post({ question, appId }, signal));
 }
 
-export function summarizePatchNotes(question: string, language: "zh" | "en", signal?: AbortSignal): Promise<PatchSummary> {
-  return requestApi<PatchSummary>("/patch-notes/summary", post({ question, language }, signal));
+export function summarizePatchNotes(question: string, language: "zh" | "en", signal?: AbortSignal, appId?: number): Promise<PatchSummary> {
+  // The local Warhammer model can take up to 55 seconds on the server.
+  return requestApi<PatchSummary>("/patch-notes/summary", post({ question, language, appId }, signal), appId === WARHAMMER_3 ? 65_000 : undefined);
 }
 
 const post = (body: object, signal?: AbortSignal): RequestInit => ({

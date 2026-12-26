@@ -1,7 +1,8 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, History } from "lucide-react";
 import type { ReactNode } from "react";
 import { catalogTitleForApp } from "../data/gameArtwork";
 import { useI18n } from "../i18n";
+import { patchNotesAddress, WARHAMMER_3 } from "../services/patchNotes";
 import type { Game, VibeGame } from "../types";
 import { GameArtwork } from "./GameArtwork";
 
@@ -29,6 +30,8 @@ export function VibeCard({ result, details, children, catalog, renderSaveMenu, o
       {children}
     </div>
     <div className="vibe-actions">
+      {result.appId === WARHAMMER_3 && <a className="ghost-button" href={patchNotesAddress("", result.appId)}>
+        <History size={14} aria-hidden="true" />{t("Patch notes", "版本情报")}</a>}
       {game ? <>{renderSaveMenu(game)}
         <button type="button" className="ghost-button" onClick={() => onOpenGame(game.id)} aria-label={t(`Details: ${game.name}`, `看详情：${game.name}`)}>{t("Details", "看详情")}</button></>
         : <><a className="ghost-button" href={`https://store.steampowered.com/app/${result.appId}/`} target="_blank" rel="noreferrer"

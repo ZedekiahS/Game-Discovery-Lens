@@ -268,6 +268,12 @@ class PatchVersionOut(BaseModel):
     date: str
 
 
+class PatchReleaseOut(PatchVersionOut):
+    branch: Literal["main", "beta"]
+    title: str
+    url: str
+
+
 class PatchNotesStatusOut(BaseModel):
     game: BilingualText
     patches: int
@@ -277,12 +283,14 @@ class PatchNotesStatusOut(BaseModel):
     beta: PatchVersionOut | None = None
     searchMode: Literal["hybrid", "keyword"] | None = None
     summaries: bool = False
+    timeline: list[PatchReleaseOut] = Field(default_factory=list)
 
 
 class PatchQuestion(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     question: str = Field(min_length=1, max_length=200)
+    app_id: int = Field(default=2868840, alias="appId", strict=True)
     language: Literal["zh", "en"] = "zh"
 
 

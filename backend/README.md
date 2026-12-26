@@ -188,6 +188,8 @@ python -m app.scripts.export_patch_notes_demo     # refresh the stored answers o
 
 The import reads `api.steampowered.com` and `store.steampowered.com`, and downloads the embedding model from Hugging Face into `GDL_MODEL_DIR` (default `backend/.models`, a volume in Compose). If the download stalls, set `HF_HUB_DISABLE_XET=1`. Nothing is sent to a provider unless DeepSeek is enabled above; then the optional summary sends the question and the retrieved excerpts. See [method, evaluation and limits](../docs/patch-notes.md).
 
+For [Warhammer III](../docs/patch-notes.md#warhammer-iii) use `python -m app.scripts.sync_patch_notes --app-id 1142710 --include-details`. Send `appId=1142710` in the status query or `"appId": 1142710` in the question and summary request bodies. Omitting it selects Slay the Spire 2. The Warhammer archive supports a separate local Ollama switch, independent of catalog search.
+
 ### Review Search
 
 Searching player reviews with any sentence needs migration `0008`, which needs the pgvector extension, and an import:

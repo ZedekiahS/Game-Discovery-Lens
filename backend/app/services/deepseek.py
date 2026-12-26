@@ -14,13 +14,14 @@ class AIProviderError(RuntimeError):
 
 def request_json(
     system: str, user: str, settings: Settings, *, schema: dict | None = None, timeout: float | None = None,
+    model: str | None = None,
 ) -> dict:
     """The JSON object the model replies with. Raises AIProviderError for anything else."""
     if not settings.deepseek_api_key:
         raise AIProviderError("DeepSeek API key is not configured.")
 
     payload = {
-        "model": settings.deepseek_model,
+        "model": model or settings.deepseek_model,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "response_format": {"type": "json_object"} if schema is None else {
             "type": "json_schema", "json_schema": {"name": "answer", "schema": schema},

@@ -32,6 +32,8 @@ class PatchGame:
 
 
 GAME = PatchGame(2868840, "Slay the Spire 2", "杀戮尖塔 2", CATALOG / "slay-the-spire-2.json")
+WARHAMMER = PatchGame(1142710, "Total War: WARHAMMER III", "全面战争：战锤 3", CATALOG / "warhammer-3.json")
+GAMES = {game.app_id: game for game in (GAME, WARHAMMER)}
 
 
 @dataclass(frozen=True)
@@ -86,7 +88,12 @@ def save_vectors(db: Session, index: PatchIndex, embedder: Embedder) -> int:
     """Embed the passages that have no vector yet and drop those no longer in any post."""
     wanted = {text_hash(text): text for text in index.passages}
     known = set(db.scalars(select(PatchVector.text_hash).where(PatchVector.model == embedder.name)))
-    db.execute(delete(PatchVector).where(PatchVector.text_hash.not_in(wanted) | (PatchVector.model != embedder.name)))
+    # Passage hashes are shared. An edit to one game must not evict another game's evidence.
+    retained = set(wanted)
+    for app_id in db.scalars(select(PatchPost.app_id).distinct().where(PatchPost.app_id != index.app_id)):
+        retained.update(text_hash(text) for text in load_index(db, GAMES[app_id]).passages)
+    db.execute(delete(PatchVector).where(PatchVector.text_hash.not_in(retained) |
+                                        (PatchVector.text_hash.in_(wanted) & (PatchVector.model != embedder.name))))
     missing = [key for key in wanted if key not in known]
     for start in range(0, len(missing), EMBEDDING_BATCH):
         batch = missing[start : start + EMBEDDING_BATCH]
@@ -110,7 +117,7 @@ def load_index(db: Session, game: PatchGame = GAME, until: datetime | None = Non
         SourcePost(p.gid, p.title, p.title_zh, p.url, int(p.published_at.timestamp()), p.content, p.content_zh)
         for p in db.scalars(query)
     ]
-    return PatchIndex(sources, Manual.load(game.glossary))
+    return PatchIndex(sources, Manual.load(game.glossary), app_id=game.app_id)
 
 
 def attach_vectors(db: Session, index: PatchIndex, embedder: Embedder | None) -> bool:
@@ -121,20 +128,20 @@ def attach_vectors(db: Session, index: PatchIndex, embedder: Embedder | None) ->
 
 
 _lock = threading.Lock()
-_cached: tuple[tuple, Answerer | None] | None = None
+_cached: dict[int, tuple[tuple, Answerer | None]] = {}
 
 
-def current_answerer(db: Session, model_dir: str) -> Answerer | None:
+def current_answerer(db: Session, model_dir: str, game: PatchGame = GAME) -> Answerer | None:
     """The answerer for what is stored now, rebuilt only after a sync. None before the first one."""
-    global _cached
     posts, newest = db.execute(
-        select(func.count(), func.max(PatchPost.fetched_at)).where(PatchPost.app_id == GAME.app_id)
+        select(func.count(), func.max(PatchPost.fetched_at)).where(PatchPost.app_id == game.app_id)
     ).one()
     vectors = db.scalar(select(func.count()).select_from(PatchVector))
     version = (db.get_bind(), posts, newest, vectors, model_dir)
     with _lock:  # building takes seconds, so concurrent first requests wait for one build
-        if _cached is None or _cached[0] != version:
-            index = load_index(db)
+        cached = _cached.get(game.app_id)
+        if cached is None or cached[0] != version:
+            index = load_index(db, game)
             attach_vectors(db, index, local_embedder(model_dir) if vectors else None)
-            _cached = version, Answerer(index) if any(p.version for p in index.posts) else None
-        return _cached[1]
+            _cached[game.app_id] = version, Answerer(index) if any(p.version for p in index.posts) else None
+        return _cached[game.app_id][1]

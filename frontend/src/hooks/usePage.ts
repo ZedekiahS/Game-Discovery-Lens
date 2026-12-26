@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
+import { WARHAMMER_3 } from "../services/patchNotes";
 
 export type WorkspaceView = "player" | "developer";
 export type AppPage = WorkspaceView | "library" | "profile" | "patches" | "vibe";
@@ -23,10 +24,13 @@ const PAGES: Record<string, AppPage> = {
 };
 
 /** The page an address opens, and the question it carries, as in #player/vibe?q=...&in=reviews */
-export function readPage(hash: string): { page: AppPage | null; question: string; inReviews: boolean } {
+export function readPage(hash: string): { page: AppPage | null; question: string; inReviews: boolean; patchAppId?: number } {
   const [path, query = ""] = hash.split(/\?(.*)/s);
   const parameters = new URLSearchParams(query);
-  return { page: PAGES[path] ?? null, question: (parameters.get("q") ?? "").trim(), inReviews: parameters.get("in") === "reviews" };
+  const page = PAGES[path] ?? null;
+  const warhammer = page === "patches" && parameters.get("appId") === String(WARHAMMER_3);
+  return { page, question: (parameters.get("q") ?? "").trim(), inReviews: parameters.get("in") === "reviews",
+    ...(warhammer && { patchAppId: WARHAMMER_3 }) };
 }
 
 function subscribe(onChange: () => void) {

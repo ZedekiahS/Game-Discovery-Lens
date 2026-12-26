@@ -9,14 +9,24 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db.database import SessionLocal
 from app.services.embeddings import LocalEmbedder
+from app.services.patch_notes import warhammer_import
 from app.services.patch_notes.steam import SteamError, fetch_announcements
-from app.services.patch_notes.store import GAME, load_index, save_posts, save_vectors
+from app.services.patch_notes.store import GAME, GAMES, PatchGame, load_index, save_posts, save_vectors
 
 
-def sync(db: Session, model_dir: str, *, vectors: bool = True) -> None:
-    print(f"Fetching the announcements of {GAME.name} from Steam ...", flush=True)
-    announcements = fetch_announcements(GAME.app_id)
-    saved = save_posts(db, GAME.app_id, announcements)
+def sync(db: Session, model_dir: str, *, game: PatchGame = GAME, vectors: bool = True, include_details: bool = False) -> None:
+    print(f"Fetching the announcements of {game.name} from Steam ...", flush=True)
+    announcements = fetch_announcements(game.app_id)
+    if game.app_id == warhammer_import.APP_ID:
+        announcements = [a for a in announcements if warhammer_import.release_of(a.title, a.content)]
+        if not announcements:
+            raise SteamError("No numbered Warhammer III patches found in the Steam feed.")
+        if include_details:
+            print("Fetching the linked Creative Assembly release notes ...", flush=True)
+            details = warhammer_import.fetch_details(announcements)
+            print(f"Retrieved {len(details)} official articles.", flush=True)
+            announcements.extend(details)
+    saved = save_posts(db, game.app_id, announcements)
     translated = sum(bool(a.content_zh) for a in announcements)
     print(f"{saved.total} posts stored: {len(saved.added)} new, {len(saved.edited)} edited, {translated} with Chinese text.")
     for title in saved.edited:
@@ -29,18 +39,23 @@ def sync(db: Session, model_dir: str, *, vectors: bool = True) -> None:
     except Exception as error:  # the download can fail in many ways; keyword search still works
         print(f"The model is unavailable, so questions are answered by keyword search only: {error}", file=sys.stderr)
         return
-    index = load_index(db)
+    index = load_index(db, game)
     print("Embedding new changes ...", flush=True)
     print(f"{save_vectors(db, index, embedder)} new passages embedded, {len(set(index.passages))} in total.")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--app-id", type=int, choices=GAMES, default=GAME.app_id, help="Steam app to import")
+    parser.add_argument("--include-details", action="store_true", help="also import linked Warhammer III release notes")
     parser.add_argument("--no-vectors", action="store_true", help="skip the model and search by keywords only")
     args = parser.parse_args()
+    if args.include_details and args.app_id != warhammer_import.APP_ID:
+        parser.error("--include-details requires --app-id 1142710")
     with SessionLocal() as db:
         try:
-            sync(db, get_settings().model_dir, vectors=not args.no_vectors)
+            sync(db, get_settings().model_dir, game=GAMES[args.app_id],
+                 vectors=not args.no_vectors, include_details=args.include_details)
         except SteamError as error:
             sys.exit(f"{error}\nNothing was changed. Stored patch notes keep working.")
 

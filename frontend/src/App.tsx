@@ -29,7 +29,7 @@ export default function App() {
 
 function GameDiscoveryApp() {
   const { language, setLanguage, t } = useI18n();
-  const { page, question, inReviews } = usePage();
+  const { page, question, inReviews, patchAppId } = usePage();
   const pageContent = useRef<HTMLDivElement>(null);
   const previousPage = useRef(page);
   // Before the page's own effects, so that a page can still choose a better place to start.
@@ -58,13 +58,13 @@ function GameDiscoveryApp() {
         </div>
       </header>
       <div ref={pageContent}>
-        {page ? <WorkspaceSession key={page === "developer" ? "developer" : "player"} view={page === "developer" ? "developer" : "player"} page={page} question={question} inReviews={inReviews} /> : <HomePage />}
+        {page ? <WorkspaceSession key={page === "developer" ? "developer" : "player"} view={page === "developer" ? "developer" : "player"} page={page} question={question} inReviews={inReviews} patchAppId={patchAppId} /> : <HomePage />}
       </div>
     </div>
   );
 }
 
-function WorkspaceSession({ view, page, question, inReviews }: { view: WorkspaceView; page: AppPage; question: string; inReviews: boolean }) {
+function WorkspaceSession({ view, page, question, inReviews, patchAppId }: { view: WorkspaceView; page: AppPage; question: string; inReviews: boolean; patchAppId?: number }) {
   const { t } = useI18n();
   const account = useAccount();
   const discovery = useDiscovery(view);
@@ -181,7 +181,7 @@ function WorkspaceSession({ view, page, question, inReviews }: { view: Workspace
           <a href="#player/profile" aria-current={page === "profile" ? "page" : undefined}>{t("My taste", "玩家画像")}</a>
         </div>}
       </nav>
-      {page === "patches" ? <PatchNotesPage question={question} /> : (page === "library" || page === "profile") ? <div key={sessionKey}>
+      {page === "patches" ? <PatchNotesPage question={question} appId={patchAppId} /> : (page === "library" || page === "profile") ? <div key={sessionKey}>
         {DATA_MODE === "api" && <div className="player-account">{accountPanel}</div>}
         {page === "library" ? <PlayerLibraryPage catalog={discovery.catalog} catalogLoading={discovery.catalogLoading} catalogError={discovery.catalogError} retryCatalog={discovery.retryCatalog} library={library} collections={collections} userId={sessionUserId} startGameId={recordGameId} onStartConsumed={() => setRecordGameId(null)} memory={libraryMemory.current.value} />
           : <PlayerProfilePage catalog={discovery.catalog} catalogLoading={discovery.catalogLoading} catalogError={discovery.catalogError} retryCatalog={discovery.retryCatalog} library={library} collections={collections} userId={sessionUserId} />}

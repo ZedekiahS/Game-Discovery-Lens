@@ -87,6 +87,7 @@ class Change:
     kind: str
     text: str  # **bold** marks the names the developers bolded
     parts: list["Change"] = field(default_factory=list)  # entries of an "Added new cards:" list
+    source_url: str | None = None  # article linked by the announcement, when different
 
 
 def plain(text: str) -> str:

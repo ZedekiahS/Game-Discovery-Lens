@@ -29,6 +29,7 @@ def main() -> None:
         "GDL_AI_ENABLED": "false",
         "GDL_AI_PROVIDER": "rules",
         "GDL_REVIEW_REASONS_PROVIDER": "off",
+        "GDL_WARHAMMER_RAG": "false",
         "GDL_AUTH_SECRET": secrets.token_urlsafe(32),
         "GDL_CORS_ORIGINS": "http://127.0.0.1:4191",
     })

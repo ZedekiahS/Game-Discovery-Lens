@@ -1,0 +1,143 @@
+{
+  "game": "Total War: WARHAMMER III",
+  "source": "https://store.steampowered.com/news/app/1142710",
+  "until": "2026-12-18",
+  "note": "Codex wrote these questions using a snapshot of official announcements before the first evaluation. Evidence requires a matching version, branch and excerpt within a single change. Empty evidence means the posts cannot answer the question.",
+  "sets": [
+    {
+      "name": "numbers",
+      "questions": [
+        {"id": "N01", "question": "4.1.2 的美杜莎投射物碰撞半径从多少改到了多少？", "evidence": [{"version": "4.1.2", "branch": "main", "quote": "Medusa projectiles from 0.75 to 0.2"}]},
+        {"id": "N02", "question": "矮人 5.0.3 改完以后，清算时代和奖励能持续几回合？", "evidence": [{"version": "5.0.3", "branch": "main", "quote": "last for 15 turns"}]},
+        {"id": "N03", "question": "How many settled grudges did confederation cost after the 5.0.3 rebalance?", "evidence": [{"version": "5.0.3", "branch": "main", "quote": "7.5k settled grudges"}]},
+        {"id": "N04", "question": "剑龙的远程破甲伤害在 5.1.1 调成多少了？", "evidence": [{"version": "5.1.1", "branch": "main", "quote": "missile damage from 150 to 350"}]},
+        {"id": "N05", "question": "What duration did Tempest get for its regular and overcast versions in 5.1.2?", "evidence": [{"version": "5.1.2", "branch": "main", "quote": "17 seconds for both regular and overcast"}]},
+        {"id": "N06", "question": "戈尔巴德打一场仗能拿几点 Planz？问的是 6.0.2。", "evidence": [{"version": "6.0.2", "branch": "main", "quote": "Planz gained from battles"}]},
+        {"id": "N07", "question": "6.0.2 里招一队 Mangler Squig 要几回合？", "evidence": [{"version": "6.0.2", "branch": "main", "quote": "Mangler Squig recruitment time"}]},
+        {"id": "N08", "question": "6.0.1 后战俘能换的肉上限改成多少了？", "evidence": [{"version": "6.0.2", "branch": "main", "quote": "captives from 62 to 250"}]},
+        {"id": "N09", "question": "正式版 6.0.3 里，骷髅斗篷上 Dubois 那颗头的经验加成下调到多少？", "evidence": [{"version": "6.0.3", "branch": "main", "quote": "from 25/50 to 20/40"}]},
+        {"id": "N10", "question": "What mass did Knights of the Brazen Throne actually get in hotfix 6.1.2?", "evidence": [{"version": "6.1.2", "branch": "main", "quote": "mass 1500"}]},
+        {"id": "N11", "question": "7.2 的龙舰提督要点满 Hard to Hit 得花几个技能点？", "evidence": [{"version": "7.2", "branch": "main", "quote": "2 skill points instead of 3"}]},
+        {"id": "N12", "question": "8.1 里绿皮占了 Massif Orcal 有几个建筑槽？", "evidence": [{"version": "8.1", "branch": "main", "quote": "10 construction slots"}]},
+        {"id": "N13", "question": "8.1 里 Heed the Lash 的三档冲锋速度加成各是多少？", "evidence": [{"version": "8.1", "branch": "main", "quote": "10%/15%/20%"}]},
+        {"id": "N14", "question": "9.0.3 收服传奇领主给多少枚符印，和英雄一样吗？", "evidence": [{"version": "9.0.3", "branch": "main", "quote": "from 5 to 10 Sigils"}]},
+        {"id": "N15", "question": "What is the Sigil unlock cost in Necromantic Energy for a fresh 9.0.3 campaign?", "evidence": [{"version": "9.0.3", "branch": "main", "quote": "from 200 to 100 Necromantic Energy"}]},
+        {"id": "N16", "question": "9.0.4 的尖啸骷髅投石机，黑金字塔给的追踪要几秒才触发？", "evidence": [{"version": "9.0.4", "branch": "main", "quote": "from 3s to 2s"}]},
+        {"id": "N17", "question": "拉卡斯在 9.0.5 达成长胜，要招几种不同的兽栏单位？", "evidence": [{"version": "9.0.5", "branch": "main", "quote": "units, down from 17"}]},
+        {"id": "N18", "question": "How much does Strange Tracks cost Boris Todbringer after the 9.0.5 change?", "evidence": [{"version": "9.0.5", "branch": "main", "quote": "from 2000 to 750"}]},
+        {"id": "N19", "question": "最新补丁里大魔的物理抗性从多少调到了多少？", "evidence": [{"version": "9.0.6", "branch": "main", "quote": "Greater Daemons has been increased from 20% to 25%"}]},
+        {"id": "N20", "question": "9.0.6 的哈苏特诅咒普通施法和过载各耗几点魔风？", "evidence": [{"version": "9.0.6", "branch": "main", "quote": "from 10/15 to 9/13"}]}
+      ]
+    },
+    {
+      "name": "mechanics",
+      "questions": [
+        {"id": "M01", "question": "1.1.0 里想让冲锋反射生效，部队挨撞前得怎么做？", "evidence": [{"version": "1.1.0", "branch": "main", "quote": "must now brace"}]},
+        {"id": "M02", "question": "2.0.0 可以叫盟友帮忙占废墟吗？", "evidence": [{"version": "2.0.0", "branch": "main", "quote": "ask Allies to Occupy settlements"}]},
+        {"id": "M03", "question": "How could Archaon or Be’lakor confederate a Warriors of Chaos faction in 2.1.0?", "evidence": [{"version": "2.1.0", "branch": "main", "quote": "confederate other Warriors of Chaos"}]},
+        {"id": "M04", "question": "排位多人战在 2.2.0 能按游戏模式分开排队了吗？", "evidence": [{"version": "2.2.0", "branch": "main", "quote": "separate queues"}]},
+        {"id": "M05", "question": "2.4.0 的守军开局就在场上，还是要作为援军进来？", "evidence": [{"version": "2.4.0", "branch": "main", "quote": "Garrisons are no longer reinforcements"}]},
+        {"id": "M06", "question": "变化灵在帝国的大阴谋，4.0.3 以后会让选帝侯向谁宣战？", "evidence": [{"version": "4.0.3", "branch": "main", "quote": "declare war on all other Elector Counts"}]},
+        {"id": "M07", "question": "When does Ostankya’s Whiff of Madness hex stay active in 4.2.1?", "evidence": [{"version": "4.2.1", "branch": "main", "quote": "as long as the cursed unit remains in melee"}]},
+        {"id": "M08", "question": "4.2.3 里守门人的 Bulwark of the Gate 一移动就失效吗？", "evidence": [{"version": "4.2.3", "branch": "main", "quote": "disables when he moves"}]},
+        {"id": "M09", "question": "混沌勇士把混沌巨魔升级成 Bile Trolls，5.1.3 要先研究哪个科技？", "evidence": [{"version": "5.1.3", "branch": "main", "quote": "Rusted Branding Iron technology"}]},
+        {"id": "M10", "question": "5.2.3 里 AI 分两路过河时会等另一队过了再打吗？", "evidence": [{"version": "5.2.3", "branch": "main", "quote": "synchronize the river assault groups"}]},
+        {"id": "M11", "question": "5.3.1 里食人魔拒绝悬赏后，下一份什么时候来？", "evidence": [{"version": "5.3.1", "branch": "main", "quote": "decline a Bounty"}]},
+        {"id": "M12", "question": "Where can Ogre armies recruit Regiments of Renown as of 6.0.4?", "evidence": [{"version": "6.0.4", "branch": "main", "quote": "circle of influence of an Ogre Camp"}]},
+        {"id": "M13", "question": "6.1.3 还能不立万魔岩就占领血域里的地区吗？", "evidence": [{"version": "6.1.3", "branch": "main", "quote": "without actually raising a Herd stone"}]},
+        {"id": "M14", "question": "6.1.5 的木精灵在丛林作战，能吃到森林战斗加成吗？", "evidence": [{"version": "6.1.5", "branch": "main", "quote": "Jungles now function as forests"}]},
+        {"id": "M15", "question": "恐虐派系自己的恐虐之书在 6.2.1 会给区域里的人什么效果？", "evidence": [{"version": "6.2.1", "branch": "main", "quote": "Silence’s everyone in the region"}]},
+        {"id": "M16", "question": "What does the Tomb Kings’ Scholarly Purity edict do to existing corruption in 7.2?", "evidence": [{"version": "7.2", "branch": "main", "quote": "clears all corruption"}]},
+        {"id": "M17", "question": "8.1 当回合换坐骑会立刻损失行动点吗？", "evidence": [{"version": "8.1", "branch": "main", "quote": "by changing mounts or ancillaries"}]},
+        {"id": "M18", "question": "9.0.2 的古墓传令官要什么士气才能维持 Last in Defeat？", "evidence": [{"version": "9.0.2", "branch": "main", "quote": "above \"Wavering\""}]},
+        {"id": "M19", "question": "9.0.4 纳迦什的 Grave Call 招募键是灰的，在哪个区域才能用？", "evidence": [{"version": "9.0.4", "branch": "main", "quote": "only available in Land of the Dead"}]},
+        {"id": "M20", "question": "How do Blue and Pink Fire recharge for a Lord of Change in 9.0.6?", "evidence": [{"version": "9.0.6", "branch": "main", "quote": "Lord of Change is in Melee"}]}
+      ]
+    },
+    {
+      "name": "history",
+      "questions": [
+        {"id": "H01", "question": "恶魔派系是哪次更新开始不再自动向非恶魔派系宣战的？", "evidence": [{"version": "2.0.0", "branch": "main", "quote": "no longer automatically declare war"}]},
+        {"id": "H02", "question": "从哪个版本开始能把所有终局危机塞进同一局？", "evidence": [{"version": "2.1.0", "branch": "main", "quote": "Ultimate Crisis setting"}]},
+        {"id": "H03", "question": "When did Immortal Empires lose its beta tag?", "evidence": [{"version": "2.4.0", "branch": "main", "quote": "the Beta tag has gone"}]},
+        {"id": "H04", "question": "混沌矮人的哈苏特意志终局危机是哪个版本加的？", "evidence": [{"version": "3.1.0", "branch": "main", "quote": "The Will of Hashut"}]},
+        {"id": "H05", "question": "哪一版给战锤三部曲的现有种族加了一批新成就？", "evidence": [{"version": "4.0", "branch": "main", "quote": "32 new achievements"}]},
+        {"id": "H06", "question": "读档后附庸不给钱的 bug 是哪个热修修的？", "evidence": [{"version": "5.1.1", "branch": "main", "quote": "vassals did not provide income"}]},
+        {"id": "H07", "question": "从 6.0.0 到 6.0.3，哪次回滚了怪步和骑兵的溅射目标数改动？", "evidence": [{"version": "6.0.1", "branch": "main", "quote": "Reverted various splash attack"}]},
+        {"id": "H08", "question": "Which hotfix stopped crashes when a mod had uppercase characters in its file names?", "evidence": [{"version": "6.1.1", "branch": "main", "quote": "uppercase characters in their names"}]},
+        {"id": "H09", "question": "6.3.1 之后哪次修了蜥蜴人和古墓王战役 AI 招兵没算资源限制的问题？", "evidence": [{"version": "6.3.2", "branch": "main", "quote": "pooled resource restrictions"}]},
+        {"id": "H10", "question": "德查菈的欢愉宫殿第一阶段任务不触发，是哪一版修好的？", "evidence": [{"version": "7.0.1", "branch": "main", "quote": "Pleasure Palace Stage 1"}]},
+        {"id": "H11", "question": "玩巴希瓦结束回合闪退，8.0 到 8.1 之间哪个热修提过？", "evidence": [{"version": "8.0.2", "branch": "main", "quote": "crash on end of turn while playing as Bhashiva"}]},
+        {"id": "H12", "question": "哪个补丁修了鼠潮终局知识到 100% 就跳过决战的毛病？", "evidence": [{"version": "9.0.1", "branch": "main", "quote": "without winning the final battle"}]},
+        {"id": "H13", "question": "When did Thanquol get an alternate way to unlock his mechanics in multiplayer campaigns?", "evidence": [{"version": "9.0.2", "branch": "main", "quote": "alternative unlocking of Thanquol"}]},
+        {"id": "H14", "question": "从 9.0.5 到 9.0.6，Obliterate the Weak 的武器威力加成和适用单位先后怎么改的？", "evidence": [{"version": "9.0.5", "branch": "main", "quote": "25% Weapon Strength bonus instead of 15%"}, {"version": "9.0.6", "branch": "main", "quote": "applies to Ulric units only"}]},
+        {"id": "H15", "question": "9.0.5 和 9.0.6 对格罗特三兄弟合邦费斯图斯的任务分别修了什么？", "evidence": [{"version": "9.0.5", "branch": "main", "quote": "narrative reward to confederate Festus"}, {"version": "9.0.6", "branch": "main", "quote": "Festus will be awarded"}]}
+      ]
+    },
+    {
+      "name": "aliases",
+      "questions": [
+        {"id": "A01", "question": "喵影的风暴之眼打起仗来点不了，这事哪版修的？", "evidence": [{"version": "1.3.0", "branch": "main", "quote": "Eye of the Storm ability"}]},
+        {"id": "A02", "question": "卡皇不能合邦金属脸的毛病什么时候修的？", "evidence": [{"version": "5.1.3", "branch": "main", "quote": "unable to confederate Balthasar Gelt"}]},
+        {"id": "A03", "question": "5.2.3 里核弹鼠的禁忌工坊，星铁利爪还给次元钻机先锋部署吗？", "evidence": [{"version": "5.2.3", "branch": "main", "quote": "Star-Metal Talons upgrade"}]},
+        {"id": "A04", "question": "帝国蒸坦肉搏完主炮就哑火，到哪版能正常开炮？", "evidence": [{"version": "5.3.1", "branch": "main", "quote": "Steam Tank would fail to fire"}]},
+        {"id": "A05", "question": "高精影王的潜行姿态图标不对，哪个热修管了这事？", "evidence": [{"version": "6.0.2", "branch": "main", "quote": "Stalking stance did not display"}]},
+        {"id": "A06", "question": "双头鸟的 Gaze To The Past 在 6.1.2 影响几个法系？", "evidence": [{"version": "6.1.2", "branch": "main", "quote": "Gaze To The Past"}]},
+        {"id": "A07", "question": "混矮拿下战舰坟场（Galleon’s Graveyard）没驻军，后来修了吗？", "evidence": [{"version": "6.1.5", "branch": "main", "quote": "Galleon's Graveyard now have a garrison"}]},
+        {"id": "A08", "question": "联机有人选双头鸡就崩，正式服什么时候修的？", "evidence": [{"version": "7.0.3", "branch": "main", "quote": "Multiplayer would crash if any player was playing as Kairos"}]},
+        {"id": "A09", "question": "7.2 的 AI 玉龙打近战会更常变龙吗？", "evidence": [{"version": "7.2", "branch": "main", "quote": "Dragon Form more often in melee"}]},
+        {"id": "A10", "question": "铁龙给近战步兵的加成，8.0.2 能给到虎人了吗？", "evidence": [{"version": "8.0.2", "branch": "main", "quote": "Melee infantry provided by Zhao Ming"}]},
+        {"id": "A11", "question": "墓园玫瑰在 8.1 还能造超过五座莫尔花园吗？", "evidence": [{"version": "8.1", "branch": "main", "quote": "more than 5 Gardens of Morr"}]},
+        {"id": "A12", "question": "8.1 以后黑精和高精在远古精灵殖民地拿的港口收入加成一样了吗？", "evidence": [{"version": "8.1", "branch": "main", "quote": "Income from Ports benefit"}]},
+        {"id": "A13", "question": "9.0.2 耗子终局刷出来的传奇领主几级？", "evidence": [{"version": "9.0.2", "branch": "main", "quote": "rank 50 instead of rank 1"}]},
+        {"id": "A14", "question": "大光头打赢带纳迦什之书的军队，拿到选帝侯部队是啥时候修的？", "evidence": [{"version": "9.0.5", "branch": "main", "quote": "Volkmar was incorrectly receiving Elector State Troops"}]},
+        {"id": "A15", "question": "最新版本里永世神选在混沌入侵时卡在城边不动，这个 AI 问题管了吗？", "evidence": [{"version": "9.0.6", "branch": "main", "quote": "Archaon's End Times AI"}]}
+      ]
+    },
+    {
+      "name": "branches",
+      "questions": [
+        {"id": "B01", "question": "6.0.3 测试服里，骷髅斗篷得谁亲自打赢领主才触发？", "evidence": [{"version": "6.0.3", "branch": "beta", "quote": "when Skulltaker himself defeats a Lord"}]},
+        {"id": "B02", "question": "6.0.3 正式版的 Skulltaker 刷同一个传奇领主，精华翻倍能叠吗？", "evidence": [{"version": "6.0.3", "branch": "main", "quote": "bonus will no longer stack"}]},
+        {"id": "B03", "question": "6.0.3 从 beta 到正式，血军不再享受恶魔重铸的改动保留了吗？", "evidence": [{"version": "6.0.3", "branch": "beta", "quote": "no longer benefit from the Daemonic Reforging chance"}, {"version": "6.0.3", "branch": "main", "quote": "no longer benefit from the Daemonic Reforging chance"}]},
+        {"id": "B04", "question": "Why was 6.3 put on an opt-in beta first?", "evidence": [{"version": "6.3", "branch": "beta", "quote": "compatibility issues with some AMD hardware"}]},
+        {"id": "B05", "question": "6.3 正式版出来时 AMD 硬件不稳定的问题解决了吗？", "evidence": [{"version": "6.3", "branch": "main", "quote": "instability issues that were present on AMD"}]},
+        {"id": "B06", "question": "6.3.1 测试服传奇难度的古墓王第几回合能研究科技？", "evidence": [{"version": "6.3.1", "branch": "beta", "quote": "begin researching technologies from Turn 1"}]},
+        {"id": "B07", "question": "Did the 6.3.1 live release increase the Spawning Sequence earned by Lizardmen?", "evidence": [{"version": "6.3.1", "branch": "main", "quote": "double the Spawning Sequence"}]},
+        {"id": "B08", "question": "从 6.3.1 测试服到正式版，科技给的吸血鬼腐蚀削弱还在吗？", "evidence": [{"version": "6.3.1", "branch": "beta", "quote": "Vampiric Corruption values from technologies"}, {"version": "6.3.1", "branch": "main", "quote": "Vampiric Corruption values from technologies"}]},
+        {"id": "B09", "question": "7.0.3 beta 的公告说正式版要等到什么时候才发？", "evidence": [{"version": "7.0.3", "branch": "beta", "quote": "7.0.3 will only release"}]},
+        {"id": "B10", "question": "7.0.3 正式版补上了测试服打赢却没法附庸对方的 bug 吗？", "evidence": [{"version": "7.0.3", "branch": "main", "quote": "option to Subjugate a faction"}]}
+      ]
+    },
+    {
+      "name": "old guides",
+      "questions": [
+        {"id": "G01", "question": "老攻略让我省技能点解锁坐骑。1.2.0 以后还要留点吗？", "evidence": [{"version": "1.2.0", "branch": "main", "quote": "Mounts now automatically unlock"}]},
+        {"id": "G02", "question": "攻略说得买齐三部曲才能开超凡帝国，自从 2.4.0 还得这么买吗？", "evidence": [{"version": "2.4.0", "branch": "main", "quote": "everyone who owns WARHAMMER III"}]},
+        {"id": "G03", "question": "变化灵照老攻略打暮光姐妹就能白拿艾瑞尔形态，4.0.3 还能这么干吗？", "evidence": [{"version": "4.0.3", "branch": "main", "quote": "no longer gets the form of Ariel"}]},
+        {"id": "G04", "question": "攻略说矮人的仇恨目标受所有见过的派系影响，5.0.3 还是这样算的吗？", "evidence": [{"version": "5.0.3", "branch": "main", "quote": "share a land border"}]},
+        {"id": "G05", "question": "An old guide says to redock at barricades to refill ammo. Does that still work in 5.1.3?", "evidence": [{"version": "5.1.3", "branch": "main", "quote": "10% ammunition replenish"}]},
+        {"id": "G06", "question": "旧攻略把食人魔 Meat Feast 当群体技能，6.0.3 正式版说明里到底能作用几队？", "evidence": [{"version": "6.0.3", "branch": "main", "quote": "only affects a single unit"}]},
+        {"id": "G07", "question": "7.2 的完美之诺攻略要求研究 Dance of the Mind，任务早就接了的存档也要吗？", "evidence": [{"version": "7.2", "branch": "main", "quote": "will not affect saved games where the mission"}]},
+        {"id": "G08", "question": "老攻略说占星姿态每回合都扣移动力，8.1 还要每回合交吗？", "evidence": [{"version": "8.1", "branch": "main", "quote": "only take that cost when entering"}]},
+        {"id": "G09", "question": "老攻略说纳迦什得等到下回合才有荒芜激活的建筑效果，9.0.4 还用等吗？", "evidence": [{"version": "9.0.4", "branch": "main", "quote": "immediately instead of in the next turn"}]},
+        {"id": "G10", "question": "旧攻略建议杀虫剂任务入侵目标刷少了就重开。存档已经卡住，升到 9.0.6 会怎样？", "evidence": [{"version": "9.0.6", "branch": "main", "quote": "autocomplete after updating"}]}
+      ]
+    },
+    {
+      "name": "unsupported",
+      "questions": [
+        {"id": "U01", "question": "妙影的风暴之眼在 99.4.7 版冷却是多少？", "evidence": [], "why": "版本超出公告范围"},
+        {"id": "U02", "question": "哪一版给帝国蒸汽坦克加了潜水模式？", "evidence": [], "why": "已有单位，虚构功能"},
+        {"id": "U03", "question": "战锤三 9.0.6 之后的第 20 个 DLC 确切发售日期是哪天？", "evidence": [], "why": "要求预测尚未公布的后续内容"},
+        {"id": "U04", "question": "What is the optimum turn-by-turn opening for Karl Franz on Legendary?", "evidence": [], "why": "需要策略判断和完整攻略"},
+        {"id": "U05", "question": "最新补丁里纳迦什的全球玩家胜率是多少？", "evidence": [], "why": "公告未提供实时玩家统计"},
+        {"id": "U06", "question": "9.0.5 我的联机战役为什么昨天半夜自动退了？", "evidence": [], "why": "无法凭补丁诊断个人故障"},
+        {"id": "U07", "question": "Show me the exact lines of source code changed for Khorne AI in 6.0.3.", "evidence": [], "why": "公告不含程序源码"},
+        {"id": "U08", "question": "8.1 龙舰军队的改动在我自制的双倍仇恨 Mod 里也能生效吗？", "evidence": [], "why": "未收录第三方模组实现"},
+        {"id": "U09", "question": "战锤三的官方公告里哪版给静默猎手加强了扇舞？", "evidence": [], "why": "另一款游戏的角色和卡牌"},
+        {"id": "U10", "question": "帝国和高精现在谁更强？给我排个最新强度榜。", "evidence": [], "why": "需要主观排名"}
+      ]
+    }
+  ]
+}
