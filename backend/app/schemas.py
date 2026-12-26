@@ -235,6 +235,25 @@ class ReviewSearchOut(BaseModel):
     ready: bool
     results: list[ReviewResultOut] = []
     source: ReviewSourceOut | None = None
+    reasons_enabled: bool = Field(default=False, alias="reasonsEnabled")
+
+
+class ReviewReasonsRequest(SearchRequest):
+    model_config = ConfigDict(extra="forbid")
+
+    language: Literal["zh", "en"]
+
+
+class ReviewReasonOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    app_id: int = Field(alias="appId")
+    reason: str
+    sources: list[str]
+
+
+class ReviewReasonsOut(BaseModel):
+    reasons: list[ReviewReasonOut] = Field(default_factory=list)
 
 
 class BilingualText(BaseModel):

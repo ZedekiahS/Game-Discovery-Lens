@@ -1,5 +1,6 @@
 import examples from "../data/reviewSearchExamples.json";
-import type { ReviewSearchResponse } from "../types";
+import type { Language } from "../i18n";
+import type { ReviewReason, ReviewSearchResponse } from "../types";
 import { requestApi } from "./http";
 import { DATA_MODE } from "./runtime";
 
@@ -17,4 +18,10 @@ export async function searchReviews(query: string): Promise<ReviewSearchResponse
   };
   const stored = demo.answers.find((answer) => comparable(answer.sentence) === comparable(query));
   return stored ? { ready: true, results: stored.results, source: demo.source } : { ready: false, results: [], source: null };
+}
+
+export function loadReviewReasons(query: string, language: Language, signal: AbortSignal) {
+  return requestApi<{ reasons: ReviewReason[] }>("/review-search/reasons", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query, language }), signal,
+  });
 }

@@ -13,7 +13,7 @@ Unlike [search by feel](../tools/vibe-index/README.md), which ranks 500 prepared
 3. **Search** (`app/services/reviews/search.py`): embed the question, take the 200 closest sentences from the index, ignore those with a similarity below 0.45, and group the rest by game. A game's score is how far its best eight sentences stand above the last one that counts, so several close sentences beat one.
 4. **Show**: up to three quotes per game, one per review, without slurs and swearing. A quote is marked when its author does not recommend the game.
 
-Nothing is sent to an outside service, and nothing about the question is stored.
+Retrieval runs locally. The review search endpoints do not save questions. Optional AI recommendations use the retrieved quotes as described below.
 
 ## Load the reviews
 
@@ -25,6 +25,22 @@ docker compose exec backend python -m app.scripts.sync_reviews              # th
 ```
 
 It needs internet access but no key, and downloads a model of about 120 MB once. All 500 games take 25 minutes of embedding on a 4-core server CPU with VNNI, plus the downloads, and longer on processors without it. They need 2 GB of disk. `--games 60` picks the games that other games' reviews mention most.
+
+## Optional DeepSeek recommendations
+
+With `GDL_REVIEW_REASONS_PROVIDER=off` (default), the page shows the original quotes alone. To generate reasons locally with Docker Desktop, run Ollama on the host with `deepseek-r1:latest` installed. Start `ollama serve` if the app is not running. Add these settings to the project root `.env` and run `docker compose up -d --build --no-deps backend`.
+
+```dotenv
+GDL_REVIEW_REASONS_PROVIDER=ollama
+GDL_AI_TIMEOUT_SECONDS=26
+DEEPSEEK_BASE_URL=http://host.docker.internal:11434/v1
+DEEPSEEK_MODEL=deepseek-r1:latest
+DEEPSEEK_API_KEY=ollama
+```
+
+The local key is a placeholder. For a backend running directly on the host, use `http://127.0.0.1:11434/v1`. To use the hosted service instead, set the provider to `deepseek`, the URL to `https://api.deepseek.com`, the model to `deepseek-flash` and the key to your private API key. This sends up to two retrieved quotes per game and their recommendation status to the provider. The search question stays on the application server. Each search can make up to five billable calls. Retrying or switching languages can generate another batch. The review switch is independent of `GDL_AI_ENABLED`, but AI features share the same endpoint, key, model and timeout.
+
+The page shows search results first. A separate `POST /api/review-search/reasons` repeats retrieval from the query and asks DeepSeek for one sentence per game in the interface language. The server resolves citation numbers to the original text and the browser checks each source against that game's visible quotes. This verifies attribution only. Read the quotes to check the interpretation, especially for criticism or negation. Missing, invalid or late reasons never remove search results.
 
 ## Is it any good?
 

@@ -1,6 +1,7 @@
 import { ArrowLeft, Gamepad2, Sparkles, Tags, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { catalogTitleForApp } from "../data/gameArtwork";
+import { useReviewReasons } from "../hooks/useReviewReasons";
 import { useVibeAnswer } from "../hooks/useVibeAnswer";
 import { useI18n } from "../i18n";
 import { comparative, featuredVibe, vibeDirections, vibeLink, vibeSentence } from "../lib/vibeSentence";
@@ -27,6 +28,7 @@ export function VibeWorkspace({ question, inReviews, onSearch, onSearchCatalog, 
   const { language, t } = useI18n();
   const { answer, error, loading, retry } = useVibeAnswer(question, inReviews);
   const { response = null, reviews = null } = answer ?? {};
+  const reasons = useReviewReasons(question, answer?.question === question && !loading ? reviews : null);
   const fromReviews = inReviews || (answer?.question === question && reviews?.ready === true);
   const [draft, setDraft] = useState(question);
   const [shown, setShown] = useState(question);
@@ -53,7 +55,7 @@ export function VibeWorkspace({ question, inReviews, onSearch, onSearchCatalog, 
       <div className="catalog-panel" aria-busy={loading}>
         {response && !response.reference && <UnknownGame response={response} searched={!!reviews?.ready} />}
         {error ? <ErrorNotice message={error} onRetry={retry} disabled={loading} />
-          : reviews ? (!response || reviews.ready) && <ReviewResults response={reviews} question={answer!.question} onSearchCatalog={onSearchCatalog} {...results} />
+          : reviews ? (!response || reviews.ready) && <ReviewResults response={reviews} question={answer!.question} reasons={reasons} onSearchCatalog={onSearchCatalog} {...results} />
           : response?.reference ? <Results response={response} question={answer!.question} {...results} />
             : <p className="empty-state" role="status">{loading ? t("Reading what players wrote…", "正在翻玩家的评论…")
               : <>{t("Name a game you like and say what should change, or describe the game you want. For example, ", "写一款你喜欢的游戏，再说想要它更怎样；或者直接描述你想玩什么。例如")}

@@ -166,6 +166,14 @@ export interface ReviewResult extends VibeGame {
 export interface ReviewSearchResponse {
   /** False until the reviews have been imported on the server. */
   ready: boolean;
+  reasonsEnabled?: boolean;
   results: ReviewResult[];
   source: (ReviewSource & { sentences: number }) | null;
+}
+
+export interface ReviewReason {
+  appId: number;
+  reason: string;
+  /** Exact review sentences, not positions in a second search's results. */
+  sources: string[];
 }

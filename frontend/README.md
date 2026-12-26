@@ -79,7 +79,9 @@ Search, account/collection controls, error recovery, tag labels, sample game sum
 
 Preset queries switch language with the interface; custom input remains untouched. Both parsers support the Chinese presets, including dollar budgets with decimals, rating/review conditions, and developer analysis. Unknown residual query terms still act as literal title conditions.
 
-External AI text and changed or unrecognized catalog content remain verbatim, with an original-content note in the Chinese interface. Language switching does not request or fabricate AI translations. The optional DeepSeek integration and its rules fallback are retained.
+External AI text for the catalog and changed or unrecognized catalog content remain verbatim, with an original-content note in the Chinese interface.
+
+When the API enables AI recommendations, review search shows the original English quotes immediately. A second request sends the query and interface language to the backend, which uses DeepSeek to explain matches. Each explanation cites numbered quotes on that game's card. If any citation cannot be matched exactly, the card shows only the reviews. Switching languages requests new explanations while keeping the quotes and ranking. If generation fails, **Retry AI reasons** retries just that step. Demo mode never requests AI reasons.
 
 ## Module Layout
 

@@ -57,6 +57,13 @@
 
 /* Any sentence, answered with the reviews closest in meaning. */
 .review-mentions { color: var(--muted); font-size: 12px; }
+.review-reason-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.review-reason { padding-left: 10px; border-left: 2px solid #3d5964; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
+.review-reason strong, .review-citation { color: var(--cyan); font-size: 12px; }
+.review-reason strong { margin-right: 4px; }
+.review-quote { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; }
+.review-quote .review-citation { flex-shrink: 0; }
+.review-quote blockquote { margin: 0; }
 .review-negative { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 10px; color: var(--amber); background: #302a21; font-size: 12px; }
 .vibe-notice p + p { margin-top: 8px; }
 .vibe-notice > a, .vibe-notice .small-button { color: var(--accent); }

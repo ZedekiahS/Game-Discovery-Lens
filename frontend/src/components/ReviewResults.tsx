@@ -1,5 +1,5 @@
 import { MessageSquareQuote, Search, Sparkles } from "lucide-react";
-import { Fragment } from "react";
+import type { useReviewReasons } from "../hooks/useReviewReasons";
 import { useI18n } from "../i18n";
 import { vibeLink } from "../lib/vibeSentence";
 import { reviewExamples } from "../services/reviewSearch";
@@ -8,8 +8,9 @@ import type { ReviewSearchResponse } from "../types";
 import { VibeCard, type ResultProps } from "./VibeCard";
 
 /** Games whose players wrote something close to the sentence. */
-export function ReviewResults({ response, question, onSearchCatalog, ...props }: ResultProps & {
+export function ReviewResults({ response, question, reasons, onSearchCatalog, ...props }: ResultProps & {
   response: ReviewSearchResponse; question: string; onSearchCatalog: (text: string) => void;
+  reasons: ReturnType<typeof useReviewReasons>;
 }) {
   const { t } = useI18n();
   const { ready, results } = response;
@@ -19,13 +20,30 @@ export function ReviewResults({ response, question, onSearchCatalog, ...props }:
       <h2><MessageSquareQuote size={16} aria-hidden="true" />{t("What players wrote", "玩家这样写过")}</h2>
       <span role="status">{t(`${results.length} ${results.length === 1 ? "game" : "games"}`, `${results.length} 款`)}</span>
     </div>
-    {results.length > 0 ? <ol className="vibe-list">{results.map((result) => <VibeCard key={result.appId} result={result} {...props}
-      details={<small className="review-mentions">{t(`${result.mentions} close ${result.mentions === 1 ? "review" : "reviews"}`, `${result.mentions} 条评论意思接近`)}</small>}>
-      {result.quotes.map((quote) => <Fragment key={quote.text}>
-        <blockquote lang="en">{quote.text}</blockquote>
-        {!quote.positive && <small className="review-negative">{t("This player does not recommend the game", "写这句的玩家不推荐这款游戏")}</small>}
-      </Fragment>)}
-    </VibeCard>)}</ol>
+    {reasons.loading && <p className="review-reason-status" role="status">{t("DeepSeek is reading the quotes…", "DeepSeek 正在根据原话整理推荐理由…")}</p>}
+    {reasons.failed && <div className="review-reason-status" role="status">
+      {t("AI reasons are temporarily unavailable.", "暂时无法生成 AI 推荐理由。")}
+      <button type="button" className="ghost-button" onClick={reasons.retry}>{t("Retry AI reasons", "重试生成理由")}</button>
+    </div>}
+    {reasons.matches?.size === 0 && <p className="review-reason-status" role="status">{t("No AI reasons could be linked to these quotes.", "没有能对应到这些原话的 AI 推荐理由。")}</p>}
+    {results.length > 0 ? <ol className="vibe-list">{results.map((result) => {
+      const reason = reasons.matches?.get(result.appId);
+      const quoteId = (number: number) => `review-${result.appId}-${number}`;
+      return <VibeCard key={result.appId} result={result} {...props}
+        details={<small className="review-mentions">{t(`${result.mentions} close ${result.mentions === 1 ? "review" : "reviews"}`, `${result.mentions} 条评论意思接近`)}</small>}>
+        {reason && <p className="review-reason" aria-describedby={reason.citations.map(quoteId).join(" ")}>
+          <strong>{t("AI recommendation", "AI 推荐理由")}</strong>{" "}<span>{reason.text}</span>{" "}
+          <span className="review-citation">{reason.citations.map((number) => `[${number}]`).join(" ")}</span>
+        </p>}
+        {result.quotes.map((quote, index) => <div className="review-quote" key={index}>
+          {reason && <span className="review-citation">[{index + 1}]</span>}
+          <div>
+            <blockquote id={quoteId(index + 1)} lang="en">{quote.text}</blockquote>
+            {!quote.positive && <small className="review-negative">{t("This player does not recommend the game", "写这句的玩家不推荐这款游戏")}</small>}
+          </div>
+        </div>)}
+      </VibeCard>;
+    })}</ol>
       : <p className="empty-state">{t("No review comes close to this. Try describing it another way.", "没有评论和这句话意思接近，换个说法试试。")}</p>}
     <p className="review-elsewhere"><button type="button" className="small-button" onClick={() => onSearchCatalog(question)}><Search size={14} aria-hidden="true" />
       {t("Search titles, genres and prices instead", "改按名称、类型和价格搜")}</button></p>

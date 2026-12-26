@@ -1,11 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App";
 import { LANGUAGE_STORAGE_KEY } from "../src/i18n";
 import { vibeLink } from "../src/lib/vibeSentence";
 import { reviewExamples, searchReviews } from "../src/services/reviewSearch";
 import { searchByVibe } from "../src/services/vibeSearch";
-import type { ReviewSearchResponse, VibeSearchResponse } from "../src/types";
+import type { ReviewReason, ReviewSearchResponse, VibeSearchResponse } from "../src/types";
 
 vi.mock("../src/services/runtime", () => ({ DATA_MODE: "demo", API_BASE_URL: "http://localhost:8000/api" }));
 vi.mock("../src/services/vibeSearch", () => ({ searchByVibe: vi.fn() }));
@@ -145,4 +145,111 @@ it("says when nothing is close, and when there is nothing to search yet", async 
   open(vibeLink(sentence, true));
   expect(await screen.findByText(/Demo mode has stored answers for these sentences only/)).toBeTruthy();
   expect(screen.getByRole("link", { name: reviewExamples[1].en }).getAttribute("href")).toBe(vibeLink(reviewExamples[1].en, true));
+});
+
+describe("AI reasons for review matches", () => {
+  const request = vi.fn<typeof fetch>();
+  const reason = { appId: 504230, reason: "Players mention the rain.", sources: ["Rain again."] };
+  const reply = (...reasons: ReviewReason[]) => new Response(JSON.stringify({ reasons }));
+
+  beforeEach(() => {
+    search.mockResolvedValue({ ...found, reasonsEnabled: true });
+    vi.stubGlobal("fetch", request.mockReset());
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("makes no request without opt-in or without results", async () => {
+    for (const response of [found, { ...found, reasonsEnabled: false }, { ...found, reasonsEnabled: true, results: [] }]) {
+      search.mockResolvedValueOnce(response);
+      open(vibeLink(sentence, true));
+      await screen.findByRole("heading", { name: heading });
+      cleanup();
+    }
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("shows the original quotes first, then matches a single response to each game's own quotes", async () => {
+    const pending = Promise.withResolvers<Response>();
+    request.mockReturnValueOnce(pending.promise);
+    open(vibeLink(sentence, true));
+    const [celeste, moss] = await cards();
+    const quote = within(celeste).getByText("Rain again.");
+    expect(quote.getAttribute("lang")).toBe("en");
+    expect(screen.getByText(/DeepSeek is reading/)).toBeTruthy();
+    expect(request).toHaveBeenCalledTimes(1);
+    const [url, init] = request.mock.calls[0];
+    expect(url).toBe("http://localhost:8000/api/review-search/reasons");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ query: sentence, language: "en" });
+    pending.resolve(reply({ ...reason, appId: 1, sources: ["It rains on the moss.", "Rain again."] }, reason));
+    const summary = (await within(celeste).findByText(reason.reason)).closest("p")!;
+    expect(within(summary).getByText("AI recommendation")).toBeTruthy();
+    expect(within(summary).getByText("[2]")).toBeTruthy();
+    expect(summary.getAttribute("aria-describedby")).toBe(quote.id);
+    expect(within(celeste).getByText("Rain again.")).toBe(quote);
+    expect(within(celeste).getByText("This player does not recommend the game")).toBeTruthy();
+    expect(within(moss).queryByText("AI recommendation")).toBeNull();
+    expect(within(moss).getByText("It rains on the moss.")).toBeTruthy();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("omits empty or unsupported reasons without hiding matches", async () => {
+    request.mockResolvedValueOnce(reply()).mockResolvedValueOnce(reply(
+      { ...reason, sources: [] }, { ...reason, sources: ["Rain again"] }, { ...reason, reason: " " },
+      { ...reason, appId: 42 },
+    ));
+    for (const text of [sentence, "a rainy day"]) {
+      open(vibeLink(text, true));
+      await screen.findByText(/No AI reasons could be linked/);
+      expect(screen.queryByText("AI recommendation")).toBeNull();
+      expect(await cards()).toHaveLength(2);
+      cleanup();
+    }
+  });
+
+  it("retries just the AI request after a failure", async () => {
+    request.mockResolvedValueOnce(new Response("", { status: 503 })).mockResolvedValueOnce(reply(reason));
+    open(vibeLink(sentence, true));
+    const retry = await screen.findByRole("button", { name: "Retry AI reasons" });
+    expect(await cards()).toHaveLength(2);
+    fireEvent.click(retry);
+    await screen.findByText(reason.reason);
+    expect(screen.queryByText(/temporarily unavailable/)).toBeNull();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  it("discards a late response when the language changes and keeps the English quotes", async () => {
+    const slow = Promise.withResolvers<Response>();
+    request.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(reply({ ...reason, reason: "玩家提到了下雨。" }));
+    open(vibeLink(sentence, true));
+    await screen.findByText(/DeepSeek is reading/);
+    fireEvent.click(screen.getByRole("button", { name: "中文" }));
+    await screen.findByText("AI 推荐理由");
+    expect(request.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    expect(JSON.parse(String(request.mock.calls[1][1]?.body))).toEqual({ query: sentence, language: "zh" });
+    await act(async () => slow.resolve(reply(reason)));
+    expect(screen.queryByText(reason.reason)).toBeNull();
+    expect(screen.getByText("玩家提到了下雨。")).toBeTruthy();
+    expect(screen.getByText("Rain again.").getAttribute("lang")).toBe("en");
+    expect(screen.getByText("写这句的玩家不推荐这款游戏")).toBeTruthy();
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops waiting on a new question or when leaving the page", async () => {
+    const first = Promise.withResolvers<Response>();
+    const second = Promise.withResolvers<Response>();
+    request.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const view = open(vibeLink(sentence, true));
+    await screen.findByText(/DeepSeek is reading/);
+    await type("quiet fishing after work");
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    expect(request.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    await act(async () => first.resolve(reply(reason)));
+    expect(screen.queryByText(reason.reason)).toBeNull();
+    expect(screen.getByText(/DeepSeek is reading/)).toBeTruthy();
+    view.unmount();
+    expect(request.mock.calls[1][1]?.signal?.aborted).toBe(true);
+    second.resolve(reply(reason));
+  });
 });

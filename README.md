@@ -63,6 +63,8 @@ docker compose exec backend python -m app.scripts.sync_reviews --games 60
 
 去掉 `--games 60` 就是全部 500 款，可以随时中断再继续。做法、索引对比、压测过程和已知问题见 [整句搜评论](docs/review-search.md)。
 
+可以单独开启 [DeepSeek 评论推荐理由](docs/review-search.md#optional-deepseek-recommendations)，在本机用 Ollama 运行，也可以接入云端 API。页面先显示检索到的游戏和评论，再补充带编号引用的中英文推荐理由。生成失败时仍可查看玩家原话。上面的性能数据只衡量检索。
+
 ## 作者范围与 AI 的作用
 
 原课程部分是**小组成果**，归属原项目团队。作品集展示重点是维护者在其后的个人重构阶段主导需求、范围取舍、技术方案与验收，使用 Codex 等 AI 编码工具辅助分析、实现、测试、排错和文档，并通过可重复检查与交互复核核对结果。维护者对工程决策、变更复核、验证及最终交付负责；现代实现包含 AI 辅助编写的代码与测试。
@@ -175,6 +177,8 @@ docker compose exec backend python -m app.scripts.sync_reviews --games 60
 ```
 
 Leave out `--games 60` for all 500 games; the import can be stopped and continued. See [method, index comparison, load test and known failures](docs/review-search.md).
+
+[DeepSeek recommendations](docs/review-search.md#optional-deepseek-recommendations) can run locally with Ollama or use the hosted API. Games and quotes appear first, followed by a reason in Chinese or English with numbered citations. The original quotes remain visible if generation fails. The timings above cover retrieval only.
 
 ## Authorship and AI assistance
 

@@ -20,6 +20,7 @@ class Settings:
             if origin.strip()
         ]
         self.ai_enabled = env_bool("GDL_AI_ENABLED", default=False)
+        self.review_reasons_provider = os.getenv("GDL_REVIEW_REASONS_PROVIDER", "off").strip().lower()
         self.ai_provider = os.getenv("GDL_AI_PROVIDER", "rules").strip().lower()
         self.ai_fallback_to_rules = env_bool("GDL_AI_FALLBACK_TO_RULES", default=True)
         self.ai_timeout_seconds = float(os.getenv("GDL_AI_TIMEOUT_SECONDS", "8"))

@@ -54,6 +54,7 @@ GET /api/patch-notes
 POST /api/patch-notes/ask
 POST /api/patch-notes/summary
 POST /api/review-search
+POST /api/review-search/reasons
 ```
 
 All collection and saved-game endpoints, including `/api/saved-games/insights`, require an active account's bearer token. Missing, invalid, expired, or inactive-account tokens return `401`. Ownership always comes from that token. Requests targeting another account's collection return `404`.
@@ -198,6 +199,8 @@ python -m app.scripts.sync_reviews              # all 500 games; continues where
 ```
 
 The import reads `api.steampowered.com`, uses the same model folder as above and ends by building the index. See [method, measurements and limits](../docs/review-search.md).
+
+To add Chinese or English reasons with numbered player quotes, configure [DeepSeek recommendations](../docs/review-search.md#optional-deepseek-recommendations). The separate generation endpoint takes `query` and `language` (`zh` or `en`). It is off by default.
 
 ### Local PostgreSQL + Python virtual environment
 

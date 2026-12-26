@@ -12,7 +12,9 @@ class AIProviderError(RuntimeError):
     pass
 
 
-def request_json(system: str, user: str, settings: Settings) -> dict:
+def request_json(
+    system: str, user: str, settings: Settings, *, schema: dict | None = None, timeout: float | None = None,
+) -> dict:
     """The JSON object the model replies with. Raises AIProviderError for anything else."""
     if not settings.deepseek_api_key:
         raise AIProviderError("DeepSeek API key is not configured.")
@@ -20,7 +22,9 @@ def request_json(system: str, user: str, settings: Settings) -> dict:
     payload = {
         "model": settings.deepseek_model,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-        "response_format": {"type": "json_object"},
+        "response_format": {"type": "json_object"} if schema is None else {
+            "type": "json_schema", "json_schema": {"name": "answer", "schema": schema},
+        },
         # Every caller needs one small JSON object; bound output and avoid reasoning latency.
         "max_tokens": 1024,
         "thinking": {"type": "disabled"},
@@ -37,7 +41,7 @@ def request_json(system: str, user: str, settings: Settings) -> dict:
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=settings.ai_timeout_seconds) as response:
+        with urllib.request.urlopen(request, timeout=timeout if timeout is not None else settings.ai_timeout_seconds) as response:
             body = json.loads(response.read().decode("utf-8"))
     # Dropped connections and truncated bodies raise outside urllib's URLError.
     except (OSError, http.client.HTTPException, ValueError) as exc:
