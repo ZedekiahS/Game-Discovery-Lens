@@ -97,6 +97,16 @@ def status(db: Session = Depends(get_db)) -> dict:
     }
 
 
+@router.get("/mods")
+def mod_catalog(db: Session = Depends(get_db)) -> dict:
+    """Same public catalog for every host. No installed IDs or file data are accepted."""
+    archive = _archive(db)
+    release = archive.latest.get("main") if archive else None
+    index = source_store.current(get_settings().model_dir)
+    mods = [s for s in index.sources.values() if s.kind == "mod"] if index else []
+    return {"current": release.version if release else "", "mods": mods}
+
+
 def _mod_verdict(mod: Source, other: Source | None, current: str) -> Verdict:
     if mod.stale or (other and other.stale):
         return Verdict("unknown", Text("工坊条目未能更新，仅保留上次的资料。", "Workshop refresh failed. Showing a cached copy."))

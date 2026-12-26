@@ -2,6 +2,8 @@
 from collections import Counter
 from dataclasses import replace
 import json
+import os
+from pathlib import Path
 
 from app.config import get_settings
 from app.services.embeddings import local_embedder
@@ -24,7 +26,12 @@ def refresh(directory: str) -> list[str]:
     previous = snapshot.sources if snapshot else {}
     warnings = []
     community = fetch_community(previous)
-    guides = fetch_guides(previous, warnings, [s for s in community if s.key.startswith("guide:")])
+    public = Path(os.getenv("GDL_WARHAMMER_PUBLIC_DIR") or Path(directory) / "warhammer-public")
+    guides = fetch_guides(
+        previous, warnings, [s for s in community if s.key.startswith("guide:")],
+        steam_cache_dir=Path(directory) / "steam-guides", steam_export_dir=public / "steam-guides",
+        steam_api_key=os.getenv("GDL_STEAM_WEB_API_KEY", "").strip(), tactics_file=public / "tactics.json",
+    )
     # A Steam body supersedes the description, even on a subsequent rate-limited refresh.
     full = {s.url for s in guides if s.key.startswith("body:steam:")}
     sources = [s for s in community if s.url not in full]

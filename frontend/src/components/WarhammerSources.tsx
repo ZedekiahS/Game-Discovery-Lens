@@ -3,11 +3,13 @@ import { useCallback, type FormEvent } from "react";
 import { useSourceRequest } from "../hooks/useSourceRequest";
 import { useI18n } from "../i18n";
 import { patchNotesAddress, WARHAMMER_3 } from "../services/patchNotes";
+import { supportsLocalScan } from "../services/warhammerLocalMods";
 import {
   getSourceStatus, searchSources, SOURCE_PAGE_SIZE, sourceAddress, summarizeSources,
   type SourceCard, type SourceKind, type SourceSearch, type SourceStatus, type SourceSummary,
 } from "../services/warhammerSources";
 import { GuideCheck, ModComparison, Verdict } from "./WarhammerChecks";
+import { WarhammerLocalMods } from "./WarhammerLocalMods";
 import { BodyReader, RefreshStatus } from "./WarhammerReading";
 import { ErrorNotice } from "./ui";
 import "./warhammer-sources.css";
@@ -68,6 +70,7 @@ export function WarhammerSources({ search }: { search: SourceSearch }) {
       </dl>}
     </header>
     {data?.sync && <RefreshStatus sync={data.sync} />}
+    {kind === "mod" && supportsLocalScan() && <WarhammerLocalMods />}
     {pending ? <p role="status" className="patch-loading">{t("Loading sources…", "正在加载资料…")}</p>
       : error ? <ErrorNotice message={error} onRetry={() => run(getSourceStatus)} />
       : data && data.counts[kind] ? <SourceBrowser key={sourceAddress(search)} status={data} search={search} />
@@ -111,6 +114,7 @@ function SourceBrowser({ search, status }: { search: SourceSearch; status: Sourc
           {t("With full text", "只看正文")}</a>
         {status.sync?.warnings.includes("steam-body") && <span>{t("Some Steam guides have descriptions only.", "部分 Steam 指南暂时只有简介。")}</span>}
         {status.sync?.warnings.includes("tactics") && <span>{t("Faction guide refresh incomplete.", "部分阵营攻略更新未完成。")}</span>}
+        {status.sync?.warnings.includes("tactics-host") && <span>{t("Faction guides use a recent snapshot from the host.", "阵营攻略已采用宿主机近期同步的战术站快照。")}</span>}
       </div>}
       {kind !== "mod" && <div className="search-examples">
         <span>{t("Try", "试试")}</span>

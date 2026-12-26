@@ -64,9 +64,12 @@ services:
     environment:
       GDL_DATABASE_URL: *database-url
       GDL_MODEL_DIR: /models
+      GDL_WARHAMMER_PUBLIC_DIR: /wh3-public
+      GDL_STEAM_WEB_API_KEY: ${GDL_STEAM_WEB_API_KEY:-}
       HF_HUB_OFFLINE: "1"
     volumes:
       - game-discovery-lens-models:/models
+      - ./backend/.models/warhammer-public:/wh3-public:ro
     depends_on:
       postgres:
         condition: service_healthy

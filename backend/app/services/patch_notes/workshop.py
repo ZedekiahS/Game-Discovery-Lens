@@ -30,7 +30,7 @@ REQUIRED = re.compile(r"^(?:(?:this )?(?:mod|patch) )?requires?\s+", re.I)
 RELEVANT = re.compile(
     r"compatib|conflict|requir|need |depend|won't work|works? with|works? in|without|recommended|standalone|"
     r"start_?pos|multiplayer|submod|load order|patch|updated for|save.?game|mod adds|do not use|"
-    r"适配|兼容|冲突|前置|补丁", re.I)
+    r"load (?:this |above|below|before|after|first|last)|适配|兼容|冲突|前置|补丁|排序|加载顺序|放在", re.I)
 GAME_VERSION = re.compile(
     r"(?:\b(?:warhammer (?:III|3)\s*[-–—]?\s*(?:update|patch)|"
     r"updated for(?: (?:game version|game|patch|update))?|compatible with (?:patch|game version))\s*[:：]?\s*v?|"
