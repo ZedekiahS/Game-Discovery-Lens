@@ -1,0 +1,28 @@
+{
+  "notes": [
+    {
+      "id": "glow-lantern",
+      "kind": "wiki",
+      "title": "辉光提灯 · Glow Lantern",
+      "url": "https://wiki.example.org/Glow_Lantern?oldid=101",
+      "updated": "2026-01-15",
+      "aliases": ["辉光提灯", "提灯", "glow lantern"],
+      "passages": [
+        "在正式版 1.2.3 中，辉光提灯的照明半径为 5 格。 In stable version 1.2.3, the glow lantern has a light radius of 5 tiles.",
+        "辉光提灯每晚消耗 1 滴灯油。 The glow lantern uses 1 drop of lamp oil each night."
+      ]
+    },
+    {
+      "id": "wooden-bridge",
+      "kind": "guide",
+      "title": "修复木桥 · Repairing the Wooden Bridge",
+      "url": "https://wiki.example.org/Repairing_the_Wooden_Bridge?oldid=102",
+      "updated": "2026-01-15",
+      "aliases": ["木桥", "雪松木板", "wooden bridge", "cedar plank"],
+      "passages": [
+        "在正式版 1.2.3 中，带上 8 块雪松木板到西岸修复木桥。 In stable version 1.2.3, bring 8 cedar planks to the west bank to repair the wooden bridge.",
+        "在木桥旁的工作台选择修复，等到第二天清晨再过河。 Choose Repair at the workbench beside the wooden bridge and wait until the next morning to cross."
+      ]
+    }
+  ]
+}

@@ -10,6 +10,7 @@ from app.config import Settings
 from app.services.deepseek import AIProviderError, request_json
 from app.services.patch_notes import facts, reference
 from app.services.patch_notes.knowledge import PROFILES
+from app.services.patch_notes.knowledge_catalog import NOTE_BOUNDARY
 from app.services.patch_notes.knowledge_import import NOTES
 from app.services.patch_notes.writer import _numbers, local_enabled
 
@@ -100,7 +101,7 @@ def answer(app_id: int, query: str, language: str, cards, settings: Settings) ->
     excerpt = None
     if top.author == NOTES:
         # The bilingual halves are contiguous substrings of the visible evidence.
-        halves = re.split(r"(?<=[。！？])\s+(?=[A-Z0-9])", text, maxsplit=1)
+        halves = NOTE_BOUNDARY.split(text, maxsplit=1)
         if len(halves) == 2:
             text = halves[0 if language == "zh" else 1]
             total = reference.overlap(query, [], top.title + " " + top.excerpt)
@@ -180,7 +181,7 @@ def _generate_claims(query, language, cards, settings, compound):
     for card in cards:
         text = card.excerpt
         if card.author == NOTES:
-            halves = re.split(r"(?<=[。！？])\s+(?=[A-Z0-9])", text, maxsplit=1)
+            halves = NOTE_BOUNDARY.split(text, maxsplit=1)
             if len(halves) == 2:
                 text = halves[0 if language == "zh" else 1]
         lines = [line for line in re.split(r"(?<=[.!?。！？])\s+|\n+", text) if len(line) >= 5]

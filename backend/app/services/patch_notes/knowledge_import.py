@@ -15,6 +15,7 @@ import zlib
 
 from app.services.patch_notes.community_import import _ERRORS, _WikiText, _http, _passages
 from app.services.patch_notes.knowledge import CATALOG, PROFILES
+from app.services.patch_notes.knowledge_catalog import load_sources
 from app.services.patch_notes.source_types import Source
 
 logger = logging.getLogger(__name__)
@@ -142,15 +143,11 @@ def coverage(app_id: int, sources: list[Source]) -> dict:
 def fetch_sources(app_id: int, previous: dict[str, Source], warnings: list[str], *,
                   cache_dir: Path | None = None, request=None) -> list[Source]:
     """Keep dated editorial notes independent from remote revision availability."""
-    domains = PROFILES[app_id].domains
-    catalog = json.loads((CATALOG / "knowledge" / f"{app_id}.json").read_text(encoding="utf-8"))
+    catalog = load_sources(CATALOG, PROFILES[app_id])
     result = []
     for note in catalog["notes"]:
-        url = urlsplit(note["url"])
-        if url.scheme != "https" or url.netloc not in domains:
-            raise ValueError("Unlisted source URL")
         result.append(Source(kind=note["kind"], key=_key(app_id, note), title=note["title"],
-                             url=note["url"], author=NOTES, updated=date.fromisoformat(note["updated"]).isoformat(),
+                             url=note["url"], author=NOTES, updated=note["updated"],
                              passages=note["passages"], aliases=note["aliases"]))
     if wiki := catalog.get("mediawiki"):
         result.extend(_live(app_id, wiki, previous, warnings=warnings, request=request))

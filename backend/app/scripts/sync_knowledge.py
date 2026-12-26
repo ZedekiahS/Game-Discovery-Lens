@@ -10,6 +10,7 @@ from app.scripts.sync_patch_notes import sync
 from app.services.embeddings import local_embedder
 from app.services.patch_notes import source_store
 from app.services.patch_notes.knowledge import PROFILES
+from app.services.patch_notes.knowledge_catalog import CATALOG, load_sources
 from app.services.patch_notes.knowledge_import import fetch_sources
 from app.services.patch_notes.store import GAMES, PatchGame
 
@@ -28,6 +29,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--app-id", type=int, choices=PROFILES, required=True)
     game = GAMES[parser.parse_args().app_id]
+    load_sources(CATALOG, PROFILES[game.app_id])  # Validate both inputs before starting the official import.
     directory = get_settings().model_dir
     with SessionLocal() as db:
         sync(db, directory, game=game, scheduled=True)

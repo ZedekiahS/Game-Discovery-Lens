@@ -1,0 +1,39 @@
+[
+  {
+    "appId": 900001,
+    "name": "Lantern Valley",
+    "nameZh": "灯谷",
+    "domains": ["wiki.example.org"],
+    "releasePattern": "^Lantern Valley (\\d+\\.\\d+\\.\\d+) (?:Update|Beta)$",
+    "betaPattern": "\\bBeta\\b",
+    "aliases": {
+      "glow lantern": ["辉光提灯", "提灯"],
+      "wooden bridge": ["木桥"],
+      "cedar plank": ["雪松木板"]
+    },
+    "examples": {
+      "official": [
+        {
+          "zh": "1.2.3 的辉光提灯有什么改动？",
+          "en": "What changed for the glow lantern in 1.2.3?"
+        },
+        {
+          "zh": "1.2.4 测试版的木桥需要多少块雪松木板？",
+          "en": "How many cedar planks does the wooden bridge need in 1.2.4 Beta?"
+        }
+      ],
+      "wiki": [
+        {
+          "zh": "提灯的照明半径是多少格？",
+          "en": "What is the light radius of the glow lantern?"
+        }
+      ],
+      "guide": [
+        {
+          "zh": "修复木桥要准备多少块雪松木板？",
+          "en": "How many cedar planks should I bring to repair the wooden bridge?"
+        }
+      ]
+    }
+  }
+]

@@ -22,6 +22,25 @@ Add a game with a compatible Steam feed by extending [knowledge-games.json](../c
 
 The API accepts `appId` in the query string for status and in the JSON body for search, reading, claim checks and summaries. Omitting it keeps the original defaults. New games use the existing local DeepSeek settings. Only retrieved passages enter the summary prompt. The server attaches the selected source and original excerpt. A later stable release mentioning the subject triggers a review hint. A version match alone cannot validate the advice.
 
+### 新游戏接入与离线验收
+
+[灯谷示例](examples/knowledge/knowledge-games.json)使用虚构的应用 ID、公告和文章，可在没有 Steam、数据库和模型的环境中检查。示例放在文档目录，线上菜单和定时同步不会加载它。先安装现有后端依赖，在仓库根目录运行以下命令。
+
+```powershell
+Set-Location backend
+./.venv/Scripts/python.exe -m app.scripts.check_knowledge
+./.venv/Scripts/python.exe -m app.scripts.check_knowledge --catalog ../docs/examples/knowledge --app-id 900001 --title "Lantern Valley 1.2.3 Update" --title "Lantern Valley 1.2.4 Beta" --title "Lantern Valley 1.2.4 Preview"
+./.venv/Scripts/python.exe -m unittest tests.test_knowledge_catalog tests.test_knowledge_onboarding
+```
+
+预期依次识别为 `main 1.2.3`、`beta 1.2.4` 和 `ignored`。检查失败时命令返回非零状态。标题预览只展示现有解析器的判断，请用真实公告确认分支和版本。测试另外验证中英文检索、离线索引写入和游戏间隔离。
+
+1. 复制[示例目录](examples/knowledge/)到独立的草稿目录，先替换 `knowledge-games.json` 中的 Steam App ID、中英文名和允许访问的域名。每款游戏填一项。公告规则的第一个捕获组提取两段或三段数字版本号，`betaPattern` 用于区分测试版。每个术语的别名只能指向一个英文词条。为公告、Wiki、攻略各写至少一组中英文例题。
+2. 参照[示例来源](examples/knowledge/knowledge/900001.json)编写 `knowledge/<appId>.json`。条目标识使用小写字母、数字和短横线。Wiki 和攻略必须都有材料。整理笔记用自己的话写，附 HTTPS 来源、核对日期和关键词。每段先写中文并以中文标点收尾，再空一格写英文，英文以大写字母或数字开头。来源支持修订链接时，使用带数字 `oldid` 的链接。
+3. 首次接入可只提供笔记。在线 MediaWiki 接入参考[异星工厂配置](../catalog/patch-notes/knowledge/427520.json)。当前导入器只支持约定的页面结构、接口路径和 CC BY-NC-SA 3.0 授权。星露谷物语的 `snapshot` 使用专用镜像，不能直接用于其他游戏。离线检查只验证配置，联网导入时再核对站点授权和修订。
+4. 将 `--catalog` 指向草稿目录，带上真实的正式版、测试版和非版本公告标题进行预览。通过后把游戏条目追加到[正式注册表](../catalog/patch-notes/knowledge-games.json)，把来源文件放入[正式来源目录](../catalog/patch-notes/knowledge/)，再次运行不带参数的全目录检查。重复 ID、专用游戏保留 ID、来源冲突和缺失的必填字段都会报错。
+5. 在仓库根目录按上面的 Compose 命令重建后端与同步服务，并重新构建前端或重启开发服务。同步完成后打开 `#player/patches?appId=<appId>&kind=wiki`。核对当前版本、两种语言的例题、原文和来源链接，再问一道资料没有涵盖的问题验证拒答。接入新游戏不会自动获得战锤的工坊对比功能。
+
 ### Wiki synchronization
 
 The local import on 2026-12-25 contained 365 sources and 2,834 passages.

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from app.services.patch_notes.knowledge import Profile
+from app.services.patch_notes.knowledge_catalog import Profile
 from app.services.patch_notes.parse import Change, Release, changes
 
 
@@ -12,7 +12,7 @@ def release_of(profile: Profile, title: str) -> Release | None:
     if re.search(r"\b(?:preview|upcoming|planned|coming soon|release date|sneak peek)\b", title, re.I):
         return None
     match = re.match(profile.release_pattern, title, re.I)
-    if not match:
+    if not match or not re.fullmatch(r"\d+\.\d+(?:\.\d+)?", match[1] or ""):
         return None
     beta = profile.beta_pattern and re.search(profile.beta_pattern, title, re.I)
     return Release(match[1], "beta" if beta else "main", title)
