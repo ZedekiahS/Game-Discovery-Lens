@@ -8,15 +8,24 @@ def questions(query: str) -> list[str]:
     """Split explicit requests, never a list of names or units inside a question."""
     # Only consider commas when there are no clear sentence boundaries.
     parts = re.split(r"[?？;；]\s*(?:and\s+)?(?=\S)|,?\s+and\s+"
-                     r"(?=(?:how|which|what|when|where|who|why|can|do|does|is|are)\b)",
+                     r"(?=(?:(?:at|in|on|for|with|from)\s+)?(?:how|which|what|when|where|who|why|can|do|does|is|are)\b)",
                      query, maxsplit=2, flags=re.I)
     if len(parts) == 1:
-        first, _, rest = query.replace("，", ",").partition(",")
-        ask = r"多少|几[级个块天次格倍种]|多[久长]|什么|哪[里个种]|何时|怎么|能否|如何|是否"
-        if re.search(ask, first) and re.search(ask, rest):
-            parts = [first, rest]
+        # Keep introductory conditions with the first question.
+        ask = r"多少|几[级个块天次格倍种点件]|多[久长大]|什么|哪[里个种]|何时|怎么|能否|如何|是否"
+        for comma in re.finditer(r"[，,]", query):
+            first, rest = query[:comma.start()], query[comma.end():]
+            if re.search(ask, first) and re.search(ask, rest):
+                parts = [first, rest]
+                break
     parts = [part.strip(" ?？,，") for part in parts]
     return parts if len(parts) > 1 and all(parts) else []
+
+
+def parallel(query: str) -> bool:
+    """A shared predicate can ask for separate values without two question marks."""
+    return bool(re.search(r"分别|各自|各(?:要|需|有|能|多少|几)|相比|对比|"
+                          r"\b(?:versus|compare|respectively|for each)\b|\band\b.*\beach\b", query, re.I))
 
 
 # A term in the heading identifies the subject. Units and predicates in the

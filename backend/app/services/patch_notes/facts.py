@@ -44,6 +44,30 @@ def transaction_matches(query: str, quote: str) -> bool:
     return not opposite.search(quote) or bool(wanted.search(quote))
 
 
+_DIRECTIONS = (
+    (r"放电|\bdischarg(?:e[ds]?|ing)\b", r"充电|\bcharg(?:e[ds]?|ing)\b"),
+    (r"离开|发车|出发|\b(?:leav(?:es?|ing)|depart(?:s|ed|ure|ing)?)\b",
+     r"到达|抵达|到站|\barriv(?:e[ds]?|al|ing)\b"),
+)
+_EVENT = r"生日|节日|\b(?:birthday|holiday|festival)s?\b"
+
+
+def action_matches(request: str, quote: str) -> bool:
+    """A matching time or priority for the reverse action is insufficient."""
+    for left, right in _DIRECTIONS:
+        a, b = bool(re.search(left, request, re.I)), bool(re.search(right, request, re.I))
+        if a != b:
+            wanted, opposite = (left, right) if a else (right, left)
+            if re.search(opposite, quote, re.I) and not re.search(wanted, quote, re.I):
+                return False
+    if (re.search(r"平时|通常|一般|\b(?:usually|normally|regular hours)\b", request, re.I)
+            and not re.search(_EVENT, request, re.I) and re.search(_EVENT, quote, re.I)
+            and re.search(r"\d\s*(?:[ap]\.?m\b|点|时)|\d:\d\d", quote, re.I)
+            and not re.search(r"except|unless|除.+外", quote, re.I)):
+        return False
+    return True
+
+
 def topical(query: str, evidence: str) -> bool:
     bypass = r"不(?:购买|买|建造|完成|解锁|使用)|跳过|绕过|without (?:buying|building|completing|unlocking|using)"
     if (re.search(bypass, query, re.I) and re.search(r"\bafter (?:purchasing|buying|building|completing|unlocking|using)", evidence, re.I)
@@ -67,7 +91,7 @@ def figures(text: str) -> set[str]:
 
 
 def faithful(text: str, quote: str) -> bool:
-    if figures(text) - figures(quote):
+    if figures(text) - figures(quote) or not action_matches(text, quote):
         return False
     # "Two flowers" is not evidence for "double yield". Check the multiplier
     # as a relation as well as comparing the numbers themselves.

@@ -189,14 +189,13 @@ class CommunityIndex:
         parts = reference.questions(query) if self.profiled and mode == "reranked" and self.ranker else []
         if parts and order:
             indexes = {(self.docs[i][0].key, self.docs[i][1]): i for i in eligible}
-            reserved = []
+            groups = []
             for part in parts:
-                if not any(reference.named(part, [s.title, *s.aliases]) for s in self.sources.values() if included(s)):
-                    part = f"{self.docs[order[0]][0].title} {part}"
                 hits = self.search(kind, part, [], bodies_only=bodies_only, passages=True, mode="hybrid")
-                if hits:
-                    source, text = hits[0]
-                    reserved.append(indexes[source.key, text])
+                # Do not force the first subject onto a second, implicit one.
+                # Save alternatives when a subquestion's lead is already in the top six.
+                groups.append([indexes[s.key, text] for s, text in hits[:3]])
+            reserved = [group[i] for i in range(3) for group in groups if i < len(group)]
             order = list(dict.fromkeys([*order[:6], *reserved, *order[6:]]))
         if self.profiled and passages:
             return [self.docs[i] for i in order]
