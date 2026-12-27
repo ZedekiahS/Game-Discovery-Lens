@@ -216,6 +216,7 @@ def _step_claims(query, requests, choices, settings, timeout):
         "第一步，按当前子问选择最直接的原文，source 填原句编号。"
         "第二步，text 只用简体中文写出该句中所问的事实。英文必须翻译。尽量简短，问地点只答地点，"
         "问数量保留数字和单位，不换算，不添加原文没有的方式、步骤、原因或背景。"
+        "问具体物品时，用中文名并在括号中附上原句里的英文名。区分名称相似的对象，核对动作、编号和用途。"
         "上文仅帮助明确代词和条件，不能用它替代证据。注意先后、升级条件和否定。"
         "如果这句不能直接回答当前子问，仍选最相关的编号，text 必须为空。"
     )
@@ -224,8 +225,8 @@ def _step_claims(query, requests, choices, settings, timeout):
     claims = []
     for i, part in enumerate(requests):
         used = {claim.source for claim in claims}
-        ids = [j for j in eligible if j not in used]
-        focus = re.split(r"[，,]", part)[-1]
+        focus = re.split(r"[，,。]", part)[-1]
+        ids = [j for j in eligible if j not in used and facts.use_matches(focus, choices[j - 1][1])]
         if ranker and ids:
             texts = [f"{choices[j - 1][0].title}: {choices[j - 1][1]}" for j in ids]
             try:
@@ -236,7 +237,15 @@ def _step_claims(query, requests, choices, settings, timeout):
                 logger.exception("Sentence reranking unavailable, keeping the original evidence")
                 ranker = None
             else:
-                ids = [j for _, j in sorted(zip(scores, ids, strict=True), key=lambda x: -x[0])[:4]]
+                ranked = [j for _, j in sorted(zip(scores, ids, strict=True), key=lambda x: -x[0])]
+                ids = ranked[:4]
+                # A single long article should not erase the second source
+                # recovered at passage retrieval. Keep the top three sentences.
+                keys = {choices[j - 1][0].key for j in ids}
+                if len(keys) == 1:
+                    other = next((j for j in ranked[4:] if choices[j - 1][0].key not in keys), None)
+                    if other is not None:
+                        ids[-1] = other
         articles = {}
         for number, j in enumerate(ids, 1):
             card, line = choices[j - 1]
@@ -256,15 +265,20 @@ def _step_claims(query, requests, choices, settings, timeout):
             return _Response(claims=[])
         source = ids[answer.source - 1]
         card, quote = choices[source - 1]
-        if claims:
-            # A follow-up can name a different shop or item. The subject in
-            # a preceding condition need not be the subject of the question.
-            named = {c.key: c for c, _ in choices if reference.named(focus, [c.title, *c.aliases])}
-            if len(named) == 1 and card.key not in named:
-                target = next(iter(named.values()))
-                origin = " ".join([card.title, *card.aliases, _section(card), quote])
-                if not reference.named(origin, [*target.title.split(" · "), *target.aliases]):
-                    return _Response(claims=[])
+        # Bind the first step too. Introductory conditions can name a different
+        # subject, so only the final clause identifies a required article.
+        named = {c.key: c for c, _ in choices if reference.named(focus, [c.title, *c.aliases])}
+        if len(named) == 1 and card.key not in named:
+            target = next(iter(named.values()))
+            origin = " ".join([card.title, *card.aliases, _section(card), quote])
+            if not reference.named(origin, [*target.title.split(" · "), *target.aliases]):
+                return _Response(claims=[])
+        # A bare measurement from a translated note needs a connection to
+        # the first request. Generic frequencies alone cannot identify an item.
+        if (not claims and card.author == NOTES and re.fullmatch(r"\d+(?:\.\d+)?\s*\D{0,4}", answer.text)
+                and not reference.named(part, [card.title, *card.aliases])
+                and not reference.overlap(re.sub(r"每[天晚周月年]|通常|正常", "", part), [], quote)):
+            return _Response(claims=[])
         if re.fullmatch(r"\d+(?:[.,]\d+)*(?:\s*[×x]\s*\d+|[%％])?", answer.text):
             answer.text = f"数值为{answer.text}"
         if (not _valid(query, "zh", answer.text, quote) or not facts.topical(part, quote)

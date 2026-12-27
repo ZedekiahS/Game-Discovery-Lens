@@ -17,6 +17,36 @@ def article(name, *lines, kind="wiki"):
 
 
 class PassageRankingTests(unittest.TestCase):
+    def test_implicit_english_source_survives_without_a_chinese_keyword(self):
+        depot = article("Depot", *[f"Platforms at station {i}." for i in range(12)])
+        depot.aliases = ["车站"]
+        furnace = article("Furnace", "The furnace melts metal into plates.")
+        encoder, ranker = Mock(), Mock()
+        encoder.encode.side_effect = lambda questions: np.array([
+            [0., 1.] if q.endswith("熔炼") else [1., 0.] for q in questions])
+        ranker.score.side_effect = lambda q, texts: np.zeros(len(texts))
+        index = source_store.CommunityIndex([depot, furnace], "", np.array([[1., 0.]] * 12 + [[0., 1.]]),
+                                           encoder, app_id=427520, ranker=ranker)
+        query = "建好车站之后，用什么设备熔炼？车站需要多少站台？"
+        target = (furnace, furnace.passages[0])
+        self.assertNotIn(target, index.search("wiki", query, [], passages=True, mode="hybrid")[:8])
+        hits = index.search("wiki", query, [], passages=True)
+        self.assertIn(target, hits[:8])
+        self.assertEqual(len({(s.key, p) for s, p in hits}), 13)
+        self.assertEqual(index.search("wiki", query, []), [hits[0], target])
+
+    def test_two_named_objects_can_share_a_predicate_without_a_question_break(self):
+        depot = article("Depot", *[f"Cargo platforms {i}." for i in range(10)])
+        port = article("Port", "The Port and Depot have different unloading capacities.")
+        ranker = Mock()
+        ranker.score.side_effect = lambda q, texts: np.array([20. if t.startswith("Depot:") else -20. for t in texts])
+        index = source_store.CommunityIndex([depot, port], "", np.array([]), None, app_id=427520, ranker=ranker)
+        query = "Compare the unloading capacities of Depot and Port."
+        self.assertEqual(index.search("wiki", query, [], mode="keyword")[0][0], port)
+        results = index.search("wiki", query, [], passages=True)
+        self.assertIn((port, port.passages[0]), results[:8])
+        self.assertEqual(len(results), 11)
+
     def test_answer_passages_respect_the_visible_page_of_articles(self):
         long = article("Long", *[f"Topic {i}" for i in range(12)])
         other = [article(str(i), f"Topic {i}") for i in range(api.PAGE_SIZE)]

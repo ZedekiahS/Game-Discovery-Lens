@@ -99,6 +99,9 @@ _COLORS = (
 
 def quantity_answered(query: str, text: str) -> bool:
     """'There is a penalty' does not answer 'how much is the penalty?'."""
+    if re.search(r"几点(?:钟|开|关|到|离|出|打)|\bwhat time (?:does|do|did|will|can)\b", query, re.I):
+        if not (figures(text) or re.search(r"[一二三四五六七八九十两]点|正午|中午|午夜|\b(?:noon|midnight)\b", text, re.I)):
+            return False
     if not re.search(r"多少|几(?:个|块|级|天|台|次|格|件|份|小时)", query):
         return True
     return bool(figures(text) or re.search(
@@ -115,8 +118,22 @@ def color_supported(query: str, text: str, quote: str) -> bool:
     return True
 
 
+# A contrast can mention two numbered variants but only assign a use to one.
+# Keep the identifier next to its predicate, including across translations.
+_USED_FOR = re.compile(
+    r"(?<=[a-z\u4e00-\u9fff])[-‐‑](\d+)\s*(?:(?:is|are|can be)\s+)?"
+    r"(?:used (?:to|for)\b|an ingredient of\b|makes?\b|produces?\b|(?:可|能)?(?:用来|用于|生产|制造|来做))", re.I)
+
+
+def use_matches(text: str, quote: str) -> bool:
+    uses = set(_USED_FOR.findall(quote))
+    return not uses or set(_USED_FOR.findall(text)) <= uses
+
+
 def faithful(text: str, quote: str) -> bool:
     if figures(text) - figures(quote) or not action_matches(text, quote):
+        return False
+    if not use_matches(text, quote):
         return False
     # "Two flowers" is not evidence for "double yield". Check the multiplier
     # as a relation as well as comparing the numbers themselves.

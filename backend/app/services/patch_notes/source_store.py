@@ -114,11 +114,13 @@ class CommunityIndex:
         if mode == "keyword":
             return [self.docs[i] for i in lexical]
         scores: dict[int, float] = defaultdict(float)
+        vector_lead = None
         for rank, i in enumerate(lexical):
             scores[i] += 1 / (RRF_K + rank)
         if self.embedder and eligible:
             questions = [query, " ".join(extra)] if extra else [query]
             cosines = (self.vectors[eligible] @ self.embedder.encode(questions).T).max(axis=1)
+            vector_lead = eligible[int(np.argmax(cosines))]
             if mode == "vector":
                 return [self.docs[eligible[pos]] for pos in np.argsort(-cosines, kind="stable")]
             for rank, pos in enumerate(np.argsort(-cosines, kind="stable")):
@@ -188,22 +190,12 @@ class CommunityIndex:
         # hybrid retrieval so each part has its own unit and article signals.
         parts = reference.questions(query) if self.profiled and mode == "reranked" and self.ranker else []
         if parts and order:
-            indexes = {(self.docs[i][0].key, self.docs[i][1]): i for i in eligible}
-            groups = []
-            for part in parts:
-                hits = self.search(kind, part, [], bodies_only=bodies_only, passages=True, mode="hybrid")
-                if self.embedder and re.search(r"[\u4e00-\u9fff]", part):
-                    # A broad Chinese alias can boost every section of the wrong
-                    # article. Keep bilingual hits supported by both raw rankers.
-                    semantic = self.search(kind, part, [], bodies_only=bodies_only, passages=True, mode="vector")
-                    lexical = self.search(kind, part, [], bodies_only=bodies_only, passages=True, mode="keyword")
-                    agreed = [hit for hit in semantic[:2] if hit in lexical[:reranker.LIMIT]]
-                    hits = agreed + [hit for hit in hits if hit not in agreed]
-                # Do not force the first subject onto a second, implicit one.
-                # Save alternatives when a subquestion's lead is already in the top six.
-                groups.append([indexes[s.key, text] for s, text in hits[:3]])
-            reserved = [group[i] for i in range(3) for group in groups if i < len(group)]
-            order = list(dict.fromkeys([*order[:6], *reserved, *order[6:]]))
+            order = self._cover_parts(kind, parts, bodies_only, eligible, order, lexical, vector_lead)
+        elif (self.profiled and mode == "reranked" and self.ranker and len(named_articles) > 1
+              and lexical and lexical[0] in order[:reranker.LIMIT] and lexical[0] not in order[:8]):
+            # A comparison may have one shared predicate and no explicit split.
+            order.remove(lexical[0])
+            order.insert(7, lexical[0])
         if self.profiled and passages:
             return [self.docs[i] for i in order]
         matches = {}
@@ -230,6 +222,45 @@ class CommunityIndex:
                            and any(a.casefold() in query.casefold() for a in pair[0].aliases)]
                 results = focused + [pair for pair in results if pair not in focused]
         return results
+
+    def _cover_parts(self, kind, parts, bodies_only, eligible, order, lexical, vector_lead):
+        """Balance full-question and independent clause matches within the eight-passage page."""
+        indexes = {(self.docs[i][0].key, self.docs[i][1]): i for i in eligible}
+
+        def ranked(text, mode):
+            hits = self.search(kind, text, [], bodies_only=bodies_only, passages=True, mode=mode)
+            return [indexes[s.key, p] for s, p in hits[:reranker.LIMIT] if not s.stale]
+
+        groups, leads, confirmed = [], [], []
+        protect = set()
+        for part in parts:
+            hits = ranked(part, "hybrid")
+            if self.embedder and re.search(r"[\u4e00-\u9fff]", part):
+                semantic, words = ranked(part, "vector"), ranked(part, "keyword")
+                agreed = [i for i in semantic[:2] if i in words]
+                hits = agreed + [i for i in hits if i not in agreed]
+                # A Chinese alias in the setup can hide an unnamed object in the
+                # question. English evidence may have no lexical overlap at all.
+                if vector_lead in semantic[:3]:
+                    leads.append(vector_lead)
+                leads.extend(semantic[:1])
+                confirmed.extend(i for i in lexical[:2] if i in words[:2])
+                focus = re.split(r"[，,。]", part)[-1]
+                focused = ranked(focus, "vector") if focus != part and len(focus) >= 6 else []
+                confirmed.extend(i for i in focused[:2] if i in words)
+                protect.update(agreed + words[:1] + focused[:1])
+            groups.append(hits[:3])
+        reserved = [group[i] for i in range(3) for group in groups if i < len(group)]
+        order = list(dict.fromkeys([*order[:6], *reserved, *order[6:]]))
+        if not leads:
+            return order
+        # Keep the strongest joint matches and protect individual facts already
+        # on the page. Both search and answers must agree on article pagination.
+        anchors = [i for i in order[:8] if i in protect]
+        additions = list(dict.fromkeys([*leads, *anchors, *confirmed]))
+        # Only use a third slot if two slots cannot accommodate the evidence.
+        keep = 5 if len(set(additions).difference(order[:6])) > 2 else 6
+        return list(dict.fromkeys([*order[:keep], *additions, *order[keep:]]))
 
 
 @lru_cache(maxsize=1 + len(PROFILES))
