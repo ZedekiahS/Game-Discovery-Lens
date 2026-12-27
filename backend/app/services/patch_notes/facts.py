@@ -69,6 +69,9 @@ def action_matches(request: str, quote: str) -> bool:
 
 
 def topical(query: str, evidence: str) -> bool:
+    if (re.search(r"(?:额外|额外增加|多得)(?:多少|几)|how (?:much|many) (?:extra|additional)\b", query, re.I)
+            and not re.search(r"额外|增加|加成|奖励|\b(?:extra|additional|bonus|adds?|increases?)\b", evidence, re.I)):
+        return False
     bypass = r"不(?:购买|买|建造|完成|解锁|使用)|跳过|绕过|without (?:buying|building|completing|unlocking|using)"
     if (re.search(bypass, query, re.I) and re.search(r"\bafter (?:purchasing|buying|building|completing|unlocking|using)", evidence, re.I)
             and not re.search(r"without|alternatively|无需", evidence, re.I)):
@@ -130,10 +133,22 @@ def use_matches(text: str, quote: str) -> bool:
     return not uses or set(_USED_FOR.findall(text)) <= uses
 
 
+def applicable(request: str, quote: str) -> str:
+    """Exclude a later upgrade clause when the question explicitly rules it out."""
+    if re.search(r"刚解锁|尚未升级|还没.{0,5}(?:研究|升级)|未升级|before (?:any |further )?upgrades?|"
+                 r"without (?:any |further )?(?:research|upgrades?)", request, re.I):
+        return re.split(r"[,;，；]\s*(?:with [^,;.]{0,25}further (?:research|upgrade)|"
+                        r"after (?:further )?(?:research|upgrading)|后续研究|升级后)", quote, maxsplit=1, flags=re.I)[0]
+    return quote
+
+
 def faithful(text: str, quote: str) -> bool:
     if figures(text) - figures(quote) or not action_matches(text, quote):
         return False
     if not use_matches(text, quote):
+        return False
+    if (re.search(r"只能|仅能|\bcan only\b", text, re.I)
+            and not re.search(r"只能|仅|唯一|必须|\b(?:only|sole|must|exclusively|requires?)\b", quote, re.I)):
         return False
     # "Two flowers" is not evidence for "double yield". Check the multiplier
     # as a relation as well as comparing the numbers themselves.
@@ -154,6 +169,7 @@ def faithful(text: str, quote: str) -> bool:
     # A generated quantity must retain its unit, even if the number itself occurs elsewhere.
     for unit, alternatives in (
         (r"kw|千瓦", r"kw|千瓦"), (r"mw|兆瓦", r"mw|兆瓦"), (r"%|％", r"%|％|percent"),
+        (r"gj|吉焦|gigajoules?", r"gj|吉焦|gigajoules?"), (r"mj|兆焦|megajoules?", r"mj|兆焦|megajoules?"),
         (r"小时|hours?", r"hours?|h\b|小时"), (r"分钟|minutes?", r"minutes?|mins?\b|m\b|分钟"),
         (r"秒|seconds?", r"seconds?|s\b|秒"), (r"金(?:币)?|g\b", r"g\b|金|gold"),
     ):

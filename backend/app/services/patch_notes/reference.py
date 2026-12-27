@@ -30,14 +30,16 @@ def parallel(query: str) -> bool:
 
 # A term in the heading identifies the subject. Units and predicates in the
 # text distinguish e.g. stored energy from charge rate on that same page.
+_DURATION = (r"\d[\d, ]*(?:天|秒|分|小时|周|days?|minutes?|seconds?|hours?|weeks?|[dhms]\b)"
+             r"|每(?:天|日|周|月|星期)|\b(?:daily|weekly|monthly|(?:every|per|once a) (?:day|week|month))\b"
+             r"|\b(?:one|two|three|four|five|six|seven|eight|nine|ten) (?:hours?|days?|minutes?|weeks?)\b")
+
 _ATTRIBUTES = [
     (r"几级|多少级|what level", r"\d+\s*级|level\s*\d"),
     (r"how much energy|储能|多少能量", r"\d\s*[kmg]?j\b|焦耳"),
     (r"功率|千瓦|兆瓦|瓦特|how much power", r"\d\s*[kmg]?w\b|千瓦|兆瓦|瓦特"),
-    (r"多久|多长时间|几天|多少分钟|how long|how often|how many (?:in-game )?(?:days|minutes|seconds)",
-     r"\d[\d, ]*(?:天|秒|分|小时|周|days?|minutes?|seconds?|hours?|weeks?|[dhms]\b)"
-     r"|每(?:天|日|周|月|星期)|\b(?:daily|weekly|monthly|(?:every|per|once a) (?:day|week|month))\b"
-     r"|\b(?:one|two|three|four|five|six|seven|eight|nine|ten) (?:hours?|days?|minutes?|weeks?)\b"),
+    (r"多久|多长时间|how long", _DURATION + r"|永久|永远|\b(?:permanent(?:ly)?|forever|indefinitely)\b"),
+    (r"几天|多少分钟|how often|how many (?:in-game )?(?:days|minutes|seconds)", _DURATION),
     (r"多少钱|多少金|花费|售价|price|how much does .*cost", r"\d\s*(?:金|g\b|coins?)|price|cost|售价"),
     (r"百分之|百分比|几成|percent", r"%|％|百分之"),
     (r"(?:what|which) size|尺寸|长宽|几乘几",
